@@ -29,7 +29,13 @@ If you cannot answer "native detail", you do not know the subject well enough ye
 
 Never invent facts to fill a layout: no made-up testimonials, metrics, logos, team members or prices. Use what the user supplied, real public facts you are sure of, or sample data labelled as sample.
 
-## 2. Direction: derive it, do not pick it
+## 2. Form: an app, not a page
+
+An artifact opens in a wide panel on a computer. Unless the request is for something to read, build a **desktop app that fills the window**: regions that scroll on their own, one thing drawn very large on the stage, controls that work, opened in a working state. Design at 1440 by 900 and make sure it stacks at phone width.
+
+Read `references/app-shell.md`. A centred column of headings, paragraphs and tables is the right form for a memo. For a tool it is the quiet version of generic.
+
+## 3. Direction: derive it, do not pick it
 
 Read `references/directions.md`. It gives five axes (structure, type voice, colour source, density, signature move) and the procedure:
 
@@ -39,9 +45,9 @@ Read `references/directions.md`. It gives five axes (structure, type voice, colo
 3. Commit to exactly one signature move. Everything else stays quiet.
 4. Set a colour budget: neutrals carry the page, and colour appears at one or two named moments where it means something.
 
-A memo, a plan or a quick demo gets a plain, well-set page. Restraint is a direction. Over-design is also slop.
+A memo or a plan gets a plain, well-set page; restraint is a direction there. A tool gets a committed one. Timid is as generic as gaudy.
 
-## 3. Tokens first
+## 4. Tokens first
 
 Open the `<style>` with a `:root` block holding the whole plan:
 
@@ -52,20 +58,20 @@ Open the `<style>` with a `:root` block holding the whole plan:
 
 Build everything else from those tokens. A raw hex value further down the file is a smell.
 
-## 4. Build inside the artifact's limits
+## 5. Build inside the artifact's limits
 
 Read `references/artifact-constraints.md` before writing. The short version:
 
 - One file. Markup, style and script together.
 - Both themes, or one theme on purpose. Never one theme by accident.
-- Sized to content, not to `100vh`.
+- An app fills the window with `height: 100%` from `html` down; a page is sized to its content. Neither uses `100vh`.
 - Complete at rest: nothing readable waits for a scroll or click to appear.
 - Works at 400px wide with no sideways scroll.
 - Browser storage wrapped in `try/catch` and never relied on.
 
 For words on the page, read `references/copy.md`.
 
-## 5. Three tiers of rules
+## 6. Three tiers of rules
 
 Full catalogue in `references/tells.md`.
 
@@ -81,7 +87,7 @@ To keep a Default on purpose, put the reason in the file:
 <!-- deckle-allow: stock-font The client's brand face is Inter -->
 ```
 
-## 6. Lint
+## 7. Lint
 
 ```bash
 node scripts/sloplint.mjs path/to/artifact.html
@@ -91,7 +97,7 @@ Fix every Blocker. For each Default, either change it or add an allow comment wi
 
 If you cannot run Node, walk `references/tells.md` by hand against the file.
 
-## 7. One look, then ship
+## 8. One look, then ship
 
 If the session can render the page, look once at phone width and once at desktop width:
 
@@ -99,7 +105,7 @@ If the session can render the page, look once at phone width and once at desktop
 node scripts/shots.mjs path/to/artifact.html out/
 ```
 
-It writes a 390px and a 1280px screenshot and warns if the page scrolls sideways. Ask one question: *if the title were removed, could this page be about anything else?* If yes, the native detail is missing; go back to step 1. Make one pass of fixes and publish. Do not loop.
+It writes a 390px and a 1440px screenshot and warns if the page scrolls sideways. Ask one question: *if the title were removed, could this page be about anything else?* If yes, the native detail is missing; go back to step 1. Then ask a second one: *does it look like an app someone designed, or like a document?* Make one pass of fixes and publish. Do not loop.
 
 Tell the user the direction in one plain sentence. No hex codes, no font names, unless they ask.
 

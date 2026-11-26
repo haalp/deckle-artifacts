@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiln Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Saira+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: a kiln controller grown to a desk app. Rail of firings, a stage with the
+     seven-segment temperature and the firing curve, an inspector with the schedule and the cone pack.
+     Single theme on purpose: you read this next to a glowing spy hole. */
+  :root {
+    --soot: #131010; --wall: #1c1716; --brick: #2a2220; --ash: #f4e9de; --dust: #a8978a; --rule: #3b302c; --heat: #ff6a1a;
+    --display: "Saira Condensed", "Arial Narrow", Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--soot); color: var(--ash); font: 400 0.85rem/1.45 var(--mono); }
+  .app { height: 100%; display: grid; grid-template-columns: 15rem minmax(0, 1fr) 21rem; }
+  .rail, .inspector { background: var(--wall); padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; min-height: 0; overflow: auto; }
+  .rail { border-right: 1px solid var(--rule); } .inspector { border-left: 1px solid var(--rule); }
+  .brand { font: 700 1.7rem/1 var(--display); text-transform: uppercase; margin: 0; }
+  .brand i { color: var(--heat); font-style: normal; }
+  .label { color: var(--dust); margin: 0; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .rail button { width: 100%; text-align: left; font: inherit; color: var(--ash); background: var(--brick); border: 1px solid var(--rule); padding: 0.7rem 0.8rem; cursor: pointer; display: grid; gap: 0.1rem; }
+  .rail button b { font: 700 1.25rem/1 var(--display); text-transform: uppercase; }
+  .rail button span { color: var(--dust); }
+  .rail button[aria-pressed="true"] { border-color: var(--heat); background: var(--soot); }
+  .rail button[aria-pressed="true"] b { color: var(--heat); }
+  .foot { margin: auto 0 0; color: var(--dust); font-size: 0.75rem; }
+  .stage { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 1rem; padding: 1.25rem 1.75rem; min-height: 0; }
+  .stage header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; }
+  h1 { font: 700 2.4rem/1 var(--display); text-transform: uppercase; margin: 0; }
+  #segment { margin: 0; color: var(--heat); }
+  .readout { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 2.5rem; }
+  #temp { height: clamp(5rem, 13vw, 10.5rem); aspect-ratio: 356 / 100; max-width: 100%; flex: none; }
+  #temp .on { fill: var(--heat); } #temp .off { fill: var(--brick); }
+  .facts { display: grid; grid-template-columns: auto auto; gap: 0.3rem 1.25rem; margin: 0 0 0.4rem; font-size: 0.95rem; }
+  .facts dt { color: var(--dust); } .facts dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+  #curve { width: 100%; height: 100%; min-height: 12rem; display: block; }
+  #curve text { font: 400 11px var(--mono); fill: var(--dust); }
+  #curve .grid { stroke: var(--rule); stroke-width: 1; }
+  #curve .plan { fill: none; stroke: var(--dust); stroke-width: 2; }
+  #curve .done { fill: var(--heat); fill-opacity: 0.18; stroke: var(--heat); stroke-width: 3; }
+  #curve .cone { stroke: var(--heat); stroke-dasharray: 4 5; } #curve .cone-label { fill: var(--heat); }
+  #curve .now { fill: var(--ash); stroke: var(--soot); stroke-width: 3; }
+  .scrub { display: grid; gap: 0.3rem; color: var(--dust); }
+  input[type="range"] { width: 100%; accent-color: var(--heat); margin: 0; }
+  :focus-visible { outline: 2px solid var(--heat); outline-offset: 2px; }
+  h2 { font: 700 1.15rem/1 var(--display); text-transform: uppercase; margin: 0; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.4rem 0.3rem; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  thead th { color: var(--dust); font-weight: 400; }
+  tr.live td { color: var(--heat); border-bottom-color: var(--heat); }
+  #cones { width: 100%; height: auto; display: block; background: var(--soot); border: 1px solid var(--rule); }
+  #cones polygon { fill: var(--ash); } #cones .pad { fill: var(--brick); } #cones text { font: 400 10px var(--mono); fill: var(--dust); }
+  @media (max-width: 960px) {
+    html, body { height: auto; }
+    .app { height: auto; grid-template-columns: minmax(0, 1fr); }
+    .rail, .inspector { border: 0; border-bottom: 1px solid var(--rule); overflow: visible; }
+    .stage { padding: 1.25rem; } #curve { height: 16rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Firings">
+    <p class="brand">Kiln<i>/</i>Log</p>
+    <p class="label">Sample firings</p>
+    <ul id="firings"></ul>
+    <p class="foot">Sample schedules for a small electric kiln. Fire to your own clay and glaze supplier's guide.</p>
+  </nav>
+  <main class="stage">
+    <header><h1 id="name"></h1><p id="segment"></p></header>
+    <div class="readout">
+      <svg id="temp" viewBox="0 0 356 100" role="img" aria-labelledby="temp-title"><title id="temp-title"></title></svg>
+      <dl class="facts">
+        <dt>Elapsed</dt><dd id="elapsed"></dd>
+        <dt>Rate</dt><dd id="rate"></dd>
+        <dt>Target</dt><dd id="target"></dd>
+        <dt>Whole firing</dt><dd id="total"></dd>
+      </dl>
+    </div>
+    <svg id="curve" role="img" aria-label="Firing curve: temperature against time"></svg>
+    <label class="scrub" for="scrub">Move through the firing <input id="scrub" type="range" min="0" max="100" step="1" value="96"></label>
+  </main>
+  <aside class="inspector" aria-label="Schedule">
+    <h2>Schedule</h2>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Segment</th><th scope="col">&deg;C / h</th><th scope="col">To &deg;C</th><th scope="col">Hold</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <h2>Cone pack</h2>
+    <svg id="cones" viewBox="0 0 300 150" role="img" aria-label="Three witness cones: guide, firing and guard"></svg>
+    <p class="label">The guide cone bends first and warns you. The firing cone touches down at temperature. The guard cone should still be standing when you shut off. Schematic drawing.</p>
+  </aside>
+</div>
+<script>
+  // segments: [rate in C per hour, target C, hold minutes]
+  const FIRINGS = [
+    { name: "Bisque", cone: "06", top: 999, pack: ["07", "06", "05"], segs: [[60, 120, 60], [100, 600, 0], [150, 900, 0], [60, 999, 10]] },
+    { name: "Glaze", cone: "6", top: 1222, pack: ["5", "6", "7"], segs: [[100, 600, 0], [150, 1100, 0], [60, 1222, 10]] },
+    { name: "Lustre", cone: "018", top: 717, pack: ["019", "018", "017"], segs: [[100, 400, 0], [150, 717, 5]] },
+  ];
+  const $ = (id) => document.getElementById(id);
+  const SEG = { a: "10,0 50,0 44,8 16,8", b: "52,2 60,10 60,44 52,48", c: "52,52 60,56 60,90 52,98", d: "16,92 44,92 50,100 10,100",
+    e: "0,56 8,52 8,98 0,90", f: "0,10 8,2 8,48 0,44", g: "12,50 16,46 44,46 48,50 44,54 16,54" };
+  const DIGIT = { 0: "abcdef", 1: "bc", 2: "abdeg", 3: "abcdg", 4: "bcfg", 5: "acdfg", 6: "acdefg", 7: "abc", 8: "abcdefg", 9: "abcdfg", " ": "" };
+  let current = 1;
+
+  function plan(f) {
+    let t = 0, T = 20; const pts = [[0, 20, -1]];
+    f.segs.forEach(([rate, to, hold], i) => {
+      t += (to - T) / rate * 60; T = to; pts.push([t, T, i]);
+      if (hold) { t += hold; pts.push([t, T, i]); }
+    });
+    return pts;
+  }
+  const hm = (min) => Math.floor(min / 60) + " h " + String(Math.round(min % 60)).padStart(2, "0") + " min";
+
+  function draw() {
+    const f = FIRINGS[current], pts = plan(f), total = pts[pts.length - 1][0];
+    const t = total * $("scrub").value / 100;
+    let k = pts.findIndex((p) => p[0] >= t); if (k < 1) k = 1;
+    const [t0, T0] = pts[k - 1], [t1, T1, seg] = pts[k];
+    const T = T0 + (T1 - T0) * (t1 === t0 ? 1 : (t - t0) / (t1 - t0));
+    const holding = T1 === T0;
+
+    document.querySelectorAll("#firings button").forEach((b, i) => b.setAttribute("aria-pressed", i === current));
+    $("name").textContent = f.name + " to cone " + f.cone;
+    $("segment").textContent = "Segment " + (seg + 1) + " of " + f.segs.length + (holding ? ", holding" : ", climbing");
+    $("elapsed").textContent = hm(t); $("total").textContent = hm(total);
+    $("rate").textContent = holding ? "hold" : f.segs[seg][0] + " °C / h";
+    $("target").textContent = f.segs[seg][1] + " °C";
+
+    const digits = String(Math.round(T)).padStart(4, " ");
+    $("temp").innerHTML = `<title id="temp-title">${Math.round(T)} degrees Celsius</title>` + [...digits].map((d, i) =>
+      Object.entries(SEG).map(([s, p]) => `<polygon class="${DIGIT[d].includes(s) ? "on" : "off"}" points="${p}" transform="translate(${i * 76} 0)"/>`).join("")).join("")
+      + `<text x="310" y="34" style="font:700 30px var(--display);fill:var(--dust)">°C</text>`;
+
+    const W = Math.max(320, $("curve").clientWidth), H = Math.max(180, $("curve").clientHeight);
+    $("curve").setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const X = (m) => 46 + m / total * (W - 60), Y = (c) => H - 24 - c / 1300 * (H - 40);
+    const line = (arr) => arr.map(([m, c]) => X(m).toFixed(1) + "," + Y(c).toFixed(1)).join(" ");
+    const done = [...pts.filter((p) => p[0] < t), [t, T]];
+    let g = "";
+    for (let c = 0; c <= 1200; c += 200) g += `<line class="grid" x1="46" x2="${W - 14}" y1="${Y(c)}" y2="${Y(c)}"/><text x="40" y="${Y(c) + 4}" text-anchor="end">${c}</text>`;
+    for (let h = 0; h <= total / 60; h += 2) g += `<text x="${X(h * 60)}" y="${H - 6}" text-anchor="middle">${h} h</text>`;
+    $("curve").innerHTML = g
+      + `<line class="cone" x1="46" x2="${W - 14}" y1="${Y(f.top)}" y2="${Y(f.top)}"/><text class="cone-label" x="52" y="${Y(f.top) - 6}">cone ${f.cone}, ${f.top} °C</text>`
+      + `<polyline class="plan" points="${line(pts)}"/>`
+      + `<polygon class="done" points="${line(done)} ${X(t).toFixed(1)},${Y(0)} ${X(0)},${Y(0)}"/>`
+      + `<circle class="now" cx="${X(t)}" cy="${Y(T)}" r="7"/>`;
+
+    $("rows").innerHTML = f.segs.map(([rate, to, hold], i) =>
+      `<tr class="${i === seg ? "live" : ""}"><td>${i + 1}</td><td>${rate}</td><td>${to}</td><td>${hold ? hold + " min" : ""}</td></tr>`).join("");
+
+    const bend = (from, to) => Math.max(0, Math.min(1, (T - from) / (to - from))) * 82;
+    const angles = [bend(f.top - 70, f.top - 30), bend(f.top - 30, f.top), bend(f.top, f.top + 30)];
+    $("cones").innerHTML = `<rect class="pad" x="20" y="118" width="260" height="10"/>` + angles.map((a, i) =>
+      `<polygon points="-11,0 11,0 3,-96 -3,-96" transform="translate(${62 + i * 78} 118) rotate(${a})"/><text x="${62 + i * 78}" y="143" text-anchor="middle">${["guide", "firing", "guard"][i]} ${f.pack[i]}</text>`).join("");
+  }
+
+  $("firings").innerHTML = FIRINGS.map((f, i) => `<li><button type="button" id="firing-${i}" data-i="${i}"><b>${f.name}</b><span>cone ${f.cone}, ${f.top} °C</span></button></li>`).join("");
+  $("firings").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { current = Number(b.dataset.i); draw(); } });
+  $("scrub").addEventListener("input", draw);
+  new ResizeObserver(draw).observe($("curve"));
+  draw();
+</script>
+</body>
+</html>

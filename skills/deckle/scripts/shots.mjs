@@ -29,7 +29,7 @@ try { browser = await chromium.launch({ channel: 'chrome' }); } catch { browser 
 
 mkdirSync(outdir, { recursive: true });
 const stem = basename(file).replace(/\.html?$/i, '');
-const widths = [[390, 800, 'phone'], [1280, 860, 'desktop']];
+const widths = [[390, 800, 'phone'], [1440, 900, 'desktop']];
 
 for (const [width, height, label] of widths) {
   const page = await browser.newPage({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light' });
@@ -37,7 +37,7 @@ for (const [width, height, label] of widths) {
   await page.evaluate(() => document.fonts.ready);
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   const out = resolve(outdir, `${stem}-${label}${dark ? '-dark' : ''}.png`);
-  await page.screenshot({ path: out, fullPage: true });
+  await page.screenshot({ path: out, fullPage: label === 'phone' });
   console.log(`${out}${sideways ? '  WARNING: page scrolls sideways at this width' : ''}`);
   await page.close();
 }

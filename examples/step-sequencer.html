@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step Sequencer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;600&family=Oxanium:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: a drum machine's front panel filling the window. Transport strip on top,
+     four voices by sixteen steps in the middle, grouped in beats, the pattern as drum tab below.
+     Single theme on purpose: it is a piece of hardware, painted one colour. */
+  :root {
+    --case: #1d2422; --panel: #c9d6cf; --well: #b4c4bc; --key: #f3f6f3; --ink: #17201d; --muted: #4c5b56; --lit: #ff4b2b;
+    --display: "Oxanium", "Arial Narrow", Arial, sans-serif;
+    --mono: "Azeret Mono", ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--case); color: var(--ink); font: 400 0.8rem/1.4 var(--mono); }
+  .app { height: 100%; padding: 1.25rem; display: grid; }
+  .panel { background: var(--panel); border-radius: 10px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; overflow: hidden; }
+  .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2.25rem; padding: 1.1rem 1.5rem; border-bottom: 2px solid var(--ink); }
+  h1 { font: 800 2rem/1 var(--display); letter-spacing: 0.04em; margin: 0 auto 0 0; }
+  h1 small { font: 400 0.75rem var(--mono); letter-spacing: 0; color: var(--muted); margin-left: 0.75rem; }
+  label { display: grid; gap: 0.2rem; color: var(--muted); }
+  #bpm { font: 800 2.6rem/1 var(--display); width: 7.6rem; color: var(--ink); background: var(--well); border: 2px solid var(--ink); padding: 0.1rem 0.5rem; font-variant-numeric: tabular-nums; }
+  select, .strip button { font: 600 0.85rem var(--mono); color: var(--ink); background: var(--key); border: 2px solid var(--ink); padding: 0.65rem 0.9rem; cursor: pointer; border-radius: 4px; }
+  #play { min-width: 7rem; font: 800 1.1rem var(--display); letter-spacing: 0.06em; } #play[aria-pressed="true"] { background: var(--lit); color: var(--key); }
+  .grid { padding: 1.25rem 1.5rem; display: grid; grid-auto-rows: minmax(3.5rem, 1fr); gap: 0.9rem; min-height: 0; overflow: auto; }
+  .voice { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1.25rem; align-items: stretch; }
+  .voice header { display: grid; align-content: center; gap: 0.2rem; }
+  .voice h2 { font: 800 1.25rem/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; margin: 0; }
+  .voice header span { color: var(--muted); }
+  .steps { display: grid; grid-template-columns: repeat(16, minmax(1.6rem, 1fr)); gap: 0.4rem; min-width: 0; }
+  .steps button { border: 2px solid var(--ink); background: var(--key); border-radius: 4px; cursor: pointer; padding: 0; min-height: 2.6rem; }
+  .steps button:nth-child(4n + 1) { background: var(--well); margin-left: 0.5rem; }
+  .steps button[aria-pressed="true"] { background: var(--ink); }
+  .steps button.now { border-color: var(--lit); box-shadow: inset 0 0 0 3px var(--lit); }
+  .steps button[aria-pressed="true"].now { background: var(--lit); }
+  .tab { border-top: 2px solid var(--ink); padding: 0.9rem 1.5rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.75rem 3rem; align-items: flex-start; }
+  pre { margin: 0; font: 400 0.95rem/1.5 var(--mono); overflow-x: auto; max-width: 100%; }
+  .tab p { margin: 0; max-width: 44ch; color: var(--muted); }
+  :focus-visible { outline: 3px solid var(--lit); outline-offset: 2px; }
+  @media (max-width: 860px) {
+    html, body { height: auto; } .app { height: auto; padding: 0.75rem; }
+    .voice { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; } .steps { overflow-x: auto; grid-template-columns: repeat(16, 2rem); padding-bottom: 0.4rem; }
+    .grid { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="panel">
+    <div class="strip">
+      <h1>STEP/16 <small>four voices, one bar of sixteenths</small></h1>
+      <label for="pattern">Pattern <select id="pattern"></select></label>
+      <label for="bpm">Tempo, bpm <input id="bpm" type="number" min="60" max="200" value="118"></label>
+      <button id="play" type="button" aria-pressed="false">PLAY</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="tab">
+      <pre id="tab" aria-label="Pattern as drum tab"></pre>
+      <p>Drum tab: one character per sixteenth note, a bar line every beat. x is a hit. Sound is synthesised in the browser when you press Play.</p>
+    </div>
+  </main>
+</div>
+<script>
+  const VOICES = [["Hat", "HH", "closed"], ["Clap", "CP", "noise burst"], ["Snare", "SD", "noise and tone"], ["Kick", "BD", "sine sweep"]];
+  const PATTERNS = {
+    "Four on the floor": ["--x---x---x---x-", "----x-------x---", "----x-------x---", "x---x---x---x---"],
+    "Boom bap":          ["x-x-x-x-x-x-x-x-", "------------x---", "----x-------x---", "x-------x-x-----"],
+    "Two step":          ["x-xxx-x-x-xxx-x-", "----x-------x---", "------------x---", "x---------x-----"],
+  };
+  const $ = (id) => document.getElementById(id);
+  let rows = [], step = -1, timer = null, audio = null;
+  const load = (name) => { rows = PATTERNS[name].map((line) => [...line].map((c) => c === "x")); };
+
+  function draw() {
+    $("grid").innerHTML = VOICES.map(([name, , how], v) => `<section class="voice"><header><h2>${name}</h2><span>${how}</span></header>
+      <div class="steps" role="group" aria-label="${name} steps">${rows[v].map((on, i) =>
+        `<button type="button" id="s-${v}-${i}" data-v="${v}" data-i="${i}" aria-pressed="${on}" aria-label="${name} step ${i + 1}" class="${i === step ? "now" : ""}"></button>`).join("")}</div></section>`).join("");
+    $("tab").textContent = VOICES.map(([, short], v) => short + " |" + [0, 4, 8, 12].map((b) => rows[v].slice(b, b + 4).map((on) => (on ? "x" : "-")).join("")).join("|") + "|").join("\n");
+  }
+  function hit(v) {
+    const t = audio.currentTime, gain = audio.createGain(); gain.connect(audio.destination);
+    const noise = (dur, freq, type) => {
+      const buf = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = audio.createBufferSource(), f = audio.createBiquadFilter(); src.buffer = buf; f.type = type; f.frequency.value = freq;
+      src.connect(f); f.connect(gain); src.start(t);
+    };
+    if (v === 3) { const o = audio.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12); o.connect(gain); o.start(t); o.stop(t + 0.3);
+      gain.gain.setValueAtTime(0.9, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3); }
+    if (v === 2) { noise(0.18, 1800, "highpass"); const o = audio.createOscillator(); o.frequency.value = 190; o.connect(gain); o.start(t); o.stop(t + 0.1);
+      gain.gain.setValueAtTime(0.5, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18); }
+    if (v === 1) { noise(0.2, 1200, "bandpass"); gain.gain.setValueAtTime(0.6, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2); }
+    if (v === 0) { noise(0.05, 7000, "highpass"); gain.gain.setValueAtTime(0.3, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05); }
+  }
+  function tick() { step = (step + 1) % 16; rows.forEach((r, v) => { if (r[step]) hit(v); }); draw(); }
+  function start() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const bpm = Math.min(200, Math.max(60, Number($("bpm").value) || 118));
+    clearInterval(timer); timer = setInterval(tick, 60000 / bpm / 4);
+    $("play").setAttribute("aria-pressed", "true"); $("play").textContent = "STOP";
+  }
+  function stop() { clearInterval(timer); timer = null; step = -1; $("play").setAttribute("aria-pressed", "false"); $("play").textContent = "PLAY"; draw(); }
+
+  $("pattern").innerHTML = Object.keys(PATTERNS).map((p) => `<option>${p}</option>`).join("");
+  $("pattern").addEventListener("change", (e) => { load(e.target.value); draw(); });
+  $("grid").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { rows[b.dataset.v][b.dataset.i] = !rows[b.dataset.v][b.dataset.i]; draw(); $(b.id).focus(); } });
+  $("play").addEventListener("click", () => (timer ? stop() : start()));
+  $("bpm").addEventListener("change", () => { if (timer) start(); });
+  $("clear").addEventListener("click", () => { rows = rows.map((r) => r.map(() => false)); draw(); });
+  load("Boom bap"); $("pattern").value = "Boom bap"; draw();
+</script>
+</body>
+</html>

@@ -4,49 +4,59 @@ Anti-AI-slop design skill for Claude Artifacts.
 
 A deckle is the rough, uneven edge of handmade paper: the sign that a sheet did not come off a machine.
 
-Artifacts tend to come out looking the same: a purple gradient, Inter, emoji in the headings, a centered hero, three rounded cards. This skill makes Claude derive each artifact's design from its subject, build it inside the limits an artifact actually has, and lint the finished file before it ships.
+Artifacts tend to come out looking the same: a purple gradient, Inter, emoji in the headings, a centered hero, three rounded cards. Or the quiet version: a tidy centred document where an app should be. This skill makes Claude derive each artifact's design from its subject, build it inside the limits an artifact actually has, and lint the finished file before it ships.
 
 ## What it does
 
 1. **Pre-flight.** Three answers before any code: the subject, the viewer's job, and one detail only this subject has.
-2. **Direction.** Three dials (expression, density, motion) and five axes (structure, type voice, colour source, density, signature move), each answered from the subject's world. The first idea that comes to mind is set aside on purpose.
-3. **Tokens first.** The plan is written as a `:root` block; everything else is built from it.
-4. **Artifact constraints.** One file, both themes, sized to content, complete at rest, readable at 400px.
-5. **Lint.** `sloplint.mjs` checks the file and reports each finding with its line. It measures body-text contrast in both palettes. Zero dependencies.
-6. **One look.** `shots.mjs` renders the page at phone and desktop width and warns about sideways scroll.
+2. **Form.** A desktop app that fills the window, not a centred document, unless the request is for something to read.
+3. **Direction.** Three dials (expression, density, motion) and five axes (structure, type voice, colour source, density, signature move), each answered from the subject's world. The first idea that comes to mind is set aside on purpose.
+4. **Tokens first.** The plan is written as a `:root` block; everything else is built from it.
+5. **Artifact constraints.** One file, both themes (or one on purpose), complete at rest, no sideways scroll at phone width.
+6. **Lint.** `sloplint.mjs` checks the file and reports each finding with its line. It measures body-text contrast in both palettes. Zero dependencies.
+7. **One look.** `shots.mjs` renders the page at 1440 by 900 and at phone width and warns about sideways scroll.
 
 ## Proof
 
-Four artifacts Claude built by following this skill, on four unrelated subjects. None of them shares a typeface, a palette or a layout with another, and each is organised the way its own field organises information.
+Four artifacts Claude built by following this skill. Each is a desktop app that fills the window, opens in a working state, and takes its look from its own subject. All four are single HTML files in `examples/`; open them and use them.
 
-| | |
-| --- | --- |
-| [![ISO paper sizes](docs/screenshots/iso-paper-sizes-desktop.png)](examples/iso-paper-sizes.html) | [![Morse timing tape](docs/screenshots/morse-timing-tape-desktop.png)](examples/morse-timing-tape.html) |
-| [![Baker's percentage](docs/screenshots/bakers-percentage-desktop.png)](examples/bakers-percentage.html) | [![Resistor colour code](docs/screenshots/resistor-colour-code-desktop.png)](examples/resistor-colour-code.html) |
+### Kiln Log
+A firing planner for a pottery kiln. The temperature is a seven-segment display like the one on a kiln controller, the curve is the schedule, and the three witness cones bend as the firing reaches temperature.
 
-| Artifact | Structure | Colour taken from | Signature move |
+[![Kiln Log](docs/screenshots/kiln-log.png)](examples/kiln-log.html)
+
+### Crate Counter
+The till of a second-hand record shop. Filters, search, Goldmine grades as stickers, and a sleeve drawn from the catalogue number.
+
+[![Crate Counter](docs/screenshots/crate-counter.png)](examples/crate-counter.html)
+
+### Type Specimen Desk
+A proofing desk for six display typefaces. The metric lines are measured from each font in the browser; the size waterfall and the proof word are type-foundry conventions.
+
+[![Type Specimen Desk](docs/screenshots/type-specimen-desk.png)](examples/type-specimen-desk.html)
+
+The same app in the dark theme:
+
+![Type Specimen Desk, dark](docs/screenshots/type-specimen-desk-dark.png)
+
+### Step Sequencer
+A sixteen-step drum machine that plays. Four synthesised voices, steps grouped in beats, the pattern written out as drum tab.
+
+[![Step Sequencer](docs/screenshots/step-sequencer.png)](examples/step-sequencer.html)
+
+| App | Shell | Look taken from | The large thing on the stage |
 | --- | --- | --- | --- |
-| ISO paper sizes | Spec sheet | Drafting paper, ink, registration red | An A0 sheet halved to scale, down to A6 |
-| Morse timing tape | Form with a tape | Aerogramme paper, navy ink, postmark orange | The message drawn to true timing, one ruled tick per dot |
-| Baker's percentage | Ledger | A bakery slate, chalk, wheat | A bar drawn to the dough's real weight shares |
-| Resistor colour code | Datasheet | Plain datasheet; the only strong colour is the bands | The part drawn large, read like the real one |
-
-At 390px wide:
-
-![The four examples at phone width](docs/screenshots/phones.png)
-
-Dark theme, for the three that support both (the baker's slate is single-theme on purpose):
-
-| | | |
-| --- | --- | --- |
-| ![](docs/screenshots/iso-paper-sizes-desktop-dark.png) | ![](docs/screenshots/morse-timing-tape-desktop-dark.png) | ![](docs/screenshots/resistor-colour-code-desktop-dark.png) |
+| Kiln Log | Rail, stage, inspector | A kiln controller next to a glowing spy hole | Seven-segment temperature |
+| Crate Counter | Rail, list, detail | Price stickers on a shop counter | The pulled record and its price |
+| Type Specimen Desk | Rail, stage, inspector, strip | A printer's ruled forme | One word with its metric lines |
+| Step Sequencer | Strip, stage | A painted hardware front panel | The 4 by 16 key grid |
 
 What this shows and what it does not:
 
-- Every screenshot is the file in `examples/`, rendered in headless Chrome at 1280px and 390px. Open the HTML files to check them yourself.
-- All four pass the linter with zero findings. `npm test` runs it.
-- The phone-width check caught a real bug while these were being made: two of the four scrolled sideways, because a `1fr` grid column grew to fit a wide child. The fix became a rule in `references/artifact-constraints.md`.
-- Claude chose the subjects and built the pages in one session. This is a demonstration, not a controlled comparison: there is no same-prompt run without the skill here. If you make one, a pull request is welcome.
+- Every screenshot is the file in `examples/`, rendered in headless Chrome at 1440 by 900. Nothing is mocked up in a design tool.
+- All four pass the linter with no blockers and no defaults, and none scrolls sideways at 390px. `npm test` runs the linter.
+- Sample data is labelled as sample inside each app.
+- Claude chose the subjects and built the apps in one session. This is a demonstration, not a controlled comparison: there is no same-prompt run without the skill here. If you make one, a pull request is welcome.
 
 ## Redesigning an existing artifact
 
@@ -106,7 +116,7 @@ test/fixtures/slop.html
   8 blocker, 10 default, 2 polish: FAIL
 ```
 
-Screenshots at 390px and 1280px (needs `playwright` and Chrome):
+Screenshots at 390px and 1440px (needs `playwright` and Chrome):
 
 ```bash
 node skills/deckle/scripts/shots.mjs my-artifact.html out/
@@ -117,7 +127,8 @@ node skills/deckle/scripts/shots.mjs my-artifact.html out/
 ```
 skills/deckle/
   SKILL.md                         the workflow
-  references/directions.md         five axes for deriving a direction
+  references/app-shell.md          the default form: a desktop app that fills the window
+  references/directions.md         dials and five axes for deriving a direction
   references/tells.md              the rule catalogue, by tier
   references/artifact-constraints.md   themes, frame, state, naming
   references/copy.md               words on the page

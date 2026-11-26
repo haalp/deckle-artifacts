@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crate Counter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: the till of a second-hand record shop, loud like its price stickers.
+     Black rail, yellow counter, stock list in the middle, the pulled record on the right.
+     Single theme on purpose: sticker colours on a yellow counter. */
+  :root {
+    --counter: #ffd93b; --card: #fffdf6; --ink: #121212; --pink: #ff7ac3; --blue: #5b8cff; --mint: #37d68a;
+    --display: "Bricolage Grotesque", "Arial Black", Arial, sans-serif;
+    --mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace;
+    --edge: 3px solid var(--ink);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--counter); color: var(--ink); font: 400 0.85rem/1.4 var(--mono); }
+  .app { height: 100%; display: grid; grid-template-columns: 13rem minmax(0, 1fr) 24rem; }
+  .hard { border: var(--edge); box-shadow: 6px 6px 0 var(--ink); }
+  .rail { background: var(--ink); color: var(--card); padding: 1.25rem 1rem; display: flex; flex-direction: column; gap: 1.25rem; }
+  .brand { font: 800 4.4rem/0.8 var(--display); margin: 0; letter-spacing: -0.05em; color: var(--counter); }
+  .rail h2 { font: 400 0.75rem/1 var(--mono); margin: 0 0 0.5rem; opacity: 0.7; }
+  .rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  .rail button { width: 100%; display: flex; justify-content: space-between; font: 500 0.85rem var(--mono); color: var(--card); background: none; border: 2px solid var(--card); padding: 0.45rem 0.6rem; cursor: pointer; }
+  .rail button[aria-pressed="true"] { background: var(--counter); color: var(--ink); border-color: var(--counter); }
+  .rail .note { margin: auto 0 0; font-size: 0.75rem; opacity: 0.75; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .desk { padding: 1.5rem; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.25rem; min-height: 0; min-width: 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+  h1 { font: 800 2.2rem/1 var(--display); letter-spacing: -0.02em; margin: 0 auto 0 0; }
+  #q { font: inherit; padding: 0.6rem 0.8rem; width: min(18rem, 100%); background: var(--card); color: var(--ink); }
+  .stock { background: var(--card); overflow: auto; min-height: 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.6rem 0.8rem; text-align: left; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+  thead th { position: sticky; top: 0; background: var(--ink); color: var(--card); font-weight: 500; }
+  td.num, th.num { text-align: right; }
+  td.title { white-space: normal; min-width: 14rem; } td.title b { font: 700 1rem/1.15 var(--display); display: block; }
+  tbody tr { cursor: pointer; } tbody tr[aria-selected="true"] { background: var(--pink); }
+  tbody button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  .grade { display: inline-block; min-width: 2.6rem; text-align: center; font-weight: 500; padding: 0.1rem 0.3rem; border: 2px solid var(--ink); background: var(--card); }
+  .grade.top { background: var(--mint); } .grade.mid { background: var(--blue); }
+  .pulled { padding: 1.5rem 1.5rem 1.5rem 0; display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; overflow: auto; }
+  .sleeve { position: relative; aspect-ratio: 1.22; flex: none; margin-right: 6px; }
+  .sleeve canvas { position: absolute; top: 0; left: 0; height: 100%; aspect-ratio: 1; background: var(--card); }
+  .sleeve .disc { position: absolute; top: 4%; right: 0; height: 92%; aspect-ratio: 1; border-radius: 50%; border: var(--edge);
+    background: radial-gradient(circle, var(--card) 0 4%, var(--pink) 4% 30%, var(--ink) 30% 100%); }
+  h2 { font: 800 1.7rem/1.02 var(--display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+  .by { margin: 0.25rem 0 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; margin: 0; padding: 0.9rem; background: var(--card); margin-right: 6px; }
+  dt { opacity: 0.7; } dd { margin: 0; font-weight: 500; }
+  .price { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-right: 6px; }
+  .price output { font: 800 3.4rem/0.9 var(--display); letter-spacing: -0.03em; }
+  #hold { font: 700 1rem var(--display); padding: 0.75rem 1rem; background: var(--mint); color: var(--ink); cursor: pointer; }
+  #hold[aria-pressed="true"] { background: var(--ink); color: var(--card); box-shadow: none; transform: translate(6px, 6px); }
+  .note { margin: 0; font-size: 0.75rem; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  @media (max-width: 1000px) {
+    html, body { height: auto; }
+    .app { height: auto; grid-template-columns: minmax(0, 1fr); }
+    .pulled { padding: 0 1.5rem 1.5rem; overflow: visible; } .stock { max-height: 24rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Filters">
+    <p class="brand">CR<br>ATE</p>
+    <div><h2>Media grade</h2><ul id="grades"></ul></div>
+    <div><h2>Format</h2><ul id="formats"></ul></div>
+    <p class="note">Sample stock. Titles and artists are made up for this demo.</p>
+  </nav>
+  <main class="desk">
+    <div class="bar">
+      <h1 id="count"></h1>
+      <label for="q" class="sr">Search</label><input id="q" class="hard" type="search" placeholder="Artist, title or bin" autocomplete="off">
+    </div>
+    <div class="stock hard" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Bin</th><th scope="col">Record</th><th scope="col">Format</th><th scope="col">Media</th><th scope="col">Sleeve</th><th scope="col" class="num">Price</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <aside class="pulled" aria-label="Pulled record">
+    <div class="sleeve"><div class="disc"></div><canvas id="art" class="hard" width="400" height="400" role="img" aria-label="Placeholder sleeve drawn from the catalogue number"></canvas></div>
+    <div><h2 id="title"></h2><p class="by" id="by"></p></div>
+    <dl class="hard" id="facts"></dl>
+    <div class="price"><output id="price" for="rows"></output><button id="hold" class="hard" type="button" aria-pressed="false">Hold at counter</button></div>
+    <p class="note" id="grade-note"></p>
+  </aside>
+</div>
+<script>
+  // Goldmine grading, best to worst. Sample stock: bin, artist, title, format, speed, media, sleeve, price, year.
+  const GRADES = { "M": "Mint. Unplayed, often still sealed.", "NM": "Near Mint. Looks unplayed, no visible marks.", "VG+": "Very Good Plus. Light marks that do not affect play.",
+    "VG": "Very Good. Surface noise in quiet passages, light scratches.", "G+": "Good Plus. Plays through without skipping, with noise." };
+  const STOCK = [
+    ["A04", "The Lantern Keepers", "Salt Roads", "LP", "33⅓", "NM", "VG+", 28, 1974], ["A11", "Odile Marchetti", "Rooms With No Clocks", "LP", "33⅓", "VG+", "VG+", 19, 1981],
+    ["B02", "Brass Tack Union", "Night Shift Stomp", "7″", "45", "VG", "G+", 6, 1966], ["B07", "Hollow Pines", "Antenna Weather", "12″", "45", "NM", "NM", 24, 1993],
+    ["C01", "Tomasz Wren Quartet", "Low Tide Arithmetic", "LP", "33⅓", "M", "NM", 42, 2019], ["C09", "Sister Meridian", "Carbon Copy Heart", "7″", "45", "VG+", "VG", 9, 1979],
+    ["D03", "Glasswork Avenue", "Parallel Parking", "LP", "33⅓", "VG", "VG", 11, 1987], ["D12", "Ruth & the Dials", "Operator, Please", "7″", "45", "NM", "VG+", 14, 1963],
+    ["E05", "Kite Season", "Paper Engines", "12″", "45", "VG+", "NM", 17, 2004], ["E08", "Montague Flats", "Stairwell Choir", "LP", "33⅓", "G+", "VG", 5, 1971],
+    ["F02", "Aurelio Vance", "Slow Motion Carnival", "LP", "33⅓", "NM", "NM", 31, 1977], ["F10", "Dry Dock Radio", "Signal Flags", "7″", "45", "VG", "VG+", 7, 1982],
+  ];
+  const $ = (id) => document.getElementById(id);
+  const state = { grade: "All", format: "All", q: "", pick: "C01", held: new Set() };
+  const tier = (g) => (g === "M" || g === "NM" ? "top" : g === "VG+" ? "mid" : "");
+
+  function chips(id, key, values) {
+    $(id).innerHTML = ["All", ...values].map((v) => {
+      const n = STOCK.filter((r) => v === "All" || r[key] === v).length;
+      return `<li><button type="button" data-v="${v}" aria-pressed="${state[id === "grades" ? "grade" : "format"] === v}"><span>${v}</span><span>${n}</span></button></li>`;
+    }).join("");
+  }
+  function sleeve(rec) {
+    // A stand-in sleeve: blocks and rings seeded by the bin code, so each record keeps its own.
+    const c = $("art").getContext("2d"), css = getComputedStyle(document.documentElement);
+    const pal = ["--pink", "--blue", "--mint", "--counter", "--ink"].map((v) => css.getPropertyValue(v).trim());
+    let s = [...rec[0] + rec[2]].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+    c.fillStyle = pal[Math.floor(rnd() * 4)]; c.fillRect(0, 0, 400, 400);
+    for (let i = 0; i < 5; i++) {
+      c.fillStyle = pal[Math.floor(rnd() * 5)]; c.strokeStyle = pal[4]; c.lineWidth = 6;
+      const x = rnd() * 300, y = rnd() * 300, w = 80 + rnd() * 200;
+      c.beginPath();
+      if (rnd() > 0.5) c.arc(x + 50, y + 50, w / 2, 0, Math.PI * 2); else c.rect(x, y, w, 40 + rnd() * 160);
+      c.fill(); c.stroke();
+    }
+  }
+  function draw() {
+    chips("grades", 5, Object.keys(GRADES)); chips("formats", 3, ["LP", "7″", "12″"]);
+    const q = state.q.toLowerCase();
+    const list = STOCK.filter((r) => (state.grade === "All" || r[5] === state.grade) && (state.format === "All" || r[3] === state.format)
+      && (!q || (r[0] + r[1] + r[2]).toLowerCase().includes(q)));
+    if (list.length && !list.some((r) => r[0] === state.pick)) state.pick = list[0][0];
+    $("count").textContent = list.length + (list.length === 1 ? " record" : " records") + " in the crates";
+    $("rows").innerHTML = list.map((r) => `<tr data-bin="${r[0]}" aria-selected="${r[0] === state.pick}">
+      <td>${r[0]}</td><td class="title"><button type="button" id="rec-${r[0]}"><b>${r[2]}</b>${r[1]}</button></td><td>${r[3]} ${r[4]}</td>
+      <td><span class="grade ${tier(r[5])}">${r[5]}</span></td><td><span class="grade ${tier(r[6])}">${r[6]}</span></td><td class="num">£${r[7]}${state.held.has(r[0]) ? " held" : ""}</td></tr>`).join("")
+      || `<tr><td colspan="6">Nothing matches. Clear the search or pick another grade.</td></tr>`;
+    const rec = STOCK.find((r) => r[0] === state.pick);
+    $("title").textContent = rec[2]; $("by").textContent = rec[1] + ", " + rec[8];
+    $("facts").innerHTML = [["Bin", rec[0]], ["Format", rec[3] + " at " + rec[4] + " rpm"], ["Media", rec[5]], ["Sleeve", rec[6]]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+    $("price").textContent = "£" + rec[7];
+    $("grade-note").textContent = rec[5] + ": " + GRADES[rec[5]];
+    const held = state.held.has(rec[0]);
+    $("hold").setAttribute("aria-pressed", held); $("hold").textContent = held ? "Held. Release?" : "Hold at counter";
+    sleeve(rec);
+  }
+  $("grades").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.grade = b.dataset.v; draw(); } });
+  $("formats").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.format = b.dataset.v; draw(); } });
+  $("rows").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-bin]"); if (tr) { state.pick = tr.dataset.bin; draw(); } });
+  $("q").addEventListener("input", (e) => { state.q = e.target.value; draw(); });
+  $("hold").addEventListener("click", () => { state.held.has(state.pick) ? state.held.delete(state.pick) : state.held.add(state.pick); draw(); });
+  draw();
+</script>
+</body>
+</html>
