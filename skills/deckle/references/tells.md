@@ -44,6 +44,11 @@ The catalogue the linter works from. Rule ids match `scripts/sloplint.mjs`. Rule
 | `nested-cards` *(by eye)* | A card inside a card inside a card | Containers used in place of spacing |
 | `icon-tiles` *(by eye)* | A feature list made of icons in tinted rounded squares | The same list on every generated page |
 | `italic-serif-hero` *(by eye)* | One italic serif word dropped into a sans headline | This year's replacement for gradient text |
+| `no-hero` *(by eye)* | Nothing on the stage that someone would screenshot; delete any one element and little changes | A form with a table, however tidy |
+| `os-cosplay` *(by eye)* | Imitating the look of the system's own apps when nobody asked for it | Native behaviour is the goal; a borrowed look is another default |
+| `one-depth` *(by eye)* | Everything on a single flat plane, no sense of where the light is | Reads as a wireframe |
+| `halo-glow` *(by eye)* | Glow or blur behind things that do not emit light | Decoration standing in for material |
+| `flat-empty` *(by eye)* | Large areas of one flat colour with nothing in them | The stage was never filled |
 | `document-default` *(by eye)* | A centred column of headings, paragraphs and tables when a tool was asked for | The quiet kind of generic: correct, anonymous, not an app |
 | `evenly-medium` *(by eye)* | Every number and box the same size and weight, nothing large | No decision about what matters most |
 | `empty-shell` *(by eye)* | An app that opens with nothing selected and "No items yet" | It shows the chrome, not the product |

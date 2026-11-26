@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rename Proof</title>
+<!-- deckle-allow: eyebrow-stack Small spaced capitals are the running head and column heads of a printer's proof -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* Language: print proof.
+     Material: a sheet of proofing paper on a dark pressroom desk. Light: one lamp, upper left; nothing emits.
+     Geometry: square paper, hairline rules, no cards. Type: a soft serif for the voice, mono for file names.
+     Colour: paper and ink, plus the proofreader's pencils: red to strike, blue to add, yellow marker for trouble.
+     Motion: the pencil marks are drawn across the name.
+     Hero: the proof sheet. Every rename is shown as a correction on the old name, the way a proofreader marks copy.
+     Single theme on purpose. Behaviour follows Windows: sentence case, primary button first, Ctrl+Enter to commit,
+     40px targets, contrast themes, and the file system's naming rules. */
+  :root {
+    --desk: #111315; --lamp: #23272c; --edge: #343a42; --chalk: #ecebe6; --mute: #9aa0a8; --pit: #040506;
+    --sheet: #f1f2ee; --ink: #16181a; --faint: #858988; --hair: #cdd1cb; --del: #d3261c; --ins: #1c4fd6; --clash: #ffd60a;
+    --serif: "Fraunces", Georgia, serif; --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--desk); color: var(--chalk); font: 400 0.95rem/1.45 var(--serif); }
+  .app { height: 100%; display: grid; grid-template-columns: 22rem minmax(0, 1fr); background: radial-gradient(70% 80% at 18% 0%, var(--lamp), transparent 70%); }
+  .desk { padding: 1.75rem 1.5rem 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; min-height: 0; }
+  .brand { font: 600 3.3rem/0.86 var(--serif); letter-spacing: -0.03em; margin: 0; }
+  .brand em { background: linear-gradient(var(--del), var(--del)) no-repeat 0 94% / 100% 4px; }
+  .tools { display: grid; gap: 0.5rem; }
+  .tools button { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 0.75rem; text-align: left; min-height: 3.4rem; color: var(--chalk); background: none; border: 1px solid var(--edge); border-radius: 2px; padding: 0.5rem 0.85rem; cursor: pointer; }
+  .tools b { font: 600 1.3rem/1.1 var(--serif); } .tools span { grid-column: 1; font: 400 0.72rem var(--mono); color: var(--mute); } .tools kbd { grid-row: 1 / 3; grid-column: 2; }
+  .tools button[aria-pressed="true"] { background: var(--sheet) var(--grain); color: var(--ink); border-color: var(--sheet); } .tools button[aria-pressed="true"] span { color: var(--faint); }
+  kbd { font: 400 0.7rem var(--mono); border: 1px solid currentColor; border-radius: 3px; padding: 0.1rem 0.4rem; opacity: 0.75; white-space: nowrap; }
+  .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .options label { display: grid; gap: 0.3rem; font: 400 0.7rem var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+  .options .wide { grid-column: 1 / -1; }
+  .options input[type="text"], .options input[type="number"], .options select { font: 400 1.05rem var(--mono); letter-spacing: 0; text-transform: none; color: var(--chalk); background: none; border: 0; border-bottom: 2px solid var(--edge); padding: 0.45rem 0; min-height: 2.5rem; min-width: 0; width: 100%; border-radius: 0; }
+  .options option { color: var(--ink); background: var(--sheet); }
+  .options input:focus-visible, .options select:focus-visible { outline: none; border-bottom-color: var(--clash); }
+  .options .tick { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; } .options .tick input { width: 1.25rem; height: 1.25rem; accent-color: var(--clash); }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: auto; }
+  .actions button { min-height: 2.75rem; font: 600 1.05rem var(--serif); color: var(--chalk); background: none; border: 1px solid var(--edge); border-radius: 2px; padding: 0 1rem; cursor: pointer; display: flex; align-items: center; gap: 0.7rem; }
+  .actions .primary { flex: 1 1 100%; justify-content: space-between; white-space: nowrap; background: var(--chalk); color: var(--ink); border-color: var(--chalk); }
+  .said { margin: 0; min-height: 1.4em; font: 400 0.8rem var(--mono); color: var(--clash); }
+  .note { margin: 0; color: var(--mute); font-size: 0.85rem; font-style: italic; }
+  .table { padding: 1.5rem 2rem 1.5rem 0.25rem; display: grid; min-height: 0; min-width: 0; }
+  .sheet { position: relative; background: var(--sheet) var(--grain); color: var(--ink); border-radius: 2px; padding: 1.6rem 2.5rem 1.25rem; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 0.6rem; min-height: 0; min-width: 0;
+    box-shadow: 0 34px 60px -10px var(--pit), 0 0 0 1px var(--pit); }
+  .run { display: flex; justify-content: space-between; gap: 1rem; margin: 0; padding-bottom: 0.45rem; border-bottom: 2px solid var(--ink); font: 400 0.7rem var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+  h1 { display: flex; align-items: baseline; gap: 1.1rem; margin: 1.1rem 0 0; font: 400 2rem/1 var(--serif); font-style: italic; }
+  h1 b { font: 600 6.6rem/0.8 var(--serif); font-style: normal; letter-spacing: -0.04em; font-variant-numeric: lining-nums; }
+  .verdict { margin: 0.5rem 0 0; font: 400 0.85rem var(--mono); } .verdict.bad { color: var(--del); }
+  .cols, #rows li { display: grid; grid-template-columns: 2.6rem minmax(0, 1.25fr) minmax(0, 1fr) 10.5rem; gap: 0 1rem; align-items: center; }
+  .cols { font: 400 0.66rem var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--ink); padding-bottom: 0.3rem; }
+  #rows { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: minmax(2.3rem, 1fr); min-height: 0; }
+  #rows li { border-bottom: 1px solid var(--hair); font: 400 0.92rem var(--mono); }
+  .no { color: var(--faint); font-size: 0.75rem; } .was, .now { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  del { color: var(--del); text-decoration: line-through 2px; } ins { color: var(--ins); text-decoration: none; border-bottom: 2px solid; }
+  .now { font-weight: 600; } .now.same { font-weight: 400; color: var(--faint); }
+  .now.flag span { background: linear-gradient(transparent 12%, var(--clash) 12% 88%, transparent 88%); padding: 0 0.3rem; margin: 0 -0.3rem; }
+  .mark em { font: 400 0.95rem var(--serif); font-style: italic; color: var(--faint); }
+  .mark em.bad { color: var(--del); border: 1.5px solid; border-radius: 999px; padding: 0.05rem 0.65rem 0.12rem; white-space: nowrap; }
+  .key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.75rem; font: 400 0.7rem var(--mono); color: var(--faint); padding-top: 0.2rem; }
+  .key span { display: flex; align-items: center; gap: 0.5rem; } .key i { width: 0.95rem; height: 0.95rem; }
+  .k-del { background: var(--del); } .k-ins { background: var(--ins); } .k-clash { background: var(--clash); } .k-stet { background: var(--ink); }
+  :focus-visible { outline: 2px solid var(--clash); outline-offset: 2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    del { text-decoration: none; background: linear-gradient(var(--del), var(--del)) no-repeat 0 55% / 100% 2px; animation: pencil 0.3s ease-out; }
+    ins { border: 0; background: linear-gradient(var(--ins), var(--ins)) no-repeat 0 100% / 100% 2px; animation: pencil 0.3s 0.12s ease-out backwards; }
+    @keyframes pencil { from { background-size: 0 2px; } }
+  }
+  @media (forced-colors: active) {
+    .sheet, .tools button, .actions button { border: 1px solid CanvasText; } del { text-decoration: line-through; background: none; } ins { text-decoration: underline; background: none; }
+    .mark em.bad { border: 1px solid CanvasText; }
+  }
+  @media (max-width: 900px) {
+    html, body { height: auto; } .app { height: auto; grid-template-columns: minmax(0, 1fr); } .actions { margin-top: 0; }
+    .table { padding: 0 0.75rem 1rem; } .sheet { padding: 1.25rem 1rem; } h1 b { font-size: 4.5rem; } .cols { display: none; } .run span:last-child { display: none; }
+    #rows { grid-auto-rows: auto; } #rows li { grid-template-columns: 2rem minmax(0, 1fr); padding: 0.5rem 0; } .now, .mark { grid-column: 2; } .was, .now { white-space: pre-wrap; overflow-wrap: anywhere; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="desk" aria-label="Rename tools">
+    <p class="brand">Rename<br><em>Proof</em></p>
+    <div class="tools" id="tools"></div>
+    <form class="options" id="options" onsubmit="return false"></form>
+    <div class="actions"><button class="primary" id="copy" type="button"></button><button id="reset" type="button">Reset</button></div>
+    <p class="said" id="said" role="status"></p>
+    <p class="note">Sample file names. Nothing on disk is touched: copy the new names when the proof reads right.</p>
+  </nav>
+  <main class="table">
+    <article class="sheet">
+      <header>
+        <p class="run"><span>Rename proof</span><span id="date"></span><span>Read before applying</span></p>
+        <h1><b id="count"></b><span id="rest"></span></h1>
+        <p class="verdict" id="verdict" role="status"></p>
+      </header>
+      <div class="cols" aria-hidden="true"><span>No.</span><span>Was, with corrections</span><span>Reads</span><span>Margin</span></div>
+      <ol id="rows"></ol>
+      <footer class="key" aria-label="Ink key">
+        <span><i class="k-del"></i>Struck: removed</span><span><i class="k-ins"></i>Underlined: added</span><span><i class="k-clash"></i>Marker: Windows would refuse it</span><span><i class="k-stet"></i>Stet: let it stand</span>
+      </footer>
+    </article>
+  </main>
+</div>
+<script>
+  const FILES = ["IMG_4471.JPG", "IMG_4472.JPG", "IMG_4473.JPG", "IMG_4480.JPG", "Scan 2024-03-02.pdf", "Scan 2024-03-02 (1).pdf", "invoice FINAL.docx", "invoice FINAL v2.docx",
+    "Notes from Tuesday.txt", "notes from tuesday.txt", "budget_Q3_draft.xlsx", "Budget Q4.xlsx"];
+  const TOOLS = [["replace", "Replace text", "Swap one piece of the name"], ["number", "Add numbers", "Count the files in order"], ["case", "Change case", "Tidy capitals and separators"]];
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const mac = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || "");
+  const fresh = () => ({ tool: "replace", find: "IMG_", put: "harbour-", any: true, start: 1, pad: 3, pattern: "{n} {name}", style: "kebab" });
+  let s = fresh(), shown = [];
+  const rows = FILES.map(() => $("rows").appendChild(document.createElement("li")));
+
+  function rename(file, i) {
+    const dot = file.lastIndexOf("."), base = file.slice(0, dot), ext = file.slice(dot);
+    if (s.tool === "replace") return s.find ? base.split(s.any ? new RegExp(s.find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi") : s.find).join(s.put) + ext : file;
+    if (s.tool === "number") return s.pattern.replace("{n}", String(s.start + i).padStart(s.pad, "0")).replace("{name}", base) + ext;
+    const words = base.replace(/[_\-]+/g, " ").replace(/\s+/g, " ").trim();
+    return { lower: words.toLowerCase(), upper: words.toUpperCase(), title: words.toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase()), kebab: words.toLowerCase().replace(/ /g, "-") }[s.style] + ext.toLowerCase();
+  }
+  function refused(name) {   // the rules Windows applies to a file name
+    if (/[<>:"/\\|?*]/.test(name)) return "character not allowed";
+    if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(name)) return "reserved name";
+    if (/[ .]$/.test(name)) return "ends in a dot or space";
+    return "";
+  }
+  function draw() {
+    document.querySelectorAll("#tools button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.t === s.tool));
+    const names = FILES.map(rename), seen = {};
+    names.forEach((n) => { const k = n.toLowerCase(); seen[k] = (seen[k] || 0) + 1; });   // capitals do not tell two Windows files apart
+    let changed = 0, clashes = 0, bad = 0;
+    names.forEach((n, i) => {
+      const old = FILES[i], clash = seen[n.toLowerCase()] > 1, why = refused(n), same = n === old;
+      changed += !same; clashes += clash; bad += !!why;
+      let p = 0; while (p < old.length && p < n.length && old[p] === n[p]) p++;
+      let q = 0; while (q < old.length - p && q < n.length - p && old[old.length - 1 - q] === n[n.length - 1 - q]) q++;
+      const mark = why ? `<em class="bad">${why}</em>` : clash ? `<em class="bad">clash</em>` : same ? "<em>stet</em>" : "";
+      const html = `<span class="no">${String(i + 1).padStart(2, "0")}</span><span class="was">${esc(old.slice(0, p))}<del>${esc(old.slice(p, old.length - q))}</del><ins>${esc(n.slice(p, n.length - q))}</ins>${esc(old.slice(old.length - q))}</span>`
+        + `<span class="now${same ? " same" : ""}${clash || why ? " flag" : ""}"><span>${esc(n)}</span></span><span class="mark">${mark}</span>`;
+      if (shown[i] !== html) { rows[i].innerHTML = html; shown[i] = html; }   // only rows that changed are marked up again
+    });
+    $("count").textContent = changed;
+    $("rest").textContent = `of ${FILES.length} names change`;
+    $("verdict").className = "verdict" + (bad || clashes ? " bad" : "");
+    $("verdict").textContent = bad ? `${bad} would be refused. A Windows file name cannot contain < > : " / \\ | ? * and cannot end in a dot or a space.`
+      : clashes ? `${clashes} would collide. Windows ignores capitals, so these count as the same name.` : "No clashes. Safe to apply.";
+  }
+  function options() {
+    $("options").innerHTML = { replace: `<label class="wide" for="find">Find<input id="find" type="text" value="${esc(s.find)}" autocomplete="off" spellcheck="false"></label>
+        <label class="wide" for="put">Replace with<input id="put" type="text" value="${esc(s.put)}" autocomplete="off" spellcheck="false"></label>
+        <label class="wide tick" for="any"><input id="any" type="checkbox" ${s.any ? "checked" : ""}>Ignore capitals</label>`,
+      number: `<label class="wide" for="pattern">Pattern<input id="pattern" type="text" value="${esc(s.pattern)}" autocomplete="off" spellcheck="false"></label>
+        <label for="start">Start at<input id="start" type="number" min="0" max="9999" value="${s.start}"></label><label for="pad">Digits<input id="pad" type="number" min="1" max="6" value="${s.pad}"></label>`,
+      case: `<label class="wide" for="style">Style<select id="style">${[["kebab", "lower-with-dashes"], ["lower", "all lower case"], ["title", "Title Case"], ["upper", "ALL CAPITALS"]]
+        .map(([v, t]) => `<option value="${v}" ${s.style === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>` }[s.tool];
+  }
+  const use = (tool) => { s.tool = tool; options(); draw(); };
+  async function copy() {
+    try { await navigator.clipboard.writeText(FILES.map(rename).join("\n")); $("said").textContent = "New names copied, one per line."; }
+    catch { $("said").textContent = "The browser blocked copying. Select the Reads column and copy it by hand."; }
+  }
+  $("tools").innerHTML = TOOLS.map(([id, name, hint], i) => `<button type="button" id="tool-${id}" data-t="${id}"><b>${name}</b><span>${hint}</span><kbd>${mac ? "⌥" : "Alt+"}${i + 1}</kbd></button>`).join("");
+  $("copy").innerHTML = `Copy new names <kbd>${mac ? "⌘↩" : "Ctrl+Enter"}</kbd>`;
+  $("date").textContent = new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  $("tools").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) use(b.dataset.t); });
+  $("options").addEventListener("input", (e) => { const t = e.target; s[t.id] = t.type === "checkbox" ? t.checked : t.type === "number" ? Number(t.value) || 0 : t.value; draw(); });
+  $("reset").addEventListener("click", () => { s = fresh(); $("said").textContent = ""; options(); draw(); });
+  $("copy").addEventListener("click", copy);
+  addEventListener("keydown", (e) => {
+    if (e.altKey && /^Digit[1-3]$/.test(e.code)) { e.preventDefault(); use(TOOLS[Number(e.code.slice(5)) - 1][0]); }
+    if ((mac ? e.metaKey : e.ctrlKey) && e.key === "Enter") { e.preventDefault(); copy(); }
+  });
+  options(); draw();
+</script>
+</body>
+</html>

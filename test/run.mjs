@@ -9,7 +9,7 @@ const cases = [
   ['examples/type-specimen-desk.html', 0],
   ['examples/step-sequencer.html', 0],
   ['examples/focal.html', 0],
-  ['examples/rename-bench.html', 0],
+  ['examples/rename-proof.html', 0],
   ['examples/contrast-meter.html', 0],
 ];
 

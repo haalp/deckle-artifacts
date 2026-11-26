@@ -51,6 +51,16 @@
     html, body { height: auto; } .app { height: auto; padding: 20px 16px; }
     .grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .meter { grid-row: auto; } #dial { height: 220px; flex: none; } .sample { min-height: 9rem; }
   }
+  /* The two colours own the largest tile: a specimen "Aa" at full size, the way a type foundry shows a face. */
+  #dial .zone { fill: none; stroke-width: 12; } #dial .z0 { stroke: var(--fail); opacity: 0.55; } #dial .z1 { stroke: var(--muted); opacity: 0.4; } #dial .z2 { stroke: var(--pass); opacity: 0.5; } #dial .z3 { stroke: var(--pass); }
+  #dial .shadow { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; opacity: 0.12; }
+  .sample .aa { font: 700 7rem/0.8 var(--sans); letter-spacing: -0.07em; margin-bottom: 0.5rem; }
+  @media (min-width: 901px) {
+    .grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.3fr) minmax(0, 0.9fr); grid-template-rows: auto auto minmax(0, 1fr); }
+    .meter { grid-column: 1; grid-row: 1 / 4; } .sample { grid-column: 2; grid-row: 1 / 4; justify-content: flex-end; padding: 32px; }
+    .swatch.fg { grid-column: 3; grid-row: 1; } .swatch.bg { grid-column: 3; grid-row: 2; } .verdict { grid-column: 3; grid-row: 3; }
+    .swatch label { margin-top: 0.5rem; } .sample .aa { font-size: clamp(9rem, 20vw, 20rem); margin-bottom: auto; } .sample b { font-size: 34px; }
+  }
 </style>
 </head>
 <body>
@@ -65,11 +75,11 @@
       <svg id="dial" viewBox="-16 0 432 240" role="img" aria-labelledby="dial-title"><title id="dial-title"></title></svg>
       <div class="ratio"><output id="ratio" for="fg bg"></output><small>to 1</small></div>
     </section>
-    <section class="tile swatch"><p class="label">Text</p>
+    <section class="tile swatch fg"><p class="label">Text</p>
       <label for="fg"><input id="fg-pick" type="color" aria-label="Pick text colour"><input id="fg" type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Text colour, hex"></label></section>
-    <section class="tile swatch"><p class="label">Background</p>
+    <section class="tile swatch bg"><p class="label">Background</p>
       <label for="bg"><input id="bg-pick" type="color" aria-label="Pick background colour"><input id="bg" type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Background colour, hex"></label></section>
-    <section class="tile sample" id="sample" aria-label="Sample"><b>Large text reads like this.</b><span>Body text reads like this, at the size most of a page is set in.</span></section>
+    <section class="tile sample" id="sample" aria-label="Sample"><span class="aa" aria-hidden="true">Aa</span><b>Large text reads like this.</b><span>Body text reads like this, at the size most of a page is set in.</span></section>
     <section class="tile verdict" aria-label="Verdict"><p class="label">Passes</p><ul id="verdict"></ul></section>
   </main>
 </div>
@@ -86,10 +96,11 @@
 
   function dial() {
     let g = `<title id="dial-title">Needle at ${$("ratio").textContent} to 1</title><path class="arc" d="M 30 210 A 170 170 0 0 1 370 210"/>`;
+    [[1, 3], [3, 4.5], [4.5, 7], [7, 21]].forEach(([a, b], i) => { const [x1, y1] = pt(at(a), 170), [x2, y2] = pt(at(b), 170); g += `<path class="zone z${i}" d="M ${x1} ${y1} A 170 170 0 0 1 ${x2} ${y2}"/>`; });
     [1, 2, 3, 4.5, 7, 12, 21].forEach((r) => { const [x1, y1] = pt(at(r), 158), [x2, y2] = pt(at(r), 176), [tx, ty] = pt(at(r), 196);
       g += `<line class="tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text x="${tx}" y="${ty + 4}" text-anchor="middle">${r}</text>`; });
     const [nx, ny] = pt(angle, 150);
-    $("dial").innerHTML = g + `<line class="needle" x1="200" y1="210" x2="${nx}" y2="${ny}"/><circle class="hub" cx="200" cy="210" r="10"/>`;
+    $("dial").innerHTML = g + `<line class="shadow" x1="204" y1="215" x2="${nx + 4}" y2="${ny + 5}"/><line class="needle" x1="200" y1="210" x2="${nx}" y2="${ny}"/><circle class="hub" cx="200" cy="210" r="10"/>`;
   }
   function spring() {   // a damped spring, so the needle overshoots a little and settles
     speed = (speed + (target - angle) * 0.09) * 0.8; angle += speed; dial();

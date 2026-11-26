@@ -14,6 +14,7 @@
     --soot: #131010; --wall: #1c1716; --brick: #2a2220; --ash: #f4e9de; --dust: #a8978a; --rule: #3b302c; --heat: #ff6a1a;
     --display: "Saira Condensed", "Arial Narrow", Arial, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     color-scheme: dark;
   }
   * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
@@ -37,7 +38,7 @@
   h1 { font: 700 2.4rem/1 var(--display); text-transform: uppercase; margin: 0; }
   #segment { margin: 0; color: var(--heat); }
   .readout { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 2.5rem; }
-  #temp { height: clamp(5rem, 13vw, 10.5rem); aspect-ratio: 356 / 100; max-width: 100%; flex: none; }
+  #temp { overflow: visible; height: clamp(5rem, 12vw, 9.5rem); aspect-ratio: 356 / 100; max-width: 100%; flex: none; }
   #temp .on { fill: var(--heat); } #temp .off { fill: var(--brick); }
   .facts { display: grid; grid-template-columns: auto auto; gap: 0.3rem 1.25rem; margin: 0 0 0.4rem; font-size: 0.95rem; }
   .facts dt { color: var(--dust); } .facts dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -66,6 +67,17 @@
     .rail, .inspector { border: 0; border-bottom: 1px solid var(--rule); overflow: visible; }
     .stage { padding: 1.25rem; } #curve { height: 16rem; }
   }
+  /* Atmosphere: the stage is lit by the kiln. Its colour is what you would see through the spy hole at this temperature. */
+  body::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: var(--grain); mix-blend-mode: overlay; }
+  .stage { position: relative; isolation: isolate; --core: color-mix(in srgb, var(--glow, var(--brick)) 60%, var(--ash)); }
+  .stage::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(50% 64% at 84% 18%, color-mix(in srgb, var(--glow, transparent) 48%, transparent), transparent 74%); }
+  #temp .lit { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--heat) 85%, transparent)); }
+  #curve .done { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--heat) 70%, transparent)); }
+  .spy { margin: 0 0.75rem 0 auto; display: grid; justify-items: center; gap: 0.6rem; color: var(--dust); text-align: center; font-size: 0.78rem; }
+  .spy i { width: clamp(5.5rem, 10vw, 9.5rem); aspect-ratio: 1; border-radius: 50%; border: 12px solid var(--brick);
+    background: radial-gradient(circle at 50% 56%, var(--core) 0 18%, var(--glow, var(--brick)) 46%, var(--soot) 76%);
+    box-shadow: 0 0 80px color-mix(in srgb, var(--glow, transparent) 62%, transparent), 0 0 0 1px var(--rule), inset 0 0 24px var(--soot); }
+  .spy b { display: block; color: var(--ash); font: 700 1.25rem/1.2 var(--display); text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -80,6 +92,7 @@
     <header><h1 id="name"></h1><p id="segment"></p></header>
     <div class="readout">
       <svg id="temp" viewBox="0 0 356 100" role="img" aria-labelledby="temp-title"><title id="temp-title"></title></svg>
+      <figure class="spy"><i id="spy"></i><figcaption>Spy hole<b id="glow-name"></b>by eye, approximate</figcaption></figure>
       <dl class="facts">
         <dt>Elapsed</dt><dd id="elapsed"></dd>
         <dt>Rate</dt><dd id="rate"></dd>
@@ -114,6 +127,14 @@
   const DIGIT = { 0: "abcdef", 1: "bc", 2: "abdeg", 3: "abcdg", 4: "bcfg", 5: "acdfg", 6: "acdefg", 7: "abc", 8: "abcdefg", 9: "abcdfg", " ": "" };
   let current = 1;
 
+  // What the eye sees through the spy hole. Potters read temperature from this colour; the steps are approximate.
+  const GLOW = [[520, "#1a0f0c", "no glow yet"], [620, "#4a0d05", "faint red"], [760, "#a8200d", "dull red"], [900, "#e2470f", "cherry red"], [1040, "#ff7a1a", "orange"], [1180, "#ffb347", "yellow"], [1300, "#ffe2a1", "pale yellow"]];
+  function glow(T) {
+    const at = GLOW.findIndex((g) => g[0] >= T), i = Math.max(1, at < 0 ? GLOW.length - 1 : at);
+    const [t0, c0, n0] = GLOW[i - 1], [t1, c1, n1] = GLOW[i], k = Math.max(0, Math.min(1, (T - t0) / (t1 - t0)));
+    const mix = [1, 3, 5].map((j) => Math.round(parseInt(c0.slice(j, j + 2), 16) * (1 - k) + parseInt(c1.slice(j, j + 2), 16) * k));
+    return [`rgb(${mix.join(",")})`, k > 0.5 ? n1 : n0];
+  }
   function plan(f) {
     let t = 0, T = 20; const pts = [[0, 20, -1]];
     f.segs.forEach(([rate, to, hold], i) => {
@@ -139,10 +160,12 @@
     $("rate").textContent = holding ? "hold" : f.segs[seg][0] + " °C / h";
     $("target").textContent = f.segs[seg][1] + " °C";
 
-    const digits = String(Math.round(T)).padStart(4, " ");
-    $("temp").innerHTML = `<title id="temp-title">${Math.round(T)} degrees Celsius</title>` + [...digits].map((d, i) =>
-      Object.entries(SEG).map(([s, p]) => `<polygon class="${DIGIT[d].includes(s) ? "on" : "off"}" points="${p}" transform="translate(${i * 76} 0)"/>`).join("")).join("")
-      + `<text x="310" y="34" style="font:700 30px var(--display);fill:var(--dust)">°C</text>`;
+    const digits = [...String(Math.round(T)).padStart(4, " ")];
+    const segs = (want) => digits.map((d, i) => Object.entries(SEG).filter(([k]) => DIGIT[d].includes(k) === want)
+      .map(([, p]) => `<polygon class="${want ? "on" : "off"}" points="${p}" transform="translate(${i * 76} 0)"/>`).join("")).join("");
+    $("temp").innerHTML = `<title id="temp-title">${Math.round(T)} degrees Celsius</title>${segs(false)}<g class="lit">${segs(true)}</g><text x="310" y="34" style="font:700 30px var(--display);fill:var(--dust)">°C</text>`;
+    const [colour, shade] = glow(T);
+    document.querySelector(".stage").style.setProperty("--glow", colour); $("glow-name").textContent = shade;
 
     const W = Math.max(320, $("curve").clientWidth), H = Math.max(180, $("curve").clientHeight);
     $("curve").setAttribute("viewBox", `0 0 ${W} ${H}`);

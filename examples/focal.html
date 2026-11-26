@@ -4,150 +4,254 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Focal Depth Scale</title>
+<!-- deckle-allow: eyebrow-stack Spaced capitals are the engraving on a lens barrel, which is the language of this app -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  /* Design language: macOS. Source list, unified toolbar, inspector, system font, hairlines, one accent.
-     Signature: the depth-of-field scale engraved on a lens barrel, drawn across the whole stage.
-     No fake window chrome: the real window supplies its own title bar. */
+  /* Language: optical bench.
+     Material: black anodised metal and coated glass. Light: one soft light from above, nothing emits.
+     Geometry: cylinders and rings, seams in place of borders. Type: condensed capitals, engraved and paint-filled.
+     Colour: near-black, white paint, an amber index, and the stop colours a lens uses for its depth marks.
+     Motion: rings turn with mass, blades close together.
+     Hero: the lens barrel. Its distance ring slides under a fixed depth-of-field scale, as on a real lens.
+     Single theme on purpose. Behaviour follows the platform: Option or Alt for fine steps, arrow cursor, no fake chrome. */
   :root {
-    --window: #ffffff; --sidebar: #f1f1f3; --text: #1d1d1f; --secondary: #68686e; --separator: #d8d8dd; --control: #ffffff; --fill: #e8e8ec; --accent: #0a62d0; --on-accent: #ffffff;
-    --system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    color-scheme: light;
+    --void: #07080a; --metal: #191c22; --ridge: #353b46; --seam: #040506; --engrave: #f1efe8; --dim: #8b919c; --line: #272b33; --index: #ffb238;
+    --coat-a: #2f6076; --coat-b: #131b2c; --sheen-a: #c56bd9; --sheen-b: #5fe0a6; --blade: #0b0c0f;
+    --s4: #ffd24a; --s8: #6fe3a1; --s11: #7fc8ff; --s16: #ff8a5c; --s22: #ff6f91; --s32: #c7a0ff;
+    --display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; --body: "Barlow", system-ui, sans-serif;
+    color-scheme: dark;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --window: #1e1e20; --sidebar: #29292c; --text: #f2f2f4; --secondary: #a3a3aa; --separator: #3b3b40; --control: #3a3a3e; --fill: #323236; --accent: #4a98ff; --on-accent: #0b0b0c; color-scheme: dark; }
-  }
-  :root[data-theme="dark"] { --window: #1e1e20; --sidebar: #29292c; --text: #f2f2f4; --secondary: #a3a3aa; --separator: #3b3b40; --control: #3a3a3e; --fill: #323236; --accent: #4a98ff; --on-accent: #0b0b0c; color-scheme: dark; }
-  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--separator) transparent; }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   html, body { height: 100%; }
-  body { margin: 0; background: var(--window); color: var(--text); font: 400 13px/1.4 var(--system); -webkit-font-smoothing: antialiased; }
-  .app { height: 100%; display: grid; grid-template-columns: 220px minmax(0, 1fr) 280px; }
-  .source { background: var(--sidebar); border-right: 1px solid var(--separator); padding: 14px 10px; overflow: auto; min-height: 0; }
-  .group { font-size: 11px; font-weight: 600; color: var(--secondary); padding: 6px 8px; margin: 0; }
-  ul { list-style: none; margin: 0; padding: 0; }
-  .source button { width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-radius: 6px; padding: 6px 8px; cursor: default; }
-  .source button span { color: var(--secondary); }
-  .source button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); } .source button[aria-pressed="true"] span { color: inherit; opacity: 0.85; }
-  .content { display: grid; grid-template-rows: 52px minmax(0, 1fr); min-width: 0; min-height: 0; }
-  .toolbar { display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--separator); }
-  h1 { font-size: 15px; font-weight: 600; margin: 0 auto 0 0; }
-  .segmented { display: flex; background: var(--fill); border-radius: 7px; padding: 2px; }
-  .segmented button { font: inherit; color: var(--text); background: none; border: 0; border-radius: 5px; padding: 3px 12px; cursor: default; }
-  .segmented button[aria-pressed="true"] { background: var(--control); box-shadow: 0 0 0 0.5px var(--separator), 0 1px 2px rgba(0, 0, 0, 0.18); font-weight: 500; }
-  .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 28px 32px 20px; gap: 12px; min-height: 0; }
-  .zone { margin: 0; color: var(--secondary); }
-  .zone output { display: block; font-size: clamp(40px, 6.5vw, 84px); font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
-  #scale { width: 100%; height: 100%; min-height: 220px; display: block; }
-  #scale text { font: 400 11px var(--system); fill: var(--secondary); }
-  #scale .tick { stroke: var(--secondary); stroke-width: 1; } #scale .rail { stroke: var(--separator); stroke-width: 1; }
-  #scale .band { fill: var(--accent); opacity: 0.22; } #scale .edge { stroke: var(--accent); stroke-width: 2; }
-  #scale .focus { stroke: var(--text); stroke-width: 2; } #scale .focus-label { fill: var(--text); font-weight: 600; }
-  #scale .hyper { stroke: var(--secondary); stroke-dasharray: 3 4; }
-  .inspector { border-left: 1px solid var(--separator); padding: 16px; overflow: auto; min-height: 0; display: grid; align-content: start; gap: 18px; }
-  h2 { font-size: 11px; font-weight: 600; color: var(--secondary); margin: 0 0 8px; }
-  .field { display: grid; gap: 4px; } .field div { display: flex; justify-content: space-between; } .field b { font-weight: 500; font-variant-numeric: tabular-nums; }
-  input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
-  dl { margin: 0; display: grid; grid-template-columns: 1fr auto; font-variant-numeric: tabular-nums; }
-  dt, dd { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--separator); } dd { font-weight: 500; text-align: right; }
-  .note { color: var(--secondary); font-size: 11px; margin: 0; }
-  :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; }
+  body { margin: 0; background: var(--void); color: var(--engrave); font: 400 0.9rem/1.4 var(--body); user-select: none; -webkit-user-select: none; cursor: default; }
+  .app { height: 100%; display: grid; grid-template-columns: 16rem minmax(0, 1fr); background: radial-gradient(85% 65% at 60% 0%, var(--metal), transparent 72%); }
+  .case { padding: 1.5rem 1rem 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; border-right: 1px solid var(--line); min-height: 0; }
+  .brand { font: 700 2.2rem/0.9 var(--display); letter-spacing: 0.34em; text-transform: uppercase; margin: 0 0 0 0.35rem; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+  .case li button { width: 100%; display: grid; grid-template-columns: 2.9rem 1fr auto; align-items: center; gap: 0.75rem; text-align: left; font: inherit; color: var(--dim); background: none; border: 0; border-radius: 10px; padding: 0.5rem 0.6rem; cursor: default; }
+  .case li i { width: 2.9rem; height: 2.9rem; border-radius: 50%; border: 5px solid var(--metal); background: radial-gradient(circle at 36% 30%, var(--coat-a), var(--coat-b) 60%, var(--void)); box-shadow: 0 0 0 1px var(--ridge); }
+  .case li b { display: block; font: 700 1.9rem/0.9 var(--display); color: var(--engrave); }
+  .case li button[aria-pressed="true"] { background: var(--metal); box-shadow: inset 2px 0 0 var(--index); }
+  .case li button[aria-pressed="true"] b { color: var(--index); }
+  kbd { font: 500 0.72rem var(--body); border: 1px solid var(--line); border-radius: 4px; padding: 0.05rem 0.38rem; color: var(--engrave); }
+  .format { margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--ridge); border-radius: 8px; overflow: hidden; }
+  .format button { font: 500 0.78rem var(--body); color: var(--dim); background: none; border: 0; padding: 0.5rem 0.2rem; cursor: default; }
+  .format button[aria-pressed="true"] { background: var(--engrave); color: var(--void); }
+  .note { margin: 0; color: var(--dim); font-size: 0.75rem; }
+  .bench { display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 1.1rem; padding: 1.5rem 2rem 1rem; min-height: 0; min-width: 0; }
+  .top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3rem; align-items: center; min-height: 0; }
+  #iris { height: 100%; max-height: 24rem; min-height: 9rem; width: auto; aspect-ratio: 1; filter: drop-shadow(0 22px 34px var(--seam)); }
+  #iris .rim-out { fill: var(--metal); stroke: var(--ridge); } #iris .rim-in { fill: var(--seam); } #iris .rim-step { fill: var(--blade); stroke: var(--line); }
+  #iris text { font: 500 10.5px var(--display); letter-spacing: 0.32em; fill: var(--engrave); }
+  #iris .blades { fill: var(--blade); } #iris .edge { stroke: var(--ridge); stroke-width: 0.8; }
+  #iris .sheen { mix-blend-mode: screen; filter: blur(7px); } #iris .sheen.a { fill: var(--sheen-a); opacity: 0.22; } #iris .sheen.b { fill: var(--sheen-b); opacity: 0.16; }
+  #iris .glint { fill: var(--engrave); opacity: 0.85; } #iris .lip { fill: none; stroke: var(--ridge); stroke-width: 1.5; }
+  .label { font: 500 0.95rem var(--display); letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); margin: 0; }
+  #zone { display: block; font: 700 clamp(3rem, 7.4vw, 7.2rem)/0.95 var(--display); font-variant-numeric: tabular-nums; margin: 0.2rem 0 1.1rem; white-space: nowrap; }
+  #facts { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0.1rem 2.5rem; margin: 0; }
+  #facts dt { grid-row: 1; font: 500 0.8rem var(--display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
+  #facts dd { grid-row: 2; margin: 0; font: 700 1.7rem/1 var(--display); font-variant-numeric: tabular-nums; }
+  .scene { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; height: 7.5rem; padding: 0 1.25rem; border-bottom: 1px solid var(--line); }
+  .scene figure { margin: 0; display: grid; justify-items: center; gap: 0.45rem; min-width: 0; }
+  .scene span { display: block; width: calc(var(--z) * var(--k, 1) * 1px); aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle, var(--engrave) 0 10%, transparent 11% 36%, var(--engrave) 37% 52%, transparent 53% 80%, var(--engrave) 81% 100%); }
+  .scene figcaption { font: 500 0.85rem var(--display); letter-spacing: 0.08em; color: var(--dim); padding-bottom: 0.45rem; white-space: nowrap; }
+  .scene .sharp figcaption { color: var(--index); }
+  .barrel { position: relative; height: 16rem; }
+  #barrel { width: 100%; height: 100%; display: block; filter: drop-shadow(0 18px 22px var(--seam)); }
+  #barrel .metal { fill: var(--metal); } #barrel .zone { opacity: 0.22; }
+  #barrel .m { font: 700 22px var(--display); fill: var(--engrave); } #barrel .ft { font: 500 13px var(--display); fill: var(--index); }
+  #barrel .tk { stroke: var(--engrave); stroke-width: 1.5; } #barrel .seam { stroke: var(--seam); stroke-width: 3; } #barrel .lit { stroke: var(--ridge); stroke-width: 1; }
+  #barrel .dof { font: 700 14px var(--display); } #barrel .ap { font: 700 28px var(--display); fill: var(--dim); } #barrel .ap.on { fill: var(--engrave); }
+  #barrel .idx { stroke: var(--index); stroke-width: 2.5; } #barrel .idx-d { fill: var(--index); }
+  #barrel .unit { font: 500 11px var(--display); letter-spacing: 0.2em; fill: var(--dim); }
+  .ring { position: absolute; left: 0; right: 0; cursor: ew-resize; touch-action: none; border-radius: 14px; }
+  .ring.focus { top: 0; height: 37.5%; } .ring.stop { bottom: 0; height: 36.5%; }
+  .keys { margin: 0; color: var(--dim); font-size: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; }
+  :focus-visible { outline: 2px solid var(--index); outline-offset: 2px; }
   @media (max-width: 900px) {
     html, body { height: auto; } .app { height: auto; grid-template-columns: minmax(0, 1fr); }
-    .source, .inspector { border: 0; border-bottom: 1px solid var(--separator); overflow: visible; } .toolbar { flex-wrap: wrap; height: auto; padding: 10px 16px; } .content { grid-template-rows: auto auto; } #scale { height: 240px; }
+    .case { border: 0; border-bottom: 1px solid var(--line); } #lenses { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .case li button { grid-template-columns: minmax(0, 1fr); justify-items: center; } .case li i, .case li kbd, .case li span { display: none; }
+    .bench { padding: 1.25rem 1rem; } .top { grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: start; } #iris { height: 13rem; }
+    #facts { grid-template-columns: repeat(2, auto); } #facts dt, #facts dd { grid-row: auto; } .scene { --k: 0.42; height: 5rem; padding: 0; }
   }
 </style>
 </head>
 <body>
 <div class="app">
-  <nav class="source" aria-label="Lenses">
-    <p class="group">Sample kit</p>
+  <nav class="case" aria-label="Lenses">
+    <p class="brand">Focal</p>
     <ul id="lenses"></ul>
+    <div class="format" id="sensors" role="group" aria-label="Sensor format"></div>
+    <p class="note">Sample kit, thin-lens model. Real lenses differ a little.</p>
   </nav>
-  <div class="content">
-    <div class="toolbar">
-      <h1 id="title"></h1>
-      <div class="segmented" id="sensors" role="group" aria-label="Sensor size"></div>
-    </div>
-    <main class="stage">
-      <p class="zone"><output id="zone" for="stop dist"></output><span id="zone-note"></span></p>
-      <svg id="scale" role="img" aria-label="Depth of field drawn on a distance scale"></svg>
-    </main>
-  </div>
-  <aside class="inspector" aria-label="Settings">
-    <div>
-      <h2>Exposure</h2>
-      <label class="field" for="stop"><div><span>Aperture</span><b id="stop-label"></b></div><input id="stop" type="range" min="0" max="9" step="1" value="3"></label>
-    </div>
-    <div>
-      <label class="field" for="dist"><div><span>Focus distance</span><b id="dist-label"></b></div><input id="dist" type="range" min="0" max="1000" value="330"></label>
-    </div>
-    <div><h2>Depth of field</h2><dl id="numbers"></dl></div>
-    <p class="note" id="coc"></p>
-  </aside>
+  <main class="bench">
+    <section class="top">
+      <svg id="iris" viewBox="-112 -112 224 224" role="img" aria-labelledby="iris-title"></svg>
+      <div>
+        <p class="label">Acceptably sharp from</p>
+        <output id="zone" for="ring-focus ring-stop"></output>
+        <dl id="facts"></dl>
+      </div>
+    </section>
+    <section class="scene" id="scene" aria-label="Targets at set distances, blurred the way this lens would render them"></section>
+    <section class="barrel">
+      <svg id="barrel" aria-hidden="true"></svg>
+      <div id="ring-focus" class="ring focus" role="slider" tabindex="0" aria-label="Focus ring"></div>
+      <div id="ring-stop" class="ring stop" role="slider" tabindex="0" aria-label="Aperture ring"></div>
+    </section>
+    <p class="keys" id="keys"></p>
+  </main>
 </div>
 <script>
-  const LENSES = [[24, 2.8], [35, 1.8], [50, 1.4], [85, 1.8], [135, 2]];
-  const STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22, 32];
-  const SENSORS = [["Full frame", 0.030], ["APS-C", 0.020], ["Four Thirds", 0.015]]; // circle of confusion, mm
-  const MIN = 0.3, MAX = 100;
+  // focal length mm, widest stop, closest focus m
+  const LENSES = [[24, 2.8, 0.25], [35, 1.8, 0.3], [50, 1.4, 0.45], [85, 1.8, 0.85], [135, 2, 1]];
+  const STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22, 32], LABELLED = [4, 8, 11, 16, 22, 32];
+  const SENSORS = [["Full frame", 0.030], ["APS-C", 0.020], ["Four Thirds", 0.015]];   // circle of confusion, mm
+  const METRES = [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.6, 0.7, 0.85, 1, 1.2, 1.5, 2, 3, 5, 10], FEET = [1, 1.5, 2, 3, 4, 5, 7, 10, 15, 30];
+  const TARGETS = [0.5, 0.8, 1.2, 2, 3, 5, 8, 15, 40], GAP = 68;
   const $ = (id) => document.getElementById(id);
-  const state = { lens: 2, sensor: 0 };
-  const m = (d) => (d === Infinity ? "∞" : d >= 10 ? d.toFixed(1) + " m" : d.toFixed(2) + " m");
+  const mac = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || "");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const st = { lens: 2, sensor: 0, stop: 5, u: 2500 / 2950 };   // u: lens extension in mm, 0 at infinity
+  let cur = null, goal = null, vel = {}, loop = null;
 
-  function draw() {
-    const [f, widest] = LENSES[state.lens], c = SENSORS[state.sensor][1];
-    const first = STOPS.findIndex((s) => s >= widest - 0.01);
-    if (Number($("stop").value) < first) $("stop").value = first;
-    const N = STOPS[$("stop").value];
-    const s = MIN * (MAX / MIN) ** ($("dist").value / 1000) * 1000; // focus distance in mm, log slider
-    const H = f * f / (N * c) + f;                                    // hyperfocal distance
-    const near = s * (H - f) / (H + s - 2 * f), far = s >= H ? Infinity : s * (H - f) / (H - s);
+  const lens = () => LENSES[st.lens];
+  const first = () => STOPS.findIndex((s) => s >= lens()[1] - 0.01);
+  const maxU = () => { const [f, , close] = lens(); return f * f / (close * 1000 - f); };
+  // Pixels per millimetre of extension. Tied to the format so the depth marks stay put, as they do on a lens made for that format.
+  const scale = () => 180 * 0.03 / SENSORS[st.sensor][1];
+  const dist = (u, f) => (u < 1e-4 ? Infinity : f + f * f / u);
+  const fmt = (mm) => (mm === Infinity ? "∞" : mm >= 10000 ? (mm / 1000).toFixed(1) : (mm / 1000).toFixed(2));
+  const ink = (n) => (LABELLED.includes(n) ? `var(--s${n})` : "var(--engrave)");
 
-    $("lenses").innerHTML = LENSES.map(([fl, w], i) => `<li><button type="button" id="lens-${i}" data-i="${i}" aria-pressed="${i === state.lens}">${fl} mm<span>f/${w}</span></button></li>`).join("");
-    $("sensors").innerHTML = SENSORS.map(([n], i) => `<button type="button" id="sensor-${i}" data-i="${i}" aria-pressed="${i === state.sensor}">${n}</button>`).join("");
-    $("title").textContent = `${f} mm at f/${N}`;
-    $("stop-label").textContent = "f/" + N; $("dist-label").textContent = m(s / 1000);
-    $("zone").textContent = m(near / 1000) + " to " + m(far / 1000);
-    $("zone-note").textContent = far === Infinity ? "Sharp from the near limit to the horizon." : "Sharp zone, " + m((far - near) / 1000) + " deep.";
-    const front = (s - near) / (far - near) * 100;
-    $("numbers").innerHTML = [["Near limit", m(near / 1000)], ["Far limit", m(far / 1000)], ["Total", far === Infinity ? "∞" : m((far - near) / 1000)],
-      ["Hyperfocal", m(H / 1000)], ["In front of subject", far === Infinity ? "n/a" : front.toFixed(0) + "%"], ["Behind subject", far === Infinity ? "n/a" : (100 - front).toFixed(0) + "%"]]
+  function update(snap) {
+    const [f, widest] = lens(), c = SENSORS[st.sensor][1], E = scale();
+    st.stop = Math.max(first(), Math.min(STOPS.length - 1, st.stop)); st.u = Math.max(0, Math.min(maxU(), st.u));
+    const N = STOPS[st.stop], s = dist(st.u, f), H = f * f / (N * c) + f;                    // H: hyperfocal distance
+    const near = s === Infinity ? H : s * (H - f) / (H + s - 2 * f), far = s >= H ? Infinity : s * (H - f) / (H - s);
+
+    document.querySelectorAll("#lenses button").forEach((b, i) => b.setAttribute("aria-pressed", i === st.lens));
+    document.querySelectorAll("#sensors button").forEach((b, i) => b.setAttribute("aria-pressed", i === st.sensor));
+    $("zone").textContent = far === Infinity ? fmt(near) + " m – ∞" : fmt(near) + " – " + fmt(far) + " m";
+    $("facts").innerHTML = [["Focus", s === Infinity ? "∞" : fmt(s) + " m"], ["Aperture", "f/" + N], ["Depth", far === Infinity ? "∞" : fmt(far - near) + " m"], ["Hyperfocal", fmt(H) + " m"]]
       .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
-    $("coc").textContent = `Circle of confusion ${c.toFixed(3)} mm for ${SENSORS[state.sensor][0]}. Thin-lens approximation.`;
+    $("ring-focus").setAttribute("aria-valuetext", s === Infinity ? "infinity" : fmt(s) + " metres");
+    $("ring-stop").setAttribute("aria-valuetext", "f " + N);
+    // Each target is blurred by its blur disc on the sensor. Inside the circle of confusion it counts as sharp.
+    $("scene").innerHTML = TARGETS.map((d) => {
+      const dm = d * 1000, disc = s === Infinity ? f * f / (N * dm) : f * f / N * Math.abs(dm - s) / (dm * (s - f)), sharp = disc <= c;
+      return `<figure class="${sharp ? "sharp" : ""}"><span style="--z:${(30 + 74 / Math.sqrt(d * 2)).toFixed(0)};filter:blur(${sharp ? 0 : Math.min(15, 0.8 + 1.5 * (disc / c - 1)).toFixed(1)}px)"></span><figcaption>${d} m</figcaption></figure>`;
+    }).join("");
 
-    goal = { near: near / 1000, far: far === Infinity ? 1e6 : far / 1000, s: s / 1000, H: H / 1000 };
-    if (!pos || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { pos = { ...goal }; paint(); }
-    else if (!loop) loop = requestAnimationFrame(settle);
+    goal = { x: E * st.u, a: st.stop, o: 100 * widest / N, n: E * f * f / (near - f), f: far === Infinity ? 0 : E * f * f / (far - f) };
+    if (!cur || still.matches) { cur = { ...goal }; return paint(); }
+    if (snap) { for (const k of ["x", "n", "f"]) { cur[k] = goal[k]; vel[k] = 0; } }
+    if (!loop) loop = requestAnimationFrame(settle);
   }
-  // The sharp zone is sprung: it stretches to its new limits and settles, like a focus ring with some mass.
-  let pos = null, goal = null, vel = { near: 0, far: 0, s: 0, H: 0 }, loop = null;
-  const L = (d) => Math.log(Math.min(Math.max(d, MIN), 400));
-  function settle() {
+  function settle() {   // rings and blades have mass: a damped spring toward the target
     let moving = false;
-    for (const k of Object.keys(goal)) {
-      vel[k] = (vel[k] + (L(goal[k]) - L(pos[k])) * 0.14) * 0.72; pos[k] = Math.exp(L(pos[k]) + vel[k]);
-      if (Math.abs(vel[k]) > 0.0005 || Math.abs(L(goal[k]) - L(pos[k])) > 0.001) moving = true;
+    for (const k in goal) {
+      vel[k] = ((vel[k] || 0) + (goal[k] - cur[k]) * 0.16) * 0.7; cur[k] += vel[k];
+      if (Math.abs(vel[k]) > 0.02 || Math.abs(goal[k] - cur[k]) > 0.05) moving = true;
     }
-    if (!moving) pos = { ...goal };
+    if (!moving) cur = { ...goal };
     paint(); loop = moving ? requestAnimationFrame(settle) : null;
   }
   function paint() {
-    const W = Math.max(320, $("scale").clientWidth), Ht = Math.max(200, $("scale").clientHeight), y = Ht * 0.72, inf = W - 28;
-    $("scale").setAttribute("viewBox", `0 0 ${W} ${Ht}`);
-    const X = (d) => (d > MAX ? inf : 24 + Math.log(Math.max(d, MIN) / MIN) / Math.log(MAX / MIN) * (inf - 70));
-    let g = `<line class="rail" x1="24" x2="${inf}" y1="${y}" y2="${y}"/>`;
-    [0.3, 0.5, 1, 2, 3, 5, 10, 20, 50, 100].forEach((d) => { g += `<line class="tick" x1="${X(d)}" x2="${X(d)}" y1="${y}" y2="${y + 12}"/><text x="${X(d)}" y="${y + 28}" text-anchor="middle">${d}</text>`; });
-    g += `<line class="tick" x1="${inf}" x2="${inf}" y1="${y}" y2="${y + 12}"/><text x="${inf}" y="${y + 30}" text-anchor="middle" style="font-size:16px">\u221e</text><text x="24" y="${y + 48}">metres</text>`;
-    const a = X(pos.near), b = X(pos.far), top = y - Ht * 0.5;
-    g += `<rect class="band" x="${a}" y="${top}" width="${Math.max(2, b - a)}" height="${y - top}"/><line class="edge" x1="${a}" x2="${a}" y1="${top}" y2="${y}"/><line class="edge" x1="${b}" x2="${b}" y1="${top}" y2="${y}"/>`;
-    g += `<line class="hyper" x1="${X(pos.H)}" x2="${X(pos.H)}" y1="${top - 14}" y2="${y}"/><text x="${X(pos.H)}" y="${top - 20}" text-anchor="middle">hyperfocal</text>`;
-    g += `<line class="focus" x1="${X(pos.s)}" x2="${X(pos.s)}" y1="${top - 6}" y2="${y + 12}"/><text class="focus-label" x="${X(pos.s)}" y="${y + 66}" text-anchor="middle">focus ${m(goal.s)}</text>`;
-    $("scale").innerHTML = g;
+    const svg = $("barrel"), W = Math.max(320, svg.clientWidth), Ht = Math.max(200, svg.clientHeight), cx = W / 2;
+    const [f, widest, close] = lens(), c = SENSORS[st.sensor][1], E = scale(), N = STOPS[st.stop], lo = first();
+    const Y = (p) => (Ht * p).toFixed(1), P = (ext) => cx + (cur.x - ext), X = (mm) => E * f * f / (mm - f), n1 = (v) => v.toFixed(1);
+    svg.setAttribute("viewBox", `0 0 ${W} ${Ht}`);
+    let g = `<defs>
+      <pattern id="grip-a" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="translate(${n1(cur.x % 8)} 0)"><rect width="4" height="8" style="fill:var(--ridge)"/></pattern>
+      <pattern id="grip-b" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="translate(${n1(-cur.a * GAP % 8)} 0)"><rect width="4" height="8" style="fill:var(--ridge)"/></pattern>
+      <linearGradient id="round" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--seam);stop-opacity:.7"/><stop offset=".2" style="stop-color:var(--engrave);stop-opacity:.12"/><stop offset=".5" style="stop-color:var(--engrave);stop-opacity:0"/><stop offset="1" style="stop-color:var(--seam);stop-opacity:.85"/></linearGradient>
+      <linearGradient id="ends" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--seam);stop-opacity:.95"/><stop offset=".07" style="stop-color:var(--seam);stop-opacity:0"/><stop offset=".93" style="stop-color:var(--seam);stop-opacity:0"/><stop offset="1" style="stop-color:var(--seam);stop-opacity:.95"/></linearGradient>
+      <clipPath id="tube"><rect width="${W}" height="${Ht}" rx="16"/></clipPath></defs><g clip-path="url(#tube)">
+      <rect class="metal" width="${W}" height="${Ht}"/><rect width="${W}" height="${Y(0.13)}" fill="url(#grip-a)"/><rect y="${Y(0.84)}" width="${W}" height="${Y(0.16)}" fill="url(#grip-b)"/>`;
+    const a = P(cur.n), b = P(cur.f);
+    g += `<rect class="zone" x="${n1(a)}" y="${Y(0.15)}" width="${n1(Math.max(2, b - a))}" height="${Y(0.22)}" style="fill:${ink(N)}"/>`;
+    for (const m of METRES) {
+      if (m < close - 1e-6) continue; const x = P(X(m * 1000)); if (x < -30 || x > W + 30) continue;
+      g += `<text class="m" x="${n1(x)}" y="${Y(0.325)}" text-anchor="middle">${m}</text><line class="tk" x1="${n1(x)}" x2="${n1(x)}" y1="${Y(0.34)}" y2="${Y(0.37)}"/>`;
+    }
+    const inf = P(0);
+    if (inf < W + 30) g += `<text class="m" x="${n1(inf)}" y="${Y(0.33)}" text-anchor="middle" style="font-size:30px">∞</text><line class="tk" x1="${n1(inf)}" x2="${n1(inf)}" y1="${Y(0.34)}" y2="${Y(0.37)}"/>`;
+    for (const ft of FEET) {
+      const mm = ft * 304.8; if (mm < close * 1000) continue; const x = P(X(mm)); if (x < -30 || x > W + 30) continue;
+      g += `<text class="ft" x="${n1(x)}" y="${Y(0.215)}" text-anchor="middle">${ft}</text>`;
+    }
+    g += `<text class="unit" x="18" y="${Y(0.215)}" style="fill:var(--index)">FT</text><text class="unit" x="18" y="${Y(0.325)}">M</text>`;
+    for (const p of [0.378, 0.635]) g += `<line class="seam" x1="0" x2="${W}" y1="${Y(p)}" y2="${Y(p)}"/><line class="lit" x1="0" x2="${W}" y1="${Y(p + 0.009)}" y2="${Y(p + 0.009)}"/>`;
+    STOPS.forEach((n, i) => {   // the fixed depth-of-field scale: a pair of marks for each stop, the same distance either side of the index
+      if (i < lo) return; const off = E * n * c, on = i === st.stop, col = ink(n);
+      for (const side of [-1, 1]) {
+        const x = n1(cx + side * off);
+        g += `<line x1="${x}" x2="${x}" y1="${Y(0.39)}" y2="${Y(on ? 0.475 : 0.435)}" style="stroke:${col};stroke-width:${on ? 3 : 1.5};opacity:${on ? 1 : 0.7}"/>`;
+        if (LABELLED.includes(n)) g += `<text class="dof" x="${x}" y="${Y(0.55)}" text-anchor="middle" style="fill:${col};opacity:${on ? 1 : 0.75}">${n}</text>`;
+      }
+    });
+    const dy = Ht * 0.6;
+    g += `<line class="idx" x1="${cx}" x2="${cx}" y1="${Y(0.39)}" y2="${n1(dy)}"/><polygon class="idx-d" points="${cx},${n1(dy - 8)} ${cx + 6},${n1(dy)} ${cx},${n1(dy + 8)} ${cx - 6},${n1(dy)}"/>`;
+    STOPS.forEach((n, i) => {
+      if (i < lo) return; const x = cx + (i - cur.a) * GAP; if (x < -30 || x > W + 30) return;
+      g += `<text class="ap${i === st.stop ? " on" : ""}" x="${n1(x)}" y="${Y(0.78)}" text-anchor="middle">${n}</text>`;
+    });
+    svg.innerHTML = g + `<rect width="${W}" height="${Ht}" fill="url(#round)"/><rect width="${W}" height="${Ht}" fill="url(#ends)"/></g>`;
+
+    // Front of the lens: nine blades. The opening is a nonagon that shrinks and turns as the lens stops down.
+    const R = 80, open = cur.o / 100, r = 5 + (R - 9) * open, turn = (1 - open) * 1.0, B = 9;
+    const pts = Array.from({ length: B }, (_, i) => { const t = i / B * 2 * Math.PI + turn; return [Math.cos(t) * r, Math.sin(t) * r]; });
+    const reach = (p, q) => {   // carry a blade edge on from its corner to the rim
+      const dx = q[0] - p[0], dy2 = q[1] - p[1], L = Math.hypot(dx, dy2) || 1, ux = dx / L, uy = dy2 / L, dot = q[0] * ux + q[1] * uy;
+      const t = -dot + Math.sqrt(Math.max(0, dot * dot - (q[0] * q[0] + q[1] * q[1] - R * R))); return [q[0] + ux * t, q[1] + uy * t];
+    };
+    const hole = pts.map(([x, y], i) => (i ? "L" : "M") + n1(x) + " " + n1(y)).join(" ") + " Z";
+    const edges = pts.map((q, i) => { const e = reach(pts[(i + B - 1) % B], q); return `<line class="edge" x1="${n1(q[0])}" y1="${n1(q[1])}" x2="${n1(e[0])}" y2="${n1(e[1])}"/>`; }).join("");
+    $("iris").innerHTML = `<title id="iris-title">Aperture at f/${N}</title>
+      <defs><radialGradient id="glass" cx="36%" cy="30%" r="80%"><stop offset="0" style="stop-color:var(--coat-a)"/><stop offset=".6" style="stop-color:var(--coat-b)"/><stop offset="1" style="stop-color:var(--void)"/></radialGradient><path id="rim" d="M -94 0 A 94 94 0 0 1 94 0"/></defs>
+      <circle r="110" class="rim-out"/><circle r="101" class="rim-in"/><circle r="87" class="rim-step"/>
+      <text><textPath href="#rim" startOffset="50%" text-anchor="middle">FOCAL · ${f} MM · 1:${widest}</textPath></text>
+      <circle r="80" fill="url(#glass)"/><path class="blades" fill-rule="evenodd" d="M 80 0 A 80 80 0 1 0 -80 0 A 80 80 0 1 0 80 0 Z ${hole}"/>${edges}
+      <ellipse class="sheen a" cx="-24" cy="-28" rx="38" ry="20" transform="rotate(-35)"/><ellipse class="sheen b" cx="26" cy="32" rx="28" ry="13" transform="rotate(-35)"/>
+      <circle class="glint" cx="-36" cy="-40" r="3.5"/><circle r="80" class="lip"/>`;
   }
-  $("lenses").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.lens = Number(b.dataset.i); draw(); } });
-  $("sensors").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.sensor = Number(b.dataset.i); draw(); } });
-  $("stop").addEventListener("input", draw); $("dist").addEventListener("input", draw);
-  new ResizeObserver(() => pos && paint()).observe($("scale"));
-  draw();
+
+  function drag(el, onMove) {
+    el.addEventListener("pointerdown", (e) => {
+      el.setPointerCapture(e.pointerId); let last = e.clientX;
+      const move = (ev) => { onMove(ev.clientX - last); last = ev.clientX; };
+      const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); onMove(0, true); };
+      el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    });
+  }
+  let slack = 0;
+  drag($("ring-focus"), (dx) => { st.u += dx / scale(); update(true); });
+  drag($("ring-stop"), (dx, done) => { if (done) { slack = 0; return; } slack -= dx; while (Math.abs(slack) >= GAP) { st.stop += Math.sign(slack); slack -= Math.sign(slack) * GAP; } update(); });
+  const far = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
+  $("ring-focus").addEventListener("keydown", (e) => { if (!far[e.key]) return; e.preventDefault(); st.u -= far[e.key] * maxU() / (e.altKey ? 400 : 60); update(); });
+  $("ring-stop").addEventListener("keydown", (e) => { if (!far[e.key]) return; e.preventDefault(); st.stop += far[e.key]; update(); });
+  $("ring-focus").addEventListener("wheel", (e) => { e.preventDefault(); st.u += e.deltaY * maxU() / 6000; update(true); }, { passive: false });
+  $("ring-stop").addEventListener("wheel", (e) => { e.preventDefault(); slack += e.deltaY; if (Math.abs(slack) >= 60) { st.stop += Math.sign(slack); slack = 0; update(); } }, { passive: false });
+  function pick(i) {   // keep the same subject distance when the lens changes
+    const s = dist(st.u, lens()[0]); st.lens = i; const f = lens()[0]; st.u = s === Infinity ? 0 : f * f / Math.max(1, s - f); update();
+  }
+  $("lenses").innerHTML = LENSES.map(([f, w], i) => `<li><button type="button" id="lens-${i}" data-i="${i}"><i></i><span><b>${f}</b>mm · 1:${w}</span><kbd>${i + 1}</kbd></button></li>`).join("");
+  $("sensors").innerHTML = SENSORS.map(([n], i) => `<button type="button" id="sensor-${i}" data-i="${i}">${n}</button>`).join("");
+  $("lenses").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pick(Number(b.dataset.i)); });
+  $("sensors").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { st.sensor = Number(b.dataset.i); update(); } });
+  addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (/^Digit[1-5]$/.test(e.code) && !e.altKey) pick(Number(e.code.slice(5)) - 1);
+    if (e.code === "KeyF") $("ring-focus").focus(); if (e.code === "KeyA") $("ring-stop").focus();
+  });
+  $("keys").innerHTML = [["<kbd>1</kbd>–<kbd>5</kbd>", "lens"], ["<kbd>F</kbd>", "focus ring"], ["<kbd>A</kbd>", "aperture ring"], ["<kbd>←</kbd> <kbd>→</kbd>", "turn"],
+    [`<kbd>${mac ? "⌥" : "Alt"}</kbd>`, "fine steps"], ["drag or scroll", "either ring"]].map(([k, t]) => `<span>${k} ${t}</span>`).join("");
+  new ResizeObserver(() => cur && paint()).observe($("barrel"));
+  update();
 </script>
 </body>
 </html>
