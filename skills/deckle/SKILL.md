@@ -1,0 +1,107 @@
+---
+name: deckle
+description: Use before building or restyling any Claude Artifact that people will look at (HTML page, dashboard, tool, explainer, landing page, mini app). Stops the generic AI look (stock purple gradients, Inter everywhere, emoji headings, identical rounded cards, centered hero) by deriving the design from the subject, then linting the finished file. Triggers on "artifact", "make a page", "build a dashboard", "landing page", "make it look good", "this looks AI-generated", "less generic", "redesign this artifact".
+---
+
+# Deckle
+
+An artifact looks generated when every choice in it was the first one available. This skill replaces first choices with chosen ones, and then checks the file.
+
+It is written for Claude Artifacts: one self-contained HTML file, rendered in a frame, in the viewer's light or dark theme, often opened on a phone.
+
+## 0. What wins
+
+1. The user's own words.
+2. Their brand or design system, if one exists.
+3. This skill.
+
+If the user asks for something this skill calls a default (a purple gradient, Inter, centered everything), give it to them. Record it with an allow comment (section 5) so the linter knows it was a decision.
+
+## 1. Pre-flight: three answers before any code
+
+Write these down in your reasoning. Do not start markup without them.
+
+- **Subject.** What is this page about, in the subject's own vocabulary?
+- **Job.** What does the viewer do here? Scan, compare, decide, operate, read once, return daily?
+- **Native detail.** One thing only this subject has: its units, its document conventions, its instruments, its jargon. This becomes content or structure, never decoration.
+
+If you cannot answer "native detail", you do not know the subject well enough yet. Ask, or read the material the user gave you.
+
+Never invent facts to fill a layout: no made-up testimonials, metrics, logos, team members or prices. Use what the user supplied, real public facts you are sure of, or sample data labelled as sample.
+
+## 2. Direction: derive it, do not pick it
+
+Read `references/directions.md`. It gives five axes (structure, type voice, colour source, density, signature move) and the procedure:
+
+1. Name the first palette, font and layout that come to mind. Those are the defaults. Set them aside.
+2. For each axis, take the answer from the subject's world, not from web-design habit.
+3. Commit to exactly one signature move. Everything else stays quiet.
+4. Set a colour budget: neutrals carry the page, and colour appears at one or two named moments where it means something.
+
+A memo, a plan or a quick demo gets a plain, well-set page. Restraint is a direction. Over-design is also slop.
+
+## 3. Tokens first
+
+Open the `<style>` with a `:root` block holding the whole plan:
+
+- 4 to 6 named colour tokens (named by role: `--paper`, `--ink`, `--rule`, `--accent`, not `--blue`)
+- a display font token and a body font token, each with a real fallback stack
+- a spacing or type scale
+- the layout idea as a one-line comment
+
+Build everything else from those tokens. A raw hex value further down the file is a smell.
+
+## 4. Build inside the artifact's limits
+
+Read `references/artifact-constraints.md` before writing. The short version:
+
+- One file. Markup, style and script together.
+- Both themes, or one theme on purpose. Never one theme by accident.
+- Sized to content, not to `100vh`.
+- Complete at rest: nothing readable waits for a scroll or click to appear.
+- Works at 400px wide with no sideways scroll.
+- Browser storage wrapped in `try/catch` and never relied on.
+
+For words on the page, read `references/copy.md`.
+
+## 5. Three tiers of rules
+
+Full catalogue in `references/tells.md`.
+
+| Tier | Meaning | Can ship with it? |
+| --- | --- | --- |
+| **Blocker** | Broken for someone: unreadable contrast, no focus state, invented facts, lorem ipsum, phone layout broken, content hidden at rest | No |
+| **Default** | A pattern models fall into without choosing it | Only with a stated reason |
+| **Polish** | Craft detail | Yes |
+
+To keep a Default on purpose, put the reason in the file:
+
+```html
+<!-- deckle-allow: stock-font The client's brand face is Inter -->
+```
+
+## 6. Lint
+
+```bash
+node scripts/sloplint.mjs path/to/artifact.html
+```
+
+Fix every Blocker. For each Default, either change it or add an allow comment with a real reason. "Looks nice" is not a reason; "matches the user's existing site" is.
+
+If you cannot run Node, walk `references/tells.md` by hand against the file.
+
+## 7. One look, then ship
+
+If the session can render the page, look once at phone width and once at desktop width. Ask one question: *if the title were removed, could this page be about anything else?* If yes, the native detail is missing; go back to step 1. Make one pass of fixes and publish. Do not loop.
+
+Tell the user the direction in one plain sentence. No hex codes, no font names, unless they ask.
+
+## Redesigning an existing artifact
+
+Read `references/passes.md`. In short:
+
+1. **Audit first.** Run the linter, list every tell and where it lives. Fix nothing yet.
+2. **Verdict.** Sound, patchy or generic. If the page is already sound, say so and offer small refinements. Do not redesign a good page.
+3. **Propose the direction** in four lines (character, world, colour moments, signature detail) and let the user steer before you edit.
+4. **Fix in ordered passes:** structure, spacing, type, colour, copy, icons and imagery, details, motion. One pass at a time, across the whole page.
+5. **Report as a redline:** what changed and why, grouped by pass. Keep content and behaviour.

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .hero { min-height: 100vh; text-align: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); font-family: Inter, sans-serif; }
+  .hero h1 span { background-clip: text; -webkit-background-clip: text; color: transparent; }
+  .card { border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.1); backdrop-filter: blur(12px); transition: all .3s; opacity: 0; }
+  button { outline: none; }
+</style>
+</head>
+<body>
+<section class="hero">
+  <h1>🚀 Welcome to <span>FlowSync</span></h1>
+  <p>Unleash seamless productivity. Lorem ipsum dolor sit amet.</p>
+  <img src="hero.png">
+  <button>✨ Get started today</button>
+</section>
+<section>
+  <h2>⚡ Features</h2>
+  <div class="card">Trusted by John Doe at Acme Corp</div>
+</section>
+<script>
+  localStorage.setItem("seen", "1");
+  new IntersectionObserver(() => {}).observe(document.querySelector(".card"));
+</script>
+</body>
+</html>

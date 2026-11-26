@@ -1,0 +1,15 @@
+{
+  "name": "deckle-artifacts",
+  "version": "0.1.0",
+  "description": "Anti-AI-slop design skill for Claude Artifacts",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "bin": { "sloplint": "skills/deckle/scripts/sloplint.mjs" },
+  "scripts": {
+    "lint": "node skills/deckle/scripts/sloplint.mjs",
+    "test": "node test/run.mjs"
+  },
+  "keywords": ["claude", "artifacts", "skill", "design", "ai-slop"]
+}
