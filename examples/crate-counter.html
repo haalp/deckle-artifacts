@@ -17,7 +17,7 @@
     --edge: 3px solid var(--ink);
     color-scheme: light;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
   html, body { height: 100%; }
   body { margin: 0; background: var(--counter); color: var(--ink); font: 400 0.85rem/1.4 var(--mono); }
   .app { height: 100%; display: grid; grid-template-columns: 13rem minmax(0, 1fr) 24rem; }
@@ -49,6 +49,7 @@
   .sleeve canvas { position: absolute; top: 0; left: 0; height: 100%; aspect-ratio: 1; background: var(--card); }
   .sleeve .disc { position: absolute; top: 4%; right: 0; height: 92%; aspect-ratio: 1; border-radius: 50%; border: var(--edge);
     background: radial-gradient(circle, var(--card) 0 4%, var(--pink) 4% 30%, var(--ink) 30% 100%); }
+  @media (prefers-reduced-motion: no-preference) { .sleeve .disc { transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.25, 1); } #hold { transition: transform 0.08s; } }
   h2 { font: 800 1.7rem/1.02 var(--display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
   .by { margin: 0.25rem 0 0; }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; margin: 0; padding: 0.9rem; background: var(--card); margin-right: 6px; }
@@ -79,7 +80,7 @@
       <h1 id="count"></h1>
       <label for="q" class="sr">Search</label><input id="q" class="hard" type="search" placeholder="Artist, title or bin" autocomplete="off">
     </div>
-    <div class="stock hard" tabindex="0">
+    <div class="stock hard">
       <table>
         <thead><tr><th scope="col">Bin</th><th scope="col">Record</th><th scope="col">Format</th><th scope="col">Media</th><th scope="col">Sleeve</th><th scope="col" class="num">Price</th></tr></thead>
         <tbody id="rows"></tbody>
@@ -87,7 +88,7 @@
     </div>
   </main>
   <aside class="pulled" aria-label="Pulled record">
-    <div class="sleeve"><div class="disc"></div><canvas id="art" class="hard" width="400" height="400" role="img" aria-label="Placeholder sleeve drawn from the catalogue number"></canvas></div>
+    <div class="sleeve"><div class="disc" id="disc"></div><canvas id="art" class="hard" width="400" height="400" role="img" aria-label="Placeholder sleeve drawn from the catalogue number"></canvas></div>
     <div><h2 id="title"></h2><p class="by" id="by"></p></div>
     <dl class="hard" id="facts"></dl>
     <div class="price"><output id="price" for="rows"></output><button id="hold" class="hard" type="button" aria-pressed="false">Hold at counter</button></div>
@@ -150,6 +151,10 @@
     const held = state.held.has(rec[0]);
     $("hold").setAttribute("aria-pressed", held); $("hold").textContent = held ? "Held. Release?" : "Hold at counter";
     sleeve(rec);
+    if (state.shown !== rec[0]) {   // the record slides out of its sleeve and turns as it comes
+      const d = $("disc"); d.style.transition = "none"; d.style.transform = "translateX(-38%) rotate(-200deg)"; d.getBoundingClientRect(); d.style.transition = ""; d.style.transform = "";
+      state.shown = rec[0];
+    }
   }
   $("grades").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.grade = b.dataset.v; draw(); } });
   $("formats").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.format = b.dataset.v; draw(); } });

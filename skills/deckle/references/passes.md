@@ -16,6 +16,16 @@ Say one of three things, plainly:
 - **Patchy.** There is a direction, broken in places. Keep it, run only the passes that are needed.
 - **Generic.** No direction. Go to step 3.
 
+## Scope
+
+Pick how far to go from the verdict, and say which you picked:
+
+- **Clean:** remove tells only. Nothing is redesigned.
+- **Polish:** keep the existing palette, type and layout; fix spacing, states and copy; list bigger ideas as suggestions.
+- **Full:** new direction, all passes.
+
+Two things to hold on to in every scope. Quiet chrome, rich moments: backgrounds, borders, buttons and labels stay neutral, and colour and detail go into one or two places in the content. And clean is not finished: a tidy screen that could belong to any product is still generic.
+
 ## 3. Propose the direction, then wait
 
 Before editing, give the user four lines they can steer:

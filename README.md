@@ -1,6 +1,6 @@
 # deckle-artifacts
 
-Anti-AI-slop design skill for Claude Artifacts.
+Anti-AI-slop design skills for Claude Artifacts.
 
 A deckle is the rough, uneven edge of handmade paper: the sign that a sheet did not come off a machine.
 
@@ -18,7 +18,7 @@ Artifacts tend to come out looking the same: a purple gradient, Inter, emoji in 
 
 ## Proof
 
-Four artifacts Claude built by following this skill. Each is a desktop app that fills the window, opens in a working state, and takes its look from its own subject. All four are single HTML files in `examples/`; open them and use them.
+Seven artifacts Claude built by following this skill. Each is a desktop app that fills the window with nothing scrolling at 1440 by 900, opens in a working state, moves in a way taken from its subject, and is a single HTML file in `examples/`. Open them and use them.
 
 ### Kiln Log
 A firing planner for a pottery kiln. The temperature is a seven-segment display like the one on a kiln controller, the curve is the schedule, and the three witness cones bend as the firing reaches temperature.
@@ -44,17 +44,38 @@ A sixteen-step drum machine that plays. Four synthesised voices, steps grouped i
 
 [![Step Sequencer](docs/screenshots/step-sequencer.png)](examples/step-sequencer.html)
 
-| App | Shell | Look taken from | The large thing on the stage |
+### In a named design language
+
+The user's choice of language wins. The skill's job is then to speak it properly and still add something that belongs only to this product (`references/languages.md`).
+
+**macOS: Focal Depth Scale.** Source list, unified toolbar, inspector, system font. The signature is the depth-of-field scale from a lens barrel, sprung so the sharp zone stretches and settles.
+
+[![Focal Depth Scale](docs/screenshots/focal.png)](examples/focal.html)
+
+**Windows 11: Rename Bench.** Navigation pane with the accent pill, command bar, layered cards, info bar. The signature is a before/after proof on every row, with the changed characters marked and clashes flagged.
+
+[![Rename Bench](docs/screenshots/rename-bench.png)](examples/rename-bench.html)
+
+**Soft modern: Contrast Meter.** Large quiet tiles, tight grotesk, mono labels, pills. The signature is a light-meter needle on a log dial, on a damped spring.
+
+[![Contrast Meter](docs/screenshots/contrast-meter.png)](examples/contrast-meter.html)
+
+| App | Language | Shell | Signature motion |
 | --- | --- | --- | --- |
-| Kiln Log | Rail, stage, inspector | A kiln controller next to a glowing spy hole | Seven-segment temperature |
-| Crate Counter | Rail, list, detail | Price stickers on a shop counter | The pulled record and its price |
-| Type Specimen Desk | Rail, stage, inspector, strip | A printer's ruled forme | One word with its metric lines |
-| Step Sequencer | Strip, stage | A painted hardware front panel | The 4 by 16 key grid |
+| Kiln Log | Hardware display | Rail, stage, inspector | Choosing a firing runs it: the display counts up and the cones slump |
+| Crate Counter | Neo-brutalism | Rail, list, detail | The record slides out of its sleeve and turns |
+| Type Specimen Desk | Swiss | Rail, stage, inspector, strip | Metric lines are ruled across the sheet again |
+| Step Sequencer | Hardware panel | Strip, stage | Keys light in step, on the beat |
+| Focal Depth Scale | macOS | Source list, content, inspector | The sharp zone is sprung |
+| Rename Bench | Windows 11 | Navigation pane, page | Changed characters are wiped in |
+| Contrast Meter | Soft modern | Header, tile grid | The needle overshoots and settles |
 
 What this shows and what it does not:
 
 - Every screenshot is the file in `examples/`, rendered in headless Chrome at 1440 by 900. Nothing is mocked up in a design tool.
-- All four pass the linter with no blockers and no defaults, and none scrolls sideways at 390px. `npm test` runs the linter.
+- All seven pass the linter with no blockers and no defaults. At 1440 by 900 none has a scrolling region; at 390px none scrolls sideways. `npm test` runs the linter.
+- The macOS and Windows examples use the system font of the machine they run on. These screenshots were rendered on Linux with stand-in fonts, so the letterforms differ slightly from what you will see on a Mac or a PC.
+- Motion does not show in a screenshot. Open the files.
 - Sample data is labelled as sample inside each app.
 - Claude chose the subjects and built the apps in one session. This is a demonstration, not a controlled comparison: there is no same-prompt run without the skill here. If you make one, a pull request is welcome.
 
@@ -80,6 +101,16 @@ A Default can be kept on purpose with a comment in the file:
 <!-- deckle-allow: stock-font The client's brand face is Inter -->
 ```
 
+## Three skills
+
+| Skill | Use it for |
+| --- | --- |
+| `deckle` | The core. Any artifact, in any design language |
+| `deckle-macos` | Artifacts that look and behave like a native Mac app, and installing one as a Mac app |
+| `deckle-windows` | The same for Windows 11 |
+
+The two platform skills are thin: they load `deckle` and add the platform's language and manners (shortcuts, button order, where settings live). When the session offers it, an artifact can be installed from the Claude desktop app as a real app with its own window; the platform skills tell Claude to read that capability's documentation at run time and not to write its API from memory.
+
 ## Install
 
 **Claude (web, desktop, mobile):** zip the `skills/deckle` folder and add it as a custom skill.
@@ -88,7 +119,7 @@ A Default can be kept on purpose with a comment in the file:
 
 ```bash
 git clone https://github.com/haalp/deckle-artifacts
-cp -r deckle-artifacts/skills/deckle ~/.claude/skills/
+cp -r deckle-artifacts/skills/deckle* ~/.claude/skills/
 ```
 
 **skills CLI:**
@@ -128,6 +159,9 @@ node skills/deckle/scripts/shots.mjs my-artifact.html out/
 skills/deckle/
   SKILL.md                         the workflow
   references/app-shell.md          the default form: a desktop app that fills the window
+  references/languages.md          macOS, Windows 11, soft modern, brutalist, Swiss, hardware, terminal
+  references/components.md         what each component needs to work; fit, do not scroll
+  references/motion.md             motion taken from the subject
   references/directions.md         dials and five axes for deriving a direction
   references/tells.md              the rule catalogue, by tier
   references/artifact-constraints.md   themes, frame, state, naming
@@ -135,7 +169,9 @@ skills/deckle/
   references/passes.md             audit, verdict and ordered passes for redesigns
   scripts/sloplint.mjs             the linter
   scripts/shots.mjs                phone and desktop screenshots
-examples/                          four artifacts that pass
+skills/deckle-macos/SKILL.md       Mac language, manners, installing as an app
+skills/deckle-windows/SKILL.md     Windows 11 language, manners, installing as an app
+examples/                          seven app artifacts that pass
 docs/screenshots/                  the renders shown above
 test/                              slop fixture and smoke test
 ```
@@ -157,7 +193,8 @@ The linter is static and pattern-based. It measures contrast only for body text,
 - [Hallmark](https://github.com/Nutlope/hallmark) by Nutlope, for the idea of tiered rules backed by a linter
 - [Impeccable](https://impeccable.style) by Paul Bakaus, for steering words, findings that name their location, the contrast check, and several entries in the tells catalogue (side stripes, nested cards, icon tiles, pulsing dots)
 - [Taste Skill](https://github.com/leonxlnx/taste-skill) by Leonxlnx, for adjustable dials and checking the render at several widths
-- [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir), for the audit-first redesign flow, ordered passes and the colour budget
+- [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir), for the audit-first redesign flow, ordered passes, the colour budget, scope modes, and the two principles "quiet chrome, rich moments" and "clean is not finished"
+- [EasyUI](https://easyui.site) and [ElevenLabs UI](https://ui.elevenlabs.io), looked at as references for the soft modern language and for components as small physical objects. No code or artwork is taken from either
 - Anthropic's `frontend-design` skill
 
 ## Licence

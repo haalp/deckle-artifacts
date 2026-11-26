@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rename Bench</title>
+<style>
+  /* Design language: Windows 11 (Fluent). Navigation pane with the accent pill, command bar,
+     layered cards on a tinted base, 4px controls, 8px cards, strokes in place of shadows.
+     Signature: every row is a before/after proof with the changed characters marked. */
+  :root {
+    --base: #f3f3f3; --layer: #ffffff; --stroke: #e2e2e2; --stroke-strong: #8a8a8a; --text: #1b1b1b; --secondary: #5d5d5d; --accent: #00676a; --on-accent: #ffffff; --mark: #c8ecec; --warn-bg: #fff4ce; --warn: #6b4f00;
+    --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --code: "Cascadia Mono", Consolas, ui-monospace, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --base: #202020; --layer: #2b2b2b; --stroke: #3a3a3a; --stroke-strong: #9a9a9a; --text: #f3f3f3; --secondary: #c5c5c5; --accent: #57d6d6; --on-accent: #0c1b1b; --mark: #14494a; --warn-bg: #433519; --warn: #ffe7a3; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --base: #202020; --layer: #2b2b2b; --stroke: #3a3a3a; --stroke-strong: #9a9a9a; --text: #f3f3f3; --secondary: #c5c5c5; --accent: #57d6d6; --on-accent: #0c1b1b; --mark: #14494a; --warn-bg: #433519; --warn: #ffe7a3; color-scheme: dark; }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--stroke-strong) transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--base); color: var(--text); font: 400 14px/1.43 var(--ui); }
+  .app { height: 100%; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+  .pane { padding: 20px 8px; display: flex; flex-direction: column; gap: 4px; }
+  .pane h1 { font-size: 14px; font-weight: 600; margin: 0 12px 16px; }
+  .pane button { position: relative; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-radius: 4px; padding: 9px 12px 9px 16px; cursor: default; }
+  .pane button small { display: block; color: var(--secondary); font-size: 12px; }
+  .pane button[aria-pressed="true"] { background: var(--layer); box-shadow: 0 0 0 1px var(--stroke); }
+  .pane button[aria-pressed="true"]::before { content: ""; position: absolute; left: 0; top: 30%; height: 40%; width: 3px; border-radius: 2px; background: var(--accent); }
+  .pane p { margin: auto 12px 0; color: var(--secondary); font-size: 12px; }
+  .page { background: var(--layer); border: 1px solid var(--stroke); border-width: 1px 0 0 1px; border-radius: 8px 0 0 0; margin-top: 8px; padding: 24px 28px; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 16px; min-height: 0; min-width: 0; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  h2 { font: 600 28px/1.2 var(--ui); margin: 0 auto 0 0; }
+  .btn { font: inherit; color: var(--text); background: var(--layer); border: 1px solid var(--stroke); border-bottom-color: var(--stroke-strong); border-radius: 4px; padding: 5px 12px; cursor: default; }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .card { background: var(--base); border: 1px solid var(--stroke); border-radius: 8px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: end; }
+  label { display: grid; gap: 4px; }
+  input[type="text"], input[type="number"], select { font: inherit; color: var(--text); background: var(--layer); border: 1px solid var(--stroke); border-bottom-color: var(--stroke-strong); border-radius: 4px; padding: 5px 10px; min-width: 0; }
+  input[type="text"] { width: 15rem; } input[type="number"] { width: 6rem; }
+  input:focus-visible, select:focus-visible { outline: none; border-bottom: 2px solid var(--accent); padding-bottom: 4px; }
+  .check { display: flex; gap: 8px; align-items: center; padding-bottom: 6px; } .check input { accent-color: var(--accent); width: 18px; height: 18px; }
+  .info { border-radius: 4px; padding: 10px 14px; background: var(--base); border: 1px solid var(--stroke); }
+  .info.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+  .list { overflow: auto; min-height: 0; border: 1px solid var(--stroke); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--code); font-size: 13px; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--stroke); white-space: nowrap; }
+  thead th { position: sticky; top: 0; background: var(--layer); font: 600 12px var(--ui); color: var(--secondary); }
+  td.arrow { color: var(--secondary); width: 2rem; } td.same { color: var(--secondary); }
+  mark { background: linear-gradient(var(--mark), var(--mark)) no-repeat left / 100% 100%; color: inherit; border-radius: 2px; padding: 1px 0; }
+  @media (prefers-reduced-motion: no-preference) { mark { animation: proof 0.28s ease-out; } @keyframes proof { from { background-size: 0 100%; } } }
+  tr.clash td:last-child { color: var(--warn); background: var(--warn-bg); }
+  button:focus-visible, .list:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+  @media (max-width: 860px) {
+    html, body { height: auto; } .app { height: auto; grid-template-columns: minmax(0, 1fr); }
+    .page { border-radius: 0; border-left: 0; padding: 20px 16px; } .list { max-height: 26rem; } .pane p { margin-top: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="pane" aria-label="Rename method">
+    <h1>Rename Bench</h1>
+    <div id="modes" style="display:contents"></div>
+    <p>Sample file names. Nothing on your disk is touched; copy the new names when the proof looks right.</p>
+  </nav>
+  <main class="page">
+    <div class="head">
+      <h2 id="heading"></h2>
+      <button class="btn" id="reset" type="button">Reset</button>
+      <button class="btn primary" id="copy" type="button">Copy new names</button>
+    </div>
+    <form class="card" id="options" onsubmit="return false"></form>
+    <div class="info" id="info" role="status"></div>
+    <div class="list">
+      <table>
+        <thead><tr><th scope="col">Current name</th><th scope="col"><span aria-hidden="true">&rarr;</span></th><th scope="col">New name</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+<script>
+  const FILES = ["IMG_4471.JPG", "IMG_4472.JPG", "IMG_4473.JPG", "IMG_4480.JPG", "Scan 2024-03-02.pdf", "Scan 2024-03-02 (1).pdf", "invoice FINAL.docx", "invoice FINAL v2.docx",
+    "Notes from Tuesday.txt", "notes from tuesday.txt", "budget_Q3_draft.xlsx", "Budget Q4.xlsx"];
+  const MODES = [["replace", "Replace text", "Swap one piece of the name for another"], ["number", "Add numbers", "Put files in a counted order"], ["case", "Change case", "Tidy capitals and separators"]];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const defaults = () => ({ mode: "replace", find: "IMG_", put: "harbour-", any: true, start: 1, pad: 3, pattern: "{n} {name}", style: "kebab" });
+  let s = defaults();
+
+  function rename(file, i) {
+    const dot = file.lastIndexOf("."), base = file.slice(0, dot), ext = file.slice(dot);
+    if (s.mode === "replace") { if (!s.find) return file; return base.split(s.any ? new RegExp(s.find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi") : s.find).join(s.put) + ext; }
+    if (s.mode === "number") return s.pattern.replace("{n}", String(s.start + i).padStart(s.pad, "0")).replace("{name}", base) + ext;
+    const words = base.replace(/[_\-]+/g, " ").replace(/\s+/g, " ").trim();
+    const out = { lower: words.toLowerCase(), upper: words.toUpperCase(), title: words.toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase()), kebab: words.toLowerCase().replace(/ /g, "-") }[s.style];
+    return out + ext.toLowerCase();
+  }
+  function proof(a, b) {
+    let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+    let q = 0; while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
+    return esc(b.slice(0, p)) + (b.length - q > p ? "<mark>" + esc(b.slice(p, b.length - q)) + "</mark>" : "") + esc(b.slice(b.length - q));
+  }
+  function draw() {
+    $("modes").innerHTML = MODES.map(([id, name, hint]) => `<button type="button" id="mode-${id}" data-m="${id}" aria-pressed="${s.mode === id}">${name}<small>${hint}</small></button>`).join("");
+    $("heading").textContent = MODES.find((m) => m[0] === s.mode)[1];
+    const names = FILES.map(rename), seen = {};
+    names.forEach((n) => { const k = n.toLowerCase(); seen[k] = (seen[k] || 0) + 1; });
+    const clashes = names.filter((n) => seen[n.toLowerCase()] > 1).length, changed = names.filter((n, i) => n !== FILES[i]).length;
+    $("info").className = "info" + (clashes ? " warn" : "");
+    $("info").textContent = clashes ? `${clashes} files would end up with the same name. Windows treats capitals as equal, so fix these before renaming.` : `${changed} of ${FILES.length} names change. No clashes.`;
+    $("rows").innerHTML = FILES.map((f, i) => `<tr class="${seen[names[i].toLowerCase()] > 1 ? "clash" : ""}"><td>${esc(f)}</td><td class="arrow">→</td><td class="${names[i] === f ? "same" : ""}">${proof(f, names[i])}</td></tr>`).join("");
+  }
+  function options() {
+    const o = { replace: `<label for="find">Find<input id="find" type="text" value="${esc(s.find)}" autocomplete="off" spellcheck="false"></label><label for="put">Replace with<input id="put" type="text" value="${esc(s.put)}" autocomplete="off" spellcheck="false"></label>
+        <label class="check" for="any"><input id="any" type="checkbox" ${s.any ? "checked" : ""}>Ignore capitals</label>`,
+      number: `<label for="pattern">Pattern<input id="pattern" type="text" value="${esc(s.pattern)}" autocomplete="off" spellcheck="false"></label><label for="start">Start at<input id="start" type="number" min="0" max="9999" value="${s.start}"></label>
+        <label for="pad">Digits<input id="pad" type="number" min="1" max="6" value="${s.pad}"></label>`,
+      case: `<label for="style">Style<select id="style">${[["kebab", "lower-with-dashes"], ["lower", "all lower case"], ["title", "Title Case"], ["upper", "ALL CAPITALS"]].map(([v, t]) => `<option value="${v}" ${s.style === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>` };
+    $("options").innerHTML = o[s.mode];
+  }
+  $("modes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { s.mode = b.dataset.m; options(); draw(); } });
+  $("options").addEventListener("input", (e) => { const t = e.target; s[t.id] = t.type === "checkbox" ? t.checked : t.type === "number" ? Number(t.value) || 0 : t.value; draw(); });
+  $("reset").addEventListener("click", () => { s = defaults(); options(); draw(); });
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(FILES.map(rename).join("\n")); $("info").textContent = "New names copied to the clipboard, one per line."; }
+    catch { $("info").textContent = "Copying was blocked by the browser. Select the New name column and copy it by hand."; }
+  });
+  options(); draw();
+</script>
+</body>
+</html>

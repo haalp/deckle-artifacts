@@ -129,6 +129,8 @@ const rules = [
   }],
   ['side-stripe', 'default', (c) => /border-(left|inline-start)\s*:\s*[3-9]px\s+solid/i.test(c.css) && 'Thick coloured stripe down the side of a box.'],
   ['pulse-dot', 'default', (c) => /animation(-name)?\s*:[^;]*\b(pulse|ping|blink)\b/i.test(c.css) && 'Pulsing status dot. Show state with form, not a heartbeat.'],
+  ['raw-scrollbar', 'default', (c) => /overflow(-[xy])?\s*:\s*(auto|scroll)/i.test(c.css) && !/scrollbar-(color|width)\s*:/i.test(c.css)
+    && 'Scroll regions use the browser default scrollbar. Theme it, or make the content fit.'],
   ['stock-names', 'default', (c) => /\b(John|Jane) Doe\b|\bAcme (Inc|Corp|Co)\b/i.test(c.text) && 'Placeholder names (John Doe, Acme).'],
   ['wide-unscrolled', 'default', (c) => /<(table|pre)\b/i.test(c.html) && !/overflow(-x)?\s*:\s*(auto|scroll)/i.test(c.css)
     && 'Table or <pre> with no overflow-x container.'],

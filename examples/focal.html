@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focal Depth Scale</title>
+<style>
+  /* Design language: macOS. Source list, unified toolbar, inspector, system font, hairlines, one accent.
+     Signature: the depth-of-field scale engraved on a lens barrel, drawn across the whole stage.
+     No fake window chrome: the real window supplies its own title bar. */
+  :root {
+    --window: #ffffff; --sidebar: #f1f1f3; --text: #1d1d1f; --secondary: #68686e; --separator: #d8d8dd; --control: #ffffff; --fill: #e8e8ec; --accent: #0a62d0; --on-accent: #ffffff;
+    --system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --window: #1e1e20; --sidebar: #29292c; --text: #f2f2f4; --secondary: #a3a3aa; --separator: #3b3b40; --control: #3a3a3e; --fill: #323236; --accent: #4a98ff; --on-accent: #0b0b0c; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --window: #1e1e20; --sidebar: #29292c; --text: #f2f2f4; --secondary: #a3a3aa; --separator: #3b3b40; --control: #3a3a3e; --fill: #323236; --accent: #4a98ff; --on-accent: #0b0b0c; color-scheme: dark; }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--separator) transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--window); color: var(--text); font: 400 13px/1.4 var(--system); -webkit-font-smoothing: antialiased; }
+  .app { height: 100%; display: grid; grid-template-columns: 220px minmax(0, 1fr) 280px; }
+  .source { background: var(--sidebar); border-right: 1px solid var(--separator); padding: 14px 10px; overflow: auto; min-height: 0; }
+  .group { font-size: 11px; font-weight: 600; color: var(--secondary); padding: 6px 8px; margin: 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .source button { width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-radius: 6px; padding: 6px 8px; cursor: default; }
+  .source button span { color: var(--secondary); }
+  .source button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); } .source button[aria-pressed="true"] span { color: inherit; opacity: 0.85; }
+  .content { display: grid; grid-template-rows: 52px minmax(0, 1fr); min-width: 0; min-height: 0; }
+  .toolbar { display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--separator); }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 auto 0 0; }
+  .segmented { display: flex; background: var(--fill); border-radius: 7px; padding: 2px; }
+  .segmented button { font: inherit; color: var(--text); background: none; border: 0; border-radius: 5px; padding: 3px 12px; cursor: default; }
+  .segmented button[aria-pressed="true"] { background: var(--control); box-shadow: 0 0 0 0.5px var(--separator), 0 1px 2px rgba(0, 0, 0, 0.18); font-weight: 500; }
+  .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 28px 32px 20px; gap: 12px; min-height: 0; }
+  .zone { margin: 0; color: var(--secondary); }
+  .zone output { display: block; font-size: clamp(40px, 6.5vw, 84px); font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+  #scale { width: 100%; height: 100%; min-height: 220px; display: block; }
+  #scale text { font: 400 11px var(--system); fill: var(--secondary); }
+  #scale .tick { stroke: var(--secondary); stroke-width: 1; } #scale .rail { stroke: var(--separator); stroke-width: 1; }
+  #scale .band { fill: var(--accent); opacity: 0.22; } #scale .edge { stroke: var(--accent); stroke-width: 2; }
+  #scale .focus { stroke: var(--text); stroke-width: 2; } #scale .focus-label { fill: var(--text); font-weight: 600; }
+  #scale .hyper { stroke: var(--secondary); stroke-dasharray: 3 4; }
+  .inspector { border-left: 1px solid var(--separator); padding: 16px; overflow: auto; min-height: 0; display: grid; align-content: start; gap: 18px; }
+  h2 { font-size: 11px; font-weight: 600; color: var(--secondary); margin: 0 0 8px; }
+  .field { display: grid; gap: 4px; } .field div { display: flex; justify-content: space-between; } .field b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+  dl { margin: 0; display: grid; grid-template-columns: 1fr auto; font-variant-numeric: tabular-nums; }
+  dt, dd { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--separator); } dd { font-weight: 500; text-align: right; }
+  .note { color: var(--secondary); font-size: 11px; margin: 0; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; }
+  @media (max-width: 900px) {
+    html, body { height: auto; } .app { height: auto; grid-template-columns: minmax(0, 1fr); }
+    .source, .inspector { border: 0; border-bottom: 1px solid var(--separator); overflow: visible; } .toolbar { flex-wrap: wrap; height: auto; padding: 10px 16px; } .content { grid-template-rows: auto auto; } #scale { height: 240px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="source" aria-label="Lenses">
+    <p class="group">Sample kit</p>
+    <ul id="lenses"></ul>
+  </nav>
+  <div class="content">
+    <div class="toolbar">
+      <h1 id="title"></h1>
+      <div class="segmented" id="sensors" role="group" aria-label="Sensor size"></div>
+    </div>
+    <main class="stage">
+      <p class="zone"><output id="zone" for="stop dist"></output><span id="zone-note"></span></p>
+      <svg id="scale" role="img" aria-label="Depth of field drawn on a distance scale"></svg>
+    </main>
+  </div>
+  <aside class="inspector" aria-label="Settings">
+    <div>
+      <h2>Exposure</h2>
+      <label class="field" for="stop"><div><span>Aperture</span><b id="stop-label"></b></div><input id="stop" type="range" min="0" max="9" step="1" value="3"></label>
+    </div>
+    <div>
+      <label class="field" for="dist"><div><span>Focus distance</span><b id="dist-label"></b></div><input id="dist" type="range" min="0" max="1000" value="330"></label>
+    </div>
+    <div><h2>Depth of field</h2><dl id="numbers"></dl></div>
+    <p class="note" id="coc"></p>
+  </aside>
+</div>
+<script>
+  const LENSES = [[24, 2.8], [35, 1.8], [50, 1.4], [85, 1.8], [135, 2]];
+  const STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22, 32];
+  const SENSORS = [["Full frame", 0.030], ["APS-C", 0.020], ["Four Thirds", 0.015]]; // circle of confusion, mm
+  const MIN = 0.3, MAX = 100;
+  const $ = (id) => document.getElementById(id);
+  const state = { lens: 2, sensor: 0 };
+  const m = (d) => (d === Infinity ? "∞" : d >= 10 ? d.toFixed(1) + " m" : d.toFixed(2) + " m");
+
+  function draw() {
+    const [f, widest] = LENSES[state.lens], c = SENSORS[state.sensor][1];
+    const first = STOPS.findIndex((s) => s >= widest - 0.01);
+    if (Number($("stop").value) < first) $("stop").value = first;
+    const N = STOPS[$("stop").value];
+    const s = MIN * (MAX / MIN) ** ($("dist").value / 1000) * 1000; // focus distance in mm, log slider
+    const H = f * f / (N * c) + f;                                    // hyperfocal distance
+    const near = s * (H - f) / (H + s - 2 * f), far = s >= H ? Infinity : s * (H - f) / (H - s);
+
+    $("lenses").innerHTML = LENSES.map(([fl, w], i) => `<li><button type="button" id="lens-${i}" data-i="${i}" aria-pressed="${i === state.lens}">${fl} mm<span>f/${w}</span></button></li>`).join("");
+    $("sensors").innerHTML = SENSORS.map(([n], i) => `<button type="button" id="sensor-${i}" data-i="${i}" aria-pressed="${i === state.sensor}">${n}</button>`).join("");
+    $("title").textContent = `${f} mm at f/${N}`;
+    $("stop-label").textContent = "f/" + N; $("dist-label").textContent = m(s / 1000);
+    $("zone").textContent = m(near / 1000) + " to " + m(far / 1000);
+    $("zone-note").textContent = far === Infinity ? "Sharp from the near limit to the horizon." : "Sharp zone, " + m((far - near) / 1000) + " deep.";
+    const front = (s - near) / (far - near) * 100;
+    $("numbers").innerHTML = [["Near limit", m(near / 1000)], ["Far limit", m(far / 1000)], ["Total", far === Infinity ? "∞" : m((far - near) / 1000)],
+      ["Hyperfocal", m(H / 1000)], ["In front of subject", far === Infinity ? "n/a" : front.toFixed(0) + "%"], ["Behind subject", far === Infinity ? "n/a" : (100 - front).toFixed(0) + "%"]]
+      .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+    $("coc").textContent = `Circle of confusion ${c.toFixed(3)} mm for ${SENSORS[state.sensor][0]}. Thin-lens approximation.`;
+
+    goal = { near: near / 1000, far: far === Infinity ? 1e6 : far / 1000, s: s / 1000, H: H / 1000 };
+    if (!pos || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { pos = { ...goal }; paint(); }
+    else if (!loop) loop = requestAnimationFrame(settle);
+  }
+  // The sharp zone is sprung: it stretches to its new limits and settles, like a focus ring with some mass.
+  let pos = null, goal = null, vel = { near: 0, far: 0, s: 0, H: 0 }, loop = null;
+  const L = (d) => Math.log(Math.min(Math.max(d, MIN), 400));
+  function settle() {
+    let moving = false;
+    for (const k of Object.keys(goal)) {
+      vel[k] = (vel[k] + (L(goal[k]) - L(pos[k])) * 0.14) * 0.72; pos[k] = Math.exp(L(pos[k]) + vel[k]);
+      if (Math.abs(vel[k]) > 0.0005 || Math.abs(L(goal[k]) - L(pos[k])) > 0.001) moving = true;
+    }
+    if (!moving) pos = { ...goal };
+    paint(); loop = moving ? requestAnimationFrame(settle) : null;
+  }
+  function paint() {
+    const W = Math.max(320, $("scale").clientWidth), Ht = Math.max(200, $("scale").clientHeight), y = Ht * 0.72, inf = W - 28;
+    $("scale").setAttribute("viewBox", `0 0 ${W} ${Ht}`);
+    const X = (d) => (d > MAX ? inf : 24 + Math.log(Math.max(d, MIN) / MIN) / Math.log(MAX / MIN) * (inf - 70));
+    let g = `<line class="rail" x1="24" x2="${inf}" y1="${y}" y2="${y}"/>`;
+    [0.3, 0.5, 1, 2, 3, 5, 10, 20, 50, 100].forEach((d) => { g += `<line class="tick" x1="${X(d)}" x2="${X(d)}" y1="${y}" y2="${y + 12}"/><text x="${X(d)}" y="${y + 28}" text-anchor="middle">${d}</text>`; });
+    g += `<line class="tick" x1="${inf}" x2="${inf}" y1="${y}" y2="${y + 12}"/><text x="${inf}" y="${y + 30}" text-anchor="middle" style="font-size:16px">\u221e</text><text x="24" y="${y + 48}">metres</text>`;
+    const a = X(pos.near), b = X(pos.far), top = y - Ht * 0.5;
+    g += `<rect class="band" x="${a}" y="${top}" width="${Math.max(2, b - a)}" height="${y - top}"/><line class="edge" x1="${a}" x2="${a}" y1="${top}" y2="${y}"/><line class="edge" x1="${b}" x2="${b}" y1="${top}" y2="${y}"/>`;
+    g += `<line class="hyper" x1="${X(pos.H)}" x2="${X(pos.H)}" y1="${top - 14}" y2="${y}"/><text x="${X(pos.H)}" y="${top - 20}" text-anchor="middle">hyperfocal</text>`;
+    g += `<line class="focus" x1="${X(pos.s)}" x2="${X(pos.s)}" y1="${top - 6}" y2="${y + 12}"/><text class="focus-label" x="${X(pos.s)}" y="${y + 66}" text-anchor="middle">focus ${m(goal.s)}</text>`;
+    $("scale").innerHTML = g;
+  }
+  $("lenses").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.lens = Number(b.dataset.i); draw(); } });
+  $("sensors").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.sensor = Number(b.dataset.i); draw(); } });
+  $("stop").addEventListener("input", draw); $("dist").addEventListener("input", draw);
+  new ResizeObserver(() => pos && paint()).observe($("scale"));
+  draw();
+</script>
+</body>
+</html>

@@ -32,6 +32,10 @@ The catalogue the linter works from. Rule ids match `scripts/sloplint.mjs`. Rule
 | `theme-by-accident` | Neither a dark-mode block nor an explicit `color-scheme` | Half the viewers get an unreadable page |
 | `theme-attr` | Handles `prefers-color-scheme` but not `[data-theme]` | The host's theme toggle is ignored |
 | `unpinned-cdn` | `@latest` or a versionless CDN URL | Breaks later without anyone touching it |
+| `raw-scrollbar` | A scroll region with the browser's default scrollbar | A white bar on a dark panel says web page, not app |
+| `chrome-scroll` *(by eye)* | A tab bar, toolbar or status strip that scrolls sideways | Too many items; an app's chrome fits its window |
+| `page-scroll` *(by eye)* | The whole app scrolls at desktop size | It is a web page wearing an app's clothes |
+| `still-life` *(by eye)* | An app with no motion at all, or only stock motion (fade-up, hover lift) | Reads as a mock-up; see `motion.md` |
 | `stock-copy` | "Elevate", "Seamless", "Unlock the power", "Welcome to", "In today's fast-paced world" | Says nothing about this subject |
 | `stock-names` | John Doe, Jane Doe, Acme Corp | Filler identity |
 | `wide-unscrolled` | Tables or `<pre>` with no `overflow-x` container | Sideways page scroll on a phone |

@@ -17,9 +17,9 @@ Set these before the axes. They turn a vague steer into a setting, and they give
 | --- | --- | --- | --- |
 | **Expression** | Plain document. System-level restraint. | A clear character, quietly held. | The subject's world taken all the way. |
 | **Density** | One idea per screen. | Comfortable reading. | Operated daily: tight rows, small type. |
-| **Motion** | None. | State changes only. | One orchestrated moment. Never above 3 for a tool. |
+| **Motion** | None. | Response, continuity and one signature motion. | Motion is the point. Never above 3 for a tool. |
 
-Defaults by request: memo, plan or report `1 / 3 / 1`; tool, dashboard or any app `4 / 4 / 2`; explainer `3 / 3 / 2`; landing page, game or showpiece `5 / 2 / 3`.
+Defaults by request: memo, plan or report `1 / 3 / 1`; tool, dashboard or any app `4 / 4 / 3`; explainer `3 / 3 / 2`; landing page, game or showpiece `5 / 2 / 3`.
 
 Steering words map to dials. "Bolder" raises Expression by one. "Quieter" or "plainer" lowers it. "Denser" and "airier" move Density. "Calmer" lowers Motion. Move one dial one step per request and say which.
 

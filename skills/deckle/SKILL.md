@@ -33,9 +33,11 @@ Never invent facts to fill a layout: no made-up testimonials, metrics, logos, te
 
 An artifact opens in a wide panel on a computer. Unless the request is for something to read, build a **desktop app that fills the window**: regions that scroll on their own, one thing drawn very large on the stage, controls that work, opened in a working state. Design at 1440 by 900 and make sure it stacks at phone width.
 
-Read `references/app-shell.md`. A centred column of headings, paragraphs and tables is the right form for a memo. For a tool it is the quiet version of generic.
+Read `references/app-shell.md` and `references/components.md`. An app fits its window: no page scroll at desktop size, no scrollbars in its chrome, and any region that must scroll has a scrollbar themed from the tokens. A centred column of headings, paragraphs and tables is the right form for a memo. For a tool it is the quiet version of generic.
 
 ## 3. Direction: derive it, do not pick it
+
+If the user names a design language (macOS, Windows 11, brutalist, soft modern, terminal, or a reference they point at), that language is the chrome. Read `references/languages.md`: state its grammar, name its cliché, then add one signature from the subject. For a native Mac or Windows app, the `deckle-macos` and `deckle-windows` skills add the platform's manners.
 
 Read `references/directions.md`. It gives five axes (structure, type voice, colour source, density, signature move) and the procedure:
 
@@ -43,7 +45,8 @@ Read `references/directions.md`. It gives five axes (structure, type voice, colo
 1. Name the first palette, font and layout that come to mind. Those are the defaults. Set them aside.
 2. For each axis, take the answer from the subject's world, not from web-design habit.
 3. Commit to exactly one signature move. Everything else stays quiet.
-4. Set a colour budget: neutrals carry the page, and colour appears at one or two named moments where it means something.
+4. Give it one signature motion with weight, taken from how the subject moves in the world (`references/motion.md`). An app that does not move reads as a mock-up; stock motion reads as a template.
+5. Set a colour budget: neutrals carry the page, and colour appears at one or two named moments where it means something.
 
 A memo or a plan gets a plain, well-set page; restraint is a direction there. A tool gets a committed one. Timid is as generic as gaudy.
 
@@ -105,7 +108,7 @@ If the session can render the page, look once at phone width and once at desktop
 node scripts/shots.mjs path/to/artifact.html out/
 ```
 
-It writes a 390px and a 1440px screenshot and warns if the page scrolls sideways. Ask one question: *if the title were removed, could this page be about anything else?* If yes, the native detail is missing; go back to step 1. Then ask a second one: *does it look like an app someone designed, or like a document?* Make one pass of fixes and publish. Do not loop.
+It writes a 390px and a 1440px screenshot, warns if the page scrolls sideways, and lists anything that scrolls at desktop size so you can make it fit. Ask one question: *if the title were removed, could this page be about anything else?* If yes, the native detail is missing; go back to step 1. Then ask a second one: *does it look like an app someone designed, or like a document?* Make one pass of fixes and publish. Do not loop.
 
 Tell the user the direction in one plain sentence. No hex codes, no font names, unless they ask.
 

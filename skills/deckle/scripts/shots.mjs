@@ -36,6 +36,16 @@ for (const [width, height, label] of widths) {
   await page.goto(pathToFileURL(resolve(file)).href);
   await page.evaluate(() => document.fonts.ready);
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  if (label === 'desktop') {
+    // A desktop app fits its window. List anything that actually scrolls so it can be made to fit.
+    const scrollers = await page.evaluate(() => [...document.querySelectorAll('*')].filter((el) => {
+      const s = getComputedStyle(el);
+      return (/(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1) || (/(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1);
+    }).map((el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : el.className ? '.' + String(el.className).split(' ')[0] : '')));
+    const pageScrolls = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 1);
+    if (pageScrolls) console.log('  WARNING: the page itself scrolls at 1440 by 900');
+    if (scrollers.length) console.log('  scrolling regions at desktop size: ' + scrollers.join(', '));
+  }
   const out = resolve(outdir, `${stem}-${label}${dark ? '-dark' : ''}.png`);
   await page.screenshot({ path: out, fullPage: label === 'phone' });
   console.log(`${out}${sideways ? '  WARNING: page scrolls sideways at this width' : ''}`);

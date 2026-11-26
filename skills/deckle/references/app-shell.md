@@ -20,7 +20,9 @@ html, body { height: 100%; }
 .region { min-height: 0; overflow: auto; }   /* each region scrolls on its own */
 ```
 
-- The app is exactly one screen tall. The page itself does not scroll; regions do.
+- The app is exactly one screen tall. The page itself does not scroll.
+- Regions are sized so their content **fits** at 1440 by 900. No scrollbars in toolbars, tab bars, rails or status strips, ever: if items do not fit, there are too many (`components.md`, "Fit, do not scroll").
+- At most one region scrolls, vertically, and only because its content is a list that grows. Theme its scrollbar from the tokens.
 - Never `100vh`. Use `height: 100%` from `html` down.
 - Every grid column that holds content is `minmax(0, 1fr)`, and every scrolling region has `min-height: 0`.
 - Below about 960px, drop to one column, set heights back to `auto`, and let the page scroll.

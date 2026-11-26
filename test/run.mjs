@@ -8,6 +8,9 @@ const cases = [
   ['examples/crate-counter.html', 0],
   ['examples/type-specimen-desk.html', 0],
   ['examples/step-sequencer.html', 0],
+  ['examples/focal.html', 0],
+  ['examples/rename-bench.html', 0],
+  ['examples/contrast-meter.html', 0],
 ];
 
 let failed = false;

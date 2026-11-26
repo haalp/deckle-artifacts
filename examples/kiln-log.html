@@ -16,7 +16,7 @@
     --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
     color-scheme: dark;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
   html, body { height: 100%; }
   body { margin: 0; background: var(--soot); color: var(--ash); font: 400 0.85rem/1.45 var(--mono); }
   .app { height: 100%; display: grid; grid-template-columns: 15rem minmax(0, 1fr) 21rem; }
@@ -168,8 +168,17 @@
   }
 
   $("firings").innerHTML = FIRINGS.map((f, i) => `<li><button type="button" id="firing-${i}" data-i="${i}"><b>${f.name}</b><span>cone ${f.cone}, ${f.top} °C</span></button></li>`).join("");
-  $("firings").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { current = Number(b.dataset.i); draw(); } });
-  $("scrub").addEventListener("input", draw);
+  // Choosing a firing runs it: the display counts up, the curve fills and the cones slump.
+  let run = null;
+  function fire() {
+    cancelAnimationFrame(run);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return draw();
+    const end = 96, t0 = performance.now();
+    const step = (now) => { const p = Math.min(1, (now - t0) / 1400); $("scrub").value = end * (1 - (1 - p) ** 3); draw(); if (p < 1) run = requestAnimationFrame(step); };
+    run = requestAnimationFrame(step);
+  }
+  $("firings").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { current = Number(b.dataset.i); fire(); } });
+  $("scrub").addEventListener("input", () => { cancelAnimationFrame(run); draw(); });
   new ResizeObserver(draw).observe($("curve"));
   draw();
 </script>
