@@ -9,6 +9,20 @@ A direction is five decisions. Take each one from the subject.
 3. **One signature move.** A single strong idea, carried through. Two is a costume.
 4. **Check for sameness.** If this direction would fit your last three artifacts equally well, it came from habit. Go back to 2.
 
+## Three dials
+
+Set these before the axes. They turn a vague steer into a setting, and they give the user words to move you with.
+
+| Dial | 1 | 3 | 5 |
+| --- | --- | --- | --- |
+| **Expression** | Plain document. System-level restraint. | A clear character, quietly held. | The subject's world taken all the way. |
+| **Density** | One idea per screen. | Comfortable reading. | Operated daily: tight rows, small type. |
+| **Motion** | None. | State changes only. | One orchestrated moment. Never above 3 for a tool. |
+
+Defaults by request: memo, plan or report `1 / 3 / 1`; tool or dashboard `2 / 4 / 2`; explainer `3 / 3 / 2`; landing page, game or showpiece `4 / 2 / 3`.
+
+Steering words map to dials. "Bolder" raises Expression by one. "Quieter" or "plainer" lowers it. "Denser" and "airier" move Density. "Calmer" lowers Motion. Move one dial one step per request and say which.
+
 ## Axis 1: Structure
 
 How the page is organised. Pick the form that people in this field already use.

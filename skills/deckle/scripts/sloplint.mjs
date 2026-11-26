@@ -50,6 +50,34 @@ const rules = [
   ['storage-unguarded', 'blocker', (c) => /\b(localStorage|sessionStorage)\b/.test(c.js) && !/\btry\s*\{/.test(c.js)
     && 'Browser storage used without try/catch.'],
   ['no-viewport', 'blocker', (c) => !/<meta[^>]+name=["']viewport["']/i.test(c.html) && 'No viewport meta tag.'],
+  ['contrast', 'blocker', (c) => {
+    // Resolve body background and text colour through the :root tokens, once per palette.
+    const body = c.css.match(/(?:^|[}\s,])body\s*\{([^}]*)\}/i);
+    if (!body) return false;
+    const pick = (prop) => (body[1].match(new RegExp(`(?:^|;|\\s)${prop}\\s*:\\s*([^;]+)`, 'i')) || [])[1];
+    const bgRaw = pick('background(?:-color)?'), fgRaw = pick('color');
+    if (!bgRaw || !fgRaw) return false;
+    const blocks = [...c.css.matchAll(/(:root[^{]*)\{([^}]*)\}/g)].map((m) => [m[1].trim(),
+      Object.fromEntries([...m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)].map((t) => [t[1], t[2].trim()]))]);
+    const base = (blocks.find(([sel]) => sel === ':root') || ['', {}])[1];
+    const palettes = [['light', base], ...blocks.filter(([sel]) => sel !== ':root').map(([, t]) => ['dark', { ...base, ...t }])];
+    const hex = (raw, t) => {
+      const v = raw.match(/var\((--[\w-]+)\)/);
+      const m = (v ? t[v[1]] || '' : raw).match(/#([0-9a-f]{6}|[0-9a-f]{3})\b/i);
+      if (!m) return null;
+      const h = m[1].length === 3 ? [...m[1]].map((x) => x + x).join('') : m[1];
+      const lin = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v2) => (v2 <= 0.03928 ? v2 / 12.92 : ((v2 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    };
+    const bad = new Set();
+    for (const [name, t] of palettes) {
+      const a = hex(bgRaw, t), b = hex(fgRaw, t);
+      if (a === null || b === null) continue;
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      if (ratio < 4.5) bad.add(`${ratio.toFixed(1)}:1 in the ${name} palette`);
+    }
+    return bad.size && `Body text contrast is ${[...bad].join(', ')}. Needs 4.5:1.`;
+  }],
 
   // ---------- Defaults ----------
   ['stock-font', 'default', (c) => {
@@ -99,6 +127,8 @@ const rules = [
     const hits = STOCK_COPY.filter((p) => c.lower.includes(p));
     return hits.length && `Stock phrases: ${hits.map((h) => `"${h}"`).join(', ')}.`;
   }],
+  ['side-stripe', 'default', (c) => /border-(left|inline-start)\s*:\s*[3-9]px\s+solid/i.test(c.css) && 'Thick coloured stripe down the side of a box.'],
+  ['pulse-dot', 'default', (c) => /animation(-name)?\s*:[^;]*\b(pulse|ping|blink)\b/i.test(c.css) && 'Pulsing status dot. Show state with form, not a heartbeat.'],
   ['stock-names', 'default', (c) => /\b(John|Jane) Doe\b|\bAcme (Inc|Corp|Co)\b/i.test(c.text) && 'Placeholder names (John Doe, Acme).'],
   ['wide-unscrolled', 'default', (c) => /<(table|pre)\b/i.test(c.html) && !/overflow(-x)?\s*:\s*(auto|scroll)/i.test(c.css)
     && 'Table or <pre> with no overflow-x container.'],
@@ -152,6 +182,26 @@ const rules = [
   }],
 ];
 
+// Where a finding lives: first match of these patterns in the raw file gives the line number.
+const LOCATE = {
+  'placeholder-text': /lorem ipsum|dolor sit amet/i,
+  'img-alt': /<img\b(?![^>]*\balt\s*=)[^>]*>/i,
+  'focus-removed': /outline\s*:\s*(none|0)\b/i,
+  'motion-unguarded': /@keyframes|animation(-name)?\s*:|transition\s*:/i,
+  'hidden-at-rest': /opacity\s*:\s*0\s*(;|\})/i,
+  'storage-unguarded': /\b(localStorage|sessionStorage)\b/,
+  'stock-font': new RegExp(`(font-family|font|--[\\w-]*font[\\w-]*)\\s*:\\s*["']?(${STOCK_FONTS.join('|')})\\b`, 'i'),
+  'stock-purple': new RegExp(`#(${PURPLE_HEX.join('|')})\\b|gradient\\([^;]*(purple|indigo|violet)`, 'i'),
+  'gradient-text': /background-clip\s*:\s*text/i,
+  'viewport-hero': /(?:min-)?height\s*:\s*100[sdl]?vh/i,
+  'unpinned-cdn': /@latest\b|cdn\.tailwindcss\.com\/?["'?]/i,
+  'side-stripe': /border-(left|inline-start)\s*:\s*[3-9]px\s+solid/i,
+  'pulse-dot': /animation(-name)?\s*:[^;]*\b(pulse|ping|blink)\b/i,
+  'stock-names': /\b(John|Jane) Doe\b|\bAcme (Inc|Corp|Co)\b/i,
+  'glass': /backdrop-filter\s*:\s*[^;]*blur/i,
+  'title': /<title/i,
+};
+
 function lint(file) {
   const ctx = parse(readFileSync(file, 'utf8'));
   const findings = [];
@@ -160,7 +210,9 @@ function lint(file) {
     if (!message) continue;
     const reason = tier === 'default' ? ctx.allows.get(id) : undefined;
     const allowed = Boolean(reason && reason.trim().split(/\s+/).length >= 3);
-    findings.push({ id, tier, message, allowed, reason: allowed ? reason : undefined });
+    const at = LOCATE[id] ? ctx.html.search(LOCATE[id]) : -1;
+    const line = at >= 0 ? ctx.html.slice(0, at).split('\n').length : undefined;
+    findings.push({ id, tier, line, message, allowed, reason: allowed ? reason : undefined });
   }
   const fails = findings.filter((f) => f.tier === 'blocker' || (f.tier === 'default' && !f.allowed));
   return { file, findings, ok: fails.length === 0 };
@@ -183,7 +235,8 @@ if (asJson) {
     if (!r.findings.length) console.log('  clean');
     for (const f of r.findings) {
       const tag = f.tier.toUpperCase().padEnd(8);
-      console.log(`  ${tag} ${f.id.padEnd(20)} ${f.message}${f.allowed ? `  [allowed: ${f.reason}]` : ''}`);
+      const loc = (f.line ? `:${f.line}` : '').padEnd(5);
+      console.log(`  ${tag} ${loc} ${f.id.padEnd(18)} ${f.message}${f.allowed ? `  [allowed: ${f.reason}]` : ''}`);
     }
     const n = (t) => r.findings.filter((f) => f.tier === t).length;
     console.log(`  ${n('blocker')} blocker, ${n('default')} default, ${n('polish')} polish: ${r.ok ? 'PASS' : 'FAIL'}`);

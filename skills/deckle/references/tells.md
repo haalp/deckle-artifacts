@@ -15,7 +15,7 @@ The catalogue the linter works from. Rule ids match `scripts/sloplint.mjs`. Rule
 | `no-page-background` | No background set on `html` or `body` | Set it from a token; the host's background shows through otherwise |
 | `storage-unguarded` | `localStorage` or `sessionStorage` without `try/catch` | Wrap every read and write; keep state in memory too |
 | `no-viewport` | No viewport meta tag | Add `width=device-width, initial-scale=1` |
-| `contrast` *(by eye)* | Body text under 4.5:1 in either theme | Adjust the token, check both themes |
+| `contrast` | Body text under 4.5:1 in either palette (the linter checks `body` colours through the tokens; check secondary text by eye) | Adjust the token, check both themes |
 | `phone-broken` *(by eye)* | Sideways page scroll or clipped text at 400px | Wrap, stack, or scroll the one wide element |
 
 ## Defaults: ship only with a reason
@@ -35,6 +35,11 @@ The catalogue the linter works from. Rule ids match `scripts/sloplint.mjs`. Rule
 | `stock-copy` | "Elevate", "Seamless", "Unlock the power", "Welcome to", "In today's fast-paced world" | Says nothing about this subject |
 | `stock-names` | John Doe, Jane Doe, Acme Corp | Filler identity |
 | `wide-unscrolled` | Tables or `<pre>` with no `overflow-x` container | Sideways page scroll on a phone |
+| `side-stripe` | A thick coloured border down the left edge of a card or callout | The stock way to make a box look important |
+| `pulse-dot` | A pulsing "live" dot | Motion standing in for a real status |
+| `nested-cards` *(by eye)* | A card inside a card inside a card | Containers used in place of spacing |
+| `icon-tiles` *(by eye)* | A feature list made of icons in tinted rounded squares | The same list on every generated page |
+| `italic-serif-hero` *(by eye)* | One italic serif word dropped into a sans headline | This year's replacement for gradient text |
 | `card-grid` *(by eye)* | Three identical icon-title-blurb cards | The template's middle section |
 | `everything-carded` *(by eye)* | Every group in the same rounded, shadowed box | No hierarchy between groups |
 | `fake-chrome` *(by eye)* | Nav links that go nowhere, a footer with invented columns, a newsletter form that sends nothing | Furniture from a site this page is not |

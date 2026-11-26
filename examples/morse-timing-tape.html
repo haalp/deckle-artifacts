@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morse Timing Tape</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@400;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: an aerogramme form. One paper tape runs across it, ruled in dot units. */
+  :root {
+    --paper: #e7eef4; --tape: #fbfcfd; --ink: #14233b; --muted: #4c5d75; --rule: #b3c2d1; --accent: #c2410c;
+    --prose: "Bitter", Georgia, serif;
+    --mono: "Courier Prime", "Courier New", monospace;
+    --u: 7px; /* one dot unit on the tape */
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #0f1826; --tape: #18243a; --ink: #e3ebf5; --muted: #97a7bc; --rule: #2e3e59; --accent: #ff8a5c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0f1826; --tape: #18243a; --ink: #e3ebf5; --muted: #97a7bc; --rule: #2e3e59; --accent: #ff8a5c;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--mono); }
+  main { max-width: 58rem; margin: 0 auto; padding: 2rem 1rem 3rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  h1 { font: 700 clamp(1.8rem, 6vw, 2.8rem)/1.05 var(--prose); margin: 0; text-wrap: balance; }
+  h2 { font: 700 1rem/1.2 var(--mono); margin: 0 0 0.6rem; }
+  header p { font-family: var(--prose); max-width: 60ch; margin: 0.6rem 0 0; color: var(--muted); }
+  form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+  label { display: grid; gap: 0.25rem; color: var(--muted); }
+  input { font: inherit; color: var(--ink); background: var(--tape); border: 1px solid var(--ink); padding: 0.45rem 0.6rem; min-width: 0; }
+  #msg { width: min(26rem, 100%); text-transform: uppercase; }
+  #wpm { width: 6rem; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tape { overflow-x: auto; background-color: var(--tape); border-block: 1px solid var(--ink);
+    background-image: repeating-linear-gradient(to right, var(--rule) 0 1px, transparent 1px var(--u)); background-size: auto 8px; background-repeat: repeat-x; }
+  .run { display: flex; width: max-content; padding: 1.4rem calc(var(--u) * 3) 0.6rem; }
+  .letter { display: grid; gap: 0.5rem; margin-right: calc(var(--u) * 3); }
+  .letter.end { margin-right: calc(var(--u) * 7); }
+  .marks { display: flex; gap: var(--u); height: 1.1rem; }
+  .marks i { background: var(--ink); width: var(--u); }
+  .marks i.dah { width: calc(var(--u) * 3); }
+  .letter b { font-weight: 700; color: var(--accent); }
+  dl { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin: 0.9rem 0 0; }
+  dl div { display: flex; gap: 0.6rem; align-items: baseline; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chart { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0 1.5rem; margin: 0; padding: 0; list-style: none; }
+  .chart li { display: flex; gap: 0.75rem; align-items: center; padding: 0.3rem 0; border-bottom: 1px solid var(--rule); }
+  .chart b { width: 1ch; }
+  .chart .marks { height: 0.55rem; --u: 5px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Morse, drawn to time</h1>
+    <p>A dash lasts three dots. The gap inside a letter is one dot, between letters three, between words seven. The tape below draws a message to that scale, one ruled tick per dot.</p>
+  </header>
+  <form id="controls" onsubmit="return false">
+    <label for="msg">Message <input id="msg" value="PARIS PARIS" maxlength="60" autocomplete="off" spellcheck="false"></label>
+    <label for="wpm">Words per minute <input id="wpm" type="number" min="5" max="40" value="20"></label>
+  </form>
+  <section aria-label="Tape">
+    <div class="tape" tabindex="0" role="img" aria-label="Message drawn as dots and dashes"><div class="run" id="run"></div></div>
+    <dl>
+      <div><dt>Length</dt><dd id="units"></dd></div>
+      <div><dt>One dot</dt><dd id="dot"></dd></div>
+      <div><dt>Sending time</dt><dd id="secs"></dd></div>
+    </dl>
+  </section>
+  <section>
+    <h2>International Morse code</h2>
+    <ul class="chart" id="chart"></ul>
+  </section>
+</main>
+<script>
+  const CODE = { A:".-", B:"-...", C:"-.-.", D:"-..", E:".", F:"..-.", G:"--.", H:"....", I:"..", J:".---", K:"-.-", L:".-..", M:"--",
+    N:"-.", O:"---", P:".--.", Q:"--.-", R:".-.", S:"...", T:"-", U:"..-", V:"...-", W:".--", X:"-..-", Y:"-.--", Z:"--..",
+    0:"-----", 1:".----", 2:"..---", 3:"...--", 4:"....-", 5:".....", 6:"-....", 7:"--...", 8:"---..", 9:"----." };
+  const $ = (id) => document.getElementById(id);
+  const marks = (code) => `<span class="marks">${[...code].map((c) => `<i class="${c === "-" ? "dah" : "dit"}"></i>`).join("")}</span>`;
+  const unitsOf = (code) => [...code].reduce((n, c) => n + (c === "-" ? 3 : 1), 0) + code.length - 1;
+
+  function draw() {
+    const words = $("msg").value.toUpperCase().split(/\s+/).map((w) => [...w].filter((ch) => CODE[ch])).filter((w) => w.length);
+    const wpm = Math.min(40, Math.max(5, Number($("wpm").value) || 20));
+    let total = 0, html = "";
+    for (const word of words) {
+      word.forEach((ch, i) => {
+        const last = i === word.length - 1;
+        total += unitsOf(CODE[ch]) + (last ? 7 : 3);
+        html += `<span class="letter${last ? " end" : ""}">${marks(CODE[ch])}<b>${ch}</b></span>`;
+      });
+    }
+    $("run").innerHTML = html;
+    // "PARIS" is the standard word: 50 units including the gap after it, so one dot lasts 1200 / wpm milliseconds.
+    $("units").textContent = total + " units";
+    $("dot").textContent = Math.round(1200 / wpm) + " ms";
+    $("secs").textContent = (total * 1.2 / wpm).toFixed(1) + " s";
+  }
+  $("chart").innerHTML = Object.entries(CODE).sort(([a], [b]) => (isNaN(a) - isNaN(b)) * -1 || a.localeCompare(b))
+    .map(([ch, code]) => `<li><b>${ch}</b>${marks(code)}</li>`).join("");
+  $("msg").addEventListener("input", draw); $("wpm").addEventListener("input", draw);
+  draw();
+</script>
+</body>
+</html>

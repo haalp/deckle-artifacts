@@ -47,6 +47,8 @@ body { background: var(--paper); color: var(--ink); }
 - Keep a side gutter of at least 16px at every width.
 - At about 400px, rows wrap or stack. Only tables, code and diagrams may be wider than the screen, each inside its own `overflow-x: auto` container. The body never scrolls sideways.
 - Images get `max-width: 100%`.
+- Grid columns are `minmax(0, 1fr)`, not `1fr`. A bare `1fr` column grows to fit a wide table or a `max-content` strip and pushes the whole page sideways, even when that child has its own scroll container. This is the most common cause of a broken phone layout.
+- `scripts/shots.mjs` renders the file at 390px and 1280px and warns when the page scrolls sideways.
 
 ## Complete at rest
 

@@ -33,6 +33,7 @@ Never invent facts to fill a layout: no made-up testimonials, metrics, logos, te
 
 Read `references/directions.md`. It gives five axes (structure, type voice, colour source, density, signature move) and the procedure:
 
+0. Set the three dials (Expression, Density, Motion, each 1 to 5) from the kind of request. When the user says "bolder", "quieter" or "denser", move one dial one step.
 1. Name the first palette, font and layout that come to mind. Those are the defaults. Set them aside.
 2. For each axis, take the answer from the subject's world, not from web-design habit.
 3. Commit to exactly one signature move. Everything else stays quiet.
@@ -92,7 +93,13 @@ If you cannot run Node, walk `references/tells.md` by hand against the file.
 
 ## 7. One look, then ship
 
-If the session can render the page, look once at phone width and once at desktop width. Ask one question: *if the title were removed, could this page be about anything else?* If yes, the native detail is missing; go back to step 1. Make one pass of fixes and publish. Do not loop.
+If the session can render the page, look once at phone width and once at desktop width:
+
+```bash
+node scripts/shots.mjs path/to/artifact.html out/
+```
+
+It writes a 390px and a 1280px screenshot and warns if the page scrolls sideways. Ask one question: *if the title were removed, could this page be about anything else?* If yes, the native detail is missing; go back to step 1. Make one pass of fixes and publish. Do not loop.
 
 Tell the user the direction in one plain sentence. No hex codes, no font names, unless they ask.
 

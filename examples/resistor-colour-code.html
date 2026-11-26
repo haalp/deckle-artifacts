@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resistor Colour Code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: a component datasheet. The part drawn large, its reading beside it, the code table underneath.
+     The only strong colour on the page is the data itself: the bands. */
+  :root {
+    --paper: #f6f7f7; --ink: #121416; --muted: #596167; --rule: #cdd3d6; --accent: #0a5fb4; --body-part: #dcc8a0;
+    --display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #111416; --ink: #e9ecee; --muted: #9aa3a9; --rule: #333a3f; --accent: #6db4ff; --body-part: #b9a67f;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #111416; --ink: #e9ecee; --muted: #9aa3a9; --rule: #333a3f; --accent: #6db4ff; --body-part: #b9a67f;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 0.92rem/1.5 var(--mono); }
+  main { max-width: 56rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1.5rem; border-bottom: 3px solid var(--ink); padding-bottom: 0.5rem; }
+  h1 { font: 700 clamp(1.9rem, 6vw, 2.9rem)/1 var(--display); text-transform: uppercase; margin: 0; }
+  header span { color: var(--muted); }
+  .part { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem 2.5rem; align-items: center; }
+  svg { width: 100%; height: auto; display: block; }
+  .lead { stroke: var(--muted); stroke-width: 5; }
+  .shell { fill: var(--body-part); }
+  output { display: block; font: 700 clamp(2.6rem, 11vw, 4.6rem)/0.95 var(--display); color: var(--accent); font-variant-numeric: tabular-nums; }
+  .range { margin: 0.5rem 0 0; color: var(--muted); }
+  form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  label { display: grid; gap: 0.25rem; color: var(--muted); }
+  select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--ink); padding: 0.4rem; width: 100%; min-width: 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  thead th { font-weight: 600; color: var(--muted); border-bottom-color: var(--ink); }
+  .chip { display: inline-block; width: 1.6rem; height: 0.8rem; margin-right: 0.6rem; border: 1px solid var(--ink); vertical-align: -1px; }
+  @media (max-width: 640px) { .part { grid-template-columns: minmax(0, 1fr); } form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Resistor colour code</h1><span>4-band, IEC 60062</span></header>
+  <section class="part" aria-label="Reading">
+    <svg viewBox="0 0 400 120" role="img" aria-labelledby="part-title">
+      <title id="part-title">A resistor with four colour bands</title>
+      <line class="lead" x1="0" y1="60" x2="400" y2="60"></line>
+      <rect class="shell" x="70" y="22" width="260" height="76" rx="22"></rect>
+      <g id="bands"></g>
+    </svg>
+    <div>
+      <output id="value" for="b1 b2 mul tol"></output>
+      <p class="range" id="range"></p>
+    </div>
+  </section>
+  <form onsubmit="return false">
+    <label for="b1">1st digit <select id="b1"></select></label>
+    <label for="b2">2nd digit <select id="b2"></select></label>
+    <label for="mul">Multiplier <select id="mul"></select></label>
+    <label for="tol">Tolerance <select id="tol"></select></label>
+  </form>
+  <div class="scroll">
+    <table>
+      <thead><tr><th scope="col">Colour</th><th scope="col">Digit</th><th scope="col">Multiplier</th><th scope="col">Tolerance</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+  // name, swatch, digit, multiplier exponent, tolerance in percent
+  const C = [
+    ["Black", "#111111", 0, 0, null], ["Brown", "#7a4a21", 1, 1, 1], ["Red", "#d0211c", 2, 2, 2], ["Orange", "#f07c12", 3, 3, null],
+    ["Yellow", "#f2cf1d", 4, 4, null], ["Green", "#2e9b47", 5, 5, 0.5], ["Blue", "#1f5fd0", 6, 6, 0.25], ["Violet", "#8a3fc0", 7, 7, 0.1],
+    ["Grey", "#8c9196", 8, 8, null], ["White", "#fafafa", 9, 9, null], ["Gold", "#c9a227", null, -1, 5], ["Silver", "#b9bdc1", null, -2, 10],
+  ];
+  const $ = (id) => document.getElementById(id);
+  const fill = (id, rows, pick) => { $(id).innerHTML = rows.map((c) => `<option${c[0] === pick ? " selected" : ""}>${c[0]}</option>`).join(""); };
+  fill("b1", C.filter((c) => c[2] > 0), "Yellow");
+  fill("b2", C.filter((c) => c[2] !== null), "Violet");
+  fill("mul", C, "Red");
+  fill("tol", C.filter((c) => c[4] !== null), "Gold");
+  const get = (id) => C.find((c) => c[0] === $(id).value);
+  const ohms = (v) => {
+    const [n, unit] = v >= 1e9 ? [v / 1e9, "GΩ"] : v >= 1e6 ? [v / 1e6, "MΩ"] : v >= 1e3 ? [v / 1e3, "kΩ"] : [v, "Ω"];
+    return Number(n.toPrecision(4)) + " " + unit;
+  };
+  function draw() {
+    const [a, b, m, t] = ["b1", "b2", "mul", "tol"].map(get);
+    const v = (a[2] * 10 + b[2]) * 10 ** m[3];
+    $("value").textContent = ohms(v) + " ±" + t[4] + "%";
+    $("range").textContent = "Between " + ohms(v * (1 - t[4] / 100)) + " and " + ohms(v * (1 + t[4] / 100));
+    $("bands").innerHTML = [[a, 104], [b, 146], [m, 188], [t, 268]]
+      .map(([c, x]) => `<rect x="${x}" y="22" width="22" height="76" fill="${c[1]}"><title>${c[0]}</title></rect>`).join("");
+  }
+  $("rows").innerHTML = C.map(([name, hex, d, e, tol]) =>
+    `<tr><td><span class="chip" style="background:${hex}"></span>${name}</td><td>${d ?? ""}</td><td>×${e < 0 ? (e === -1 ? "0.1" : "0.01") : ohms(10 ** e).replace("Ω", "").replace(/\s/g, "")}</td><td>${tol === null ? "" : "±" + tol + "%"}</td></tr>`).join("");
+  ["b1", "b2", "mul", "tol"].forEach((id) => $(id).addEventListener("change", draw));
+  draw();
+</script>
+</body>
+</html>
