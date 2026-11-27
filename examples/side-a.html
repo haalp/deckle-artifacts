@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Side A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* Concept: a focus timer that is a cassette. One side is one session; when it runs out you flip the tape.
+     The drawing is to scale (ten units to the millimetre) and the mechanics are real: tape runs at 4.76 cm a second,
+     each pack's radius follows from how much tape is on it, a reel turns faster as it empties, and the counter counts turns of the take-up reel.
+     Language: eighties hi-fi print. Material: smoked plastic shell, a paper label, oxide tape, ivory piano keys.
+     Light: from above. Geometry: the cassette's own. Type: one fat grotesk and a typewriter mono. Colour: ultramarine ground, sun and tomato stripes.
+     Motion: reels turn, the counter rolls, keys go down, the tape turns over. Single theme on purpose.
+     Hero: the cassette. */
+  :root {
+    --ground: #1b2fc2; --pit: #0b1466; --shell: #1b1c23; --shell-hi: #33353f; --label: #f4efe3; --ink: #151833; --sun: #ffc93c; --tomato: #ff5a36;
+    --tape: #2e1c13; --tape-hi: #5a3a27; --hub: #f7f5ee; --felt: #b9764a; --key: #f2ede0; --key-lo: #c7c0ab;
+    --display: "Archivo Black", "Arial Black", Arial, sans-serif; --mono: "Space Mono", ui-monospace, Menlo, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--ground); color: var(--label); font: 400 0.9rem/1.4 var(--mono); }
+  .app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1rem; padding: 1.5rem 2.5rem 1.75rem;
+    background: linear-gradient(118deg, transparent 0 57%, var(--sun) 57% 63.5%, var(--tomato) 63.5% 67%, transparent 67%); }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; }
+  .side { margin: 0; display: flex; align-items: baseline; gap: 0.6rem; font: 400 1.6rem/1 var(--display); text-transform: uppercase; }
+  .side b { font-size: 6.5rem; line-height: 0.8; font-weight: 400; }
+  .clock { text-align: right; } #left { display: block; font: 400 6rem/0.85 var(--display); font-variant-numeric: tabular-nums; } #status { margin: 0.5rem 0 0; }
+  .well { container-type: size; min-height: 0; display: grid; place-items: center; }
+  .tape { position: relative; container-type: inline-size; width: min(100cqw, calc(100cqh * 1004 / 638)); aspect-ratio: 1004 / 638; }
+  #cassette { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 2.2rem 1.6rem var(--pit)); }
+  .tape-run { fill: none; stroke: var(--tape); stroke-width: 5; } .pack { fill: url(#oxide); } .ox-a { stop-color: var(--tape); } .ox-b { stop-color: var(--tape-hi); }
+  .hub, .tooth { fill: var(--hub); } .hub-in { fill: var(--shell); } .hub-mark { fill: var(--tomato); }
+  .shell { fill: var(--shell); fill-opacity: 0.9; stroke: var(--shell-hi); stroke-width: 2; } .label { fill: var(--label); } .s1 { fill: var(--sun); } .s2 { fill: var(--tomato); }
+  .letter { font: 400 150px var(--display); fill: var(--ink); } .type { font: 400 46px var(--display); fill: var(--ink); } .tiny { font: 700 17px var(--mono); letter-spacing: 2px; fill: var(--ink); }
+  .rule { stroke: var(--ink); stroke-width: 2; } .frame { fill: none; stroke: var(--ink); stroke-width: 6; }
+  #gauge line { stroke: var(--hub); stroke-width: 3; } #gauge text { font: 700 15px var(--mono); fill: var(--hub); text-anchor: middle; }
+  .gl { stop-color: var(--hub); } .bridge { fill: var(--shell-hi); } .well-hole { fill: var(--pit); } .felt { fill: var(--felt); }
+  .screw circle { fill: var(--shell-hi); stroke: var(--pit); } .screw path { stroke: var(--pit); stroke-width: 3; }
+  #title { position: absolute; left: 23.1%; top: 21.4%; width: 66.4%; height: 6.6%; font: 700 3.3cqw/1 var(--mono); color: var(--ink); background: none; border: 0; padding: 0; }
+  #title::placeholder { color: var(--ink); opacity: 0.4; }
+  .deck { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; }
+  .cap { margin: 0 0 0.35rem; }
+  .counter { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 0.75rem; } .counter .cap { grid-column: 1 / -1; }
+  .wheels { display: flex; gap: 3px; background: var(--pit); padding: 5px; border-radius: 5px; font: 700 2rem/1.3 var(--mono); }
+  .wheel { height: 1.3em; width: 1.1em; overflow: hidden; background: var(--hub); color: var(--ink); text-align: center; border-radius: 2px; }
+  .wheel span { display: block; height: 1.3em; }
+  .keys { display: flex; gap: 0.5rem; }
+  .key { width: 6.6rem; height: 4.7rem; display: grid; align-content: center; justify-items: center; gap: 0.2rem; font: 400 0.95rem var(--display); text-transform: uppercase; color: var(--ink); background: var(--key); border: 0; border-radius: 6px;
+    box-shadow: inset 0 -11px 0 var(--key-lo), 0 7px 0 var(--pit); cursor: pointer; }
+  .key:active, .key[aria-pressed="true"] { transform: translateY(6px); box-shadow: inset 0 -5px 0 var(--key-lo), 0 1px 0 var(--pit); }
+  .key[aria-pressed="true"] { background: var(--sun); }
+  kbd { font: 700 0.68rem var(--mono); opacity: 0.7; }
+  .small { font: 700 0.8rem var(--mono); color: var(--label); background: none; border: 2px solid var(--label); border-radius: 999px; padding: 0.3rem 0.8rem; cursor: pointer; }
+  .tapes { display: flex; gap: 0.4rem; } .small[aria-pressed="true"] { background: var(--label); color: var(--ink); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .key { transition: transform 0.06s, box-shadow 0.06s; } .tape.turning { animation: turn 0.7s ease-in-out; }
+    @keyframes turn { 50% { transform: perspective(90rem) rotateY(90deg); } }
+  }
+  @media (max-width: 900px) {
+    html, body { height: auto; } .app { height: auto; padding: 1rem; } .well { height: 62vw; } #left { font-size: 3.6rem; } .side b { font-size: 4rem; }
+    .keys { order: -1; width: 100%; } .key { flex: 1; width: auto; min-width: 0; font-size: 0.7rem; } .key kbd { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <p class="side"><b id="side">A</b><span>side</span></p>
+    <div class="clock"><output id="left" for="keys"></output><p id="status" role="status"></p></div>
+  </header>
+  <main class="well"><div class="tape" id="tape">
+    <svg id="cassette" viewBox="0 0 1004 638" role="img" aria-labelledby="cassette-title"></svg>
+    <label class="sr" for="title">What this side is for</label><input id="title" type="text" maxlength="34" placeholder="Write what this side is for" autocomplete="off" spellcheck="false">
+  </div></main>
+  <footer class="deck">
+    <div class="counter"><p class="cap">Counter</p><div class="wheels" id="wheels" aria-hidden="true"></div><button type="button" class="small" id="zero">Reset</button></div>
+    <div class="keys" id="keys"></div>
+    <div><p class="cap">Tape</p><div class="tapes" id="tapes" role="group" aria-label="Tape length"></div></div>
+  </footer>
+</div>
+<script>
+  const HUB = 11, SPEED = 47.6;                                                            // hub radius in mm; tape speed in mm a second
+  const TAPES = { C30: [15, 0.018], C46: [23, 0.018], C60: [30, 0.018], C90: [45, 0.012] }; // minutes a side, tape thickness in mm: a C90 fits by being thinner
+  const L = [289.5, 296], R = [714.5, 296];                                                 // reel centres, 42.5 mm apart
+  const $ = (id) => document.getElementById(id), still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const st = { tape: "C60", side: "A", at: 0, running: false, wind: 0, count: 0, prev: 0, over: false, titles: { A: "", B: "" } };
+  const geom = () => { const [min, th] = TAPES[st.tape], T = min * 60; return { T, th, full2: HUB * HUB + SPEED * T * th / Math.PI }; };
+  const pack = (share) => { const g = geom(); return Math.sqrt(HUB * HUB + (g.full2 - HUB * HUB) * share); };   // radius of a reel holding this share of the tape
+
+  const hub = ([x, y]) => `<circle class="hub" cx="${x}" cy="${y}" r="108"/><circle class="hub-in" cx="${x}" cy="${y}" r="62"/>${[0, 60, 120, 180, 240, 300].map((a) => `<rect class="tooth" x="${x - 7}" y="${y - 62}" width="14" height="24" transform="rotate(${a} ${x} ${y})"/>`).join("")}<circle class="hub-mark" cx="${x}" cy="${y - 86}" r="6"/>`;
+  const WINDOW = "M282 222H722A20 20 0 0 1 742 242V350A20 20 0 0 1 722 370H282A20 20 0 0 1 262 350V242A20 20 0 0 1 282 222Z";
+  $("cassette").innerHTML = `<title id="cassette-title">A compact cassette</title>
+    <defs><radialGradient id="oxide"><stop class="ox-a" offset="0.42"/><stop class="ox-b" offset="0.72"/><stop class="ox-a" offset="1"/></radialGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop class="gl" offset="0" stop-opacity="0.3"/><stop class="gl" offset="0.4" stop-opacity="0.02"/><stop class="gl" offset="1" stop-opacity="0.12"/></linearGradient></defs>
+    <path class="tape-run" id="run"/><circle class="pack" id="pack-l" cx="${L[0]}" cy="${L[1]}" r="110"/><circle class="pack" id="pack-r" cx="${R[0]}" cy="${R[1]}" r="110"/>
+    <g id="reel-l">${hub(L)}</g><g id="reel-r">${hub(R)}</g>
+    <path class="shell" fill-rule="evenodd" d="M26 0H978A26 26 0 0 1 1004 26V612A26 26 0 0 1 978 638H26A26 26 0 0 1 0 612V26A26 26 0 0 1 26 0Z ${WINDOW}"/>
+    <path class="label" fill-rule="evenodd" d="M74 44H930A16 16 0 0 1 946 60V432A16 16 0 0 1 930 448H74A16 16 0 0 1 58 432V60A16 16 0 0 1 74 44Z ${WINDOW}"/>
+    <rect class="s1" x="58" y="62" width="888" height="18"/><rect class="s2" x="58" y="84" width="888" height="9"/>
+    <text class="letter" id="letter" x="92" y="208">A</text><text class="tiny" x="232" y="126">TITLE</text><line class="rule" x1="232" y1="182" x2="900" y2="182"/>
+    <text class="type" id="type" x="96" y="424"></text><text class="tiny" id="mins" x="908" y="420" text-anchor="end"></text>
+    <rect class="frame" x="262" y="222" width="480" height="148" rx="20"/><g id="gauge"></g><rect x="262" y="222" width="480" height="148" rx="20" fill="url(#glass)" pointer-events="none"/>
+    <path class="bridge" d="M150 638L186 470H818L854 638Z"/><circle class="well-hole" cx="300" cy="560" r="27"/><circle class="well-hole" cx="704" cy="560" r="27"/><circle class="well-hole" cx="232" cy="598" r="13"/><circle class="well-hole" cx="772" cy="598" r="13"/>
+    <rect class="well-hole" x="430" y="592" width="144" height="46"/><rect class="felt" x="470" y="598" width="64" height="14" rx="3"/>
+    ${[[38, 38], [966, 38], [38, 600], [966, 600], [502, 498]].map(([x, y]) => `<g class="screw" transform="translate(${x} ${y})"><circle r="13"/><path d="M-8 0H8M0 -8V8"/></g>`).join("")}`;
+  $("wheels").innerHTML = [0, 1, 2].map((i) => `<div class="wheel"><div id="w${i}">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((d) => `<span>${d}</span>`).join("")}</div></div>`).join("");
+  const KEYS = [["rew", "Rewind", "←"], ["play", "Play", "Space"], ["stop", "Stop", "Space"], ["ff", "Forward", "→"], ["flip", "Flip", "F"]];
+  $("keys").innerHTML = KEYS.map(([id, name, k]) => `<button type="button" class="key" id="k-${id}">${name}<kbd>${k}</kbd></button>`).join("");
+  $("tapes").innerHTML = Object.keys(TAPES).map((t) => `<button type="button" class="small" data-t="${t}">${t}</button>`).join("");
+
+  const tangent = ([cx, cy], r, px, py, sign) => { const d = Math.hypot(px - cx, py - cy), phi = Math.atan2(py - cy, px - cx), a = Math.acos(Math.min(1, r / d)); return (cx + r * Math.cos(phi + sign * a)).toFixed(1) + " " + (cy + r * Math.sin(phi + sign * a)).toFixed(1); };
+  const clock = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+
+  function render() {
+    const { T, th, full2 } = geom(), share = st.at / T, rs = pack(1 - share), rt = pack(share);       // supply and take-up pack radii, mm
+    const turns = (rt - HUB) / th, unwound = (Math.sqrt(full2) - rs) / th;                           // wraps on the take-up reel, wraps gone from the supply reel
+    st.count += turns - st.prev; st.prev = turns;
+    $("pack-l").setAttribute("r", rs * 10); $("pack-r").setAttribute("r", rt * 10);
+    if (!still.matches) { $("reel-l").setAttribute("transform", `rotate(${(-360 * unwound % 360).toFixed(1)} ${L})`); $("reel-r").setAttribute("transform", `rotate(${(-360 * turns % 360).toFixed(1)} ${R})`); }
+    $("run").setAttribute("d", `M${tangent(L, rs * 10, 84, 590, 1)}L84 590L84 614L920 614L920 590L${tangent(R, rt * 10, 920, 590, -1)}`);
+    const v = ((st.count % 1000) + 1000) % 1000, u = v % 10;                                          // an odometer: a wheel only moves while the one to its right passes nine
+    [Math.floor(v / 100) % 10 + Math.max(0, v % 100 - 99), Math.floor(v / 10) % 10 + Math.max(0, u - 9), u].forEach((p, i) => { $("w" + i).style.transform = `translateY(${(-1.3 * p).toFixed(3)}em)`; });
+    const left = clock(Math.max(0, T - st.at) + 0.999 * (st.at > 0 && st.at < T));
+    $("left").textContent = left; $("side").textContent = $("letter").textContent = st.side;
+    $("status").textContent = st.over ? `Side ${st.side} has run out. Flip the tape.` : st.wind ? (st.wind > 0 ? "Winding forward" : "Rewinding") : st.running ? "Playing" : st.at ? "Stopped" : "Press play to start the side";
+    $("k-play").setAttribute("aria-pressed", st.running);
+    document.title = st.running ? `${left} · Side ${st.side}` : `Side ${st.side}`;
+  }
+  function dress() {   // things that change with the tape, not with time
+    const [min] = TAPES[st.tape], { T } = geom(); let g = "";
+    for (let m = 5; m <= min; m += 5) { const x = L[0] + pack(m * 60 / T) * 10; g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="352" y2="366"/>` + (m === 5 || m % 10 === 0 || m === min ? `<text x="${x.toFixed(1)}" y="345">${m}</text>` : ""); }
+    $("gauge").innerHTML = g;   // the edge of the left pack points at the minutes still on it
+    $("type").textContent = st.tape; $("mins").textContent = `${min} MIN A SIDE`;
+    document.querySelectorAll("#tapes button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.t === st.tape));
+    $("title").value = st.titles[st.side];
+  }
+  let anchor = 0, last = 0, raf = null;
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000 || 0), { T } = geom(); last = now;
+    if (st.wind) { st.at = Math.max(0, Math.min(T, st.at + st.wind * dt * T / 3.5)); st.over = false; anchor = Date.now() - st.at * 1000; }
+    else if (st.running) st.at = Math.min(T, (Date.now() - anchor) / 1000);                          // from the wall clock, so a hidden tab does not lose time
+    if (st.running && st.at >= T) { st.running = false; st.over = true; }
+    render(); raf = st.running || st.wind ? requestAnimationFrame(frame) : null;
+  }
+  const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  function play() { const { T } = geom(); if (st.at >= T) { st.over = true; return render(); } st.running = true; anchor = Date.now() - st.at * 1000; kick(); }
+  function stop() { st.running = false; render(); }
+  function wind(way) { st.wind = way; if (way) kick(); else render(); }
+  function flip() {
+    st.running = false; st.wind = 0; const el = $("tape"), turn = () => {
+      const { T, th } = geom(); st.titles[st.side] = $("title").value; st.at = T - st.at; st.side = st.side === "A" ? "B" : "A"; st.over = false;   // what was left on this side is what has played on the other
+      st.prev = (pack(st.at / T) - HUB) / th; dress(); render();
+    };
+    if (still.matches) return turn();
+    el.classList.remove("turning"); void el.offsetWidth; el.classList.add("turning"); setTimeout(turn, 350);
+  }
+  $("k-play").addEventListener("click", play); $("k-stop").addEventListener("click", stop); $("k-flip").addEventListener("click", flip);
+  for (const [id, way] of [["k-rew", -1], ["k-ff", 1]]) {
+    const b = $(id); b.addEventListener("pointerdown", () => wind(way)); for (const ev of ["pointerup", "pointerleave", "pointercancel", "blur"]) b.addEventListener(ev, () => st.wind === way && wind(0));
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") wind(way); }); b.addEventListener("keyup", () => wind(0));
+  }
+  $("tapes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; st.tape = b.dataset.t; st.at = 0; st.prev = 0; st.running = false; st.over = false; dress(); render(); });
+  $("zero").addEventListener("click", () => { st.count = 0; render(); });
+  $("title").addEventListener("input", (e) => { st.titles[st.side] = e.target.value; });
+  addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.repeat || e.metaKey || e.ctrlKey) return;
+    if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); st.running ? stop() : play(); }
+    if (e.code === "KeyF") flip(); if (e.code === "ArrowLeft") wind(-1); if (e.code === "ArrowRight") wind(1);
+  });
+  addEventListener("keyup", (e) => { if (e.code === "ArrowLeft" || e.code === "ArrowRight") wind(0); });
+  dress(); render();
+</script>
+</body>
+</html>

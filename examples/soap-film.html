@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soap Film</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  /* Concept: a bubble wand held up in front of a museum plate. The film in the loop is the only colour on the page.
+     Language: natural-history plate. Material: matt paper, black ink, a wire loop holding a film of soapy water.
+     Light: white light on the film and nothing else. Geometry: one circle, hairline leaders, no boxes.
+     Type: an italic display serif for the name, a small sans for captions. Colour: paper and ink; every hue comes from the physics.
+     Motion: the film flows, drains from the top, and bursts. Single theme on purpose: it is a printed plate.
+     Hero: the film. Each pixel's colour is computed from its thickness by the interference of two reflections. */
+  :root {
+    --paper: #f3f2ec; --ink: #141414; --soft: #66655f; --void: #040405; --wire: #26262a; --shine: #6a6a74;
+    --serif: "Instrument Serif", Georgia, serif; --sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 0.95rem/1.5 var(--sans); }
+  .app { height: 100%; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2.5rem; padding: 2.5rem 3rem; }
+  .plate { position: relative; container-type: size; min-height: 0; }
+  .wand { position: absolute; inset: 0 auto 0 0; display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; }
+  #film { width: min(calc(100cqw - 13rem), calc(100cqh - 5rem)); height: auto; aspect-ratio: 1; display: block; border-radius: 50%; background: var(--void); border: 9px solid var(--wire);
+    box-shadow: 0 0 0 1px var(--shine), 0 30px 50px -20px var(--ink); cursor: crosshair; touch-action: none; }
+  .handle { width: 13px; margin-top: -2px; border-radius: 0 0 7px 7px; background: linear-gradient(90deg, var(--wire), var(--shine) 45%, var(--wire)); }
+  #leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  #leaders line { stroke: var(--ink); stroke-width: 1; } #leaders circle { fill: var(--ink); }
+  #leaders text { font: 400 14px var(--sans); fill: var(--ink); } #leaders tspan { fill: var(--soft); font-size: 12px; }
+  .text { display: flex; flex-direction: column; gap: 1.3rem; min-height: 0; min-width: 0; }
+  .label { font: 500 0.72rem var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--soft); margin: 0; }
+  h1 { font: italic 400 clamp(4.5rem, 9.5vw, 9rem)/0.8 var(--serif); letter-spacing: -0.02em; margin: 0.5rem 0 0; }
+  .lede { font: 400 1.32rem/1.34 var(--serif); margin: 0; max-width: 33ch; }
+  .probe { display: flex; align-items: center; gap: 1.25rem; border-top: 1px solid var(--ink); padding-top: 1.1rem; }
+  #chip { width: 5.6rem; height: 5.6rem; border-radius: 50%; background: var(--void); border: 1px solid var(--ink); flex: none; }
+  #nm { display: block; font: 400 4.8rem/0.9 var(--serif); font-variant-numeric: tabular-nums; }
+  #order { margin: 0.25rem 0 0; color: var(--soft); }
+  .ruler { margin: 0.4rem 0 0; position: relative; }
+  #scale { width: 100%; height: 2.3rem; display: block; border: 1px solid var(--ink); }
+  #mark { position: absolute; top: -8px; width: 0; height: 0; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--ink); }
+  .ruler figcaption { display: flex; justify-content: space-between; margin-top: 0.3rem; font-size: 0.75rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.75rem; }
+  .controls label { display: grid; gap: 0.3rem; } .controls label span { display: flex; justify-content: space-between; } .controls b { font-weight: 500; }
+  input[type="range"] { width: 100%; accent-color: var(--ink); margin: 0; }
+  .buttons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  button { font: 500 0.95rem var(--sans); color: var(--ink); background: none; border: 1px solid var(--ink); border-radius: 999px; padding: 0.55rem 1.2rem; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .foot { margin: auto 0 0; font-size: 0.82rem; color: var(--soft); max-width: 54ch; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  @media (max-width: 900px) {
+    html, body { height: auto; } .app { height: auto; grid-template-columns: minmax(0, 1fr); padding: 1.25rem 1rem; gap: 1.5rem; }
+    .plate { height: 24rem; } #film { width: min(calc(100cqw - 8.5rem), calc(100cqh - 3rem)); } .controls { grid-template-columns: minmax(0, 1fr); } #nm { font-size: 3.4rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="plate" aria-label="The film">
+    <div class="wand"><canvas id="film" width="260" height="260" role="img" aria-label="A soap film in a wire loop, coloured by its thickness"></canvas><i class="handle"></i></div>
+    <svg id="leaders" aria-hidden="true"></svg>
+  </section>
+  <section class="text">
+    <header><p class="label">Thin-film interference</p><h1>Soap film</h1></header>
+    <p class="lede">Light bounces off the front of the film and off the back. The two reflections interfere, and which colours survive depends only on how thick the film is.</p>
+    <div class="probe"><i id="chip"></i><div><p class="label" id="where"></p><output id="nm" for="age angle"></output><p id="order"></p></div></div>
+    <figure class="ruler">
+      <canvas id="scale" width="1201" height="1" role="img" aria-label="The colour of the film at each thickness from 0 to 1200 nanometres"></canvas><i id="mark"></i>
+      <figcaption><span>0</span><span>300</span><span>600</span><span>900</span><span>1200 nm, seen straight on</span></figcaption>
+    </figure>
+    <form class="controls" onsubmit="return false">
+      <label for="age"><span>Age of the film <b id="age-word"></b></span><input id="age" type="range" min="0" max="1000" value="430"></label>
+      <label for="angle"><span>Viewing angle <b id="angle-word"></b></span><input id="angle" type="range" min="0" max="70" value="0"></label>
+      <div class="buttons"><button type="button" id="drain" aria-pressed="false">Let it drain</button><button type="button" id="dip">Dip the wand again</button></div>
+    </form>
+    <p class="foot">As it drains, the film thins from the top and the bands slide down. Just before it bursts the top goes black: too thin to reflect any colour at all. Tilting the view makes the film act thinner. Colours are computed for refractive index 1.33 in white light. Move over the film to measure it and to blow on it.</p>
+  </section>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id), N = 260, IDX = 1.33, BAND = 550 / (2 * IDX);   // BAND: one order of interference for green light, in nm
+  const film = $("film"), ctx = film.getContext("2d"), img = ctx.createImageData(N, N), px = img.data, field = new Float32Array(N * N);
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const st = { age: 0.43, angle: 0, t: 0, draining: false, popped: false, hole: 0, hx: 0, hy: 0, bx: N / 2, by: N / 2, over: false, puff: 0 };
+
+  // Thickness to colour. Reflectance at each wavelength is sin^2(2 pi n d / lambda): two reflections, one of them flipped.
+  // The spectrum becomes a colour through a piecewise-Gaussian approximation of the CIE 1931 colour matching functions.
+  const lobe = (l, m, a, b) => Math.exp(-0.5 * ((l - m) / (l < m ? a : b)) ** 2);
+  const SPECTRUM = [];
+  for (let l = 390; l <= 710; l += 10) SPECTRUM.push([l, 1.056 * lobe(l, 599.8, 37.9, 31.0) + 0.362 * lobe(l, 442.0, 16.0, 26.7) - 0.065 * lobe(l, 501.1, 20.4, 26.2),
+    0.821 * lobe(l, 568.8, 46.9, 40.5) + 0.286 * lobe(l, 530.9, 16.3, 31.1), 1.217 * lobe(l, 437.0, 11.8, 36.0) + 0.681 * lobe(l, 459.0, 26.0, 13.8)]);
+  const white = SPECTRUM.reduce((s, w) => s + w[2], 0), LUT = new Uint8ClampedArray(1601 * 3);
+  for (let d = 0; d <= 1600; d++) {
+    let X = 0, Y = 0, Z = 0;
+    for (const [l, x, y, z] of SPECTRUM) { const r = Math.sin(2 * Math.PI * IDX * d / l) ** 2; X += r * x; Y += r * y; Z += r * z; }
+    X /= white; Y /= white; Z /= white;
+    [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.2040 * Y + 1.0570 * Z].forEach((v, i) => {
+      v = Math.max(0, Math.min(1, v * 1.12)); LUT[d * 3 + i] = 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+    });
+  }
+  const tilt = () => Math.cos(Math.asin(Math.sin(st.angle * Math.PI / 180) / IDX));   // path through the film shortens as the view tilts
+
+  // The liquid keeps moving: a few slow waves, summed. Each is split into an x part and a y part so the inner loop only multiplies.
+  const WAVES = [[0.021, 0.034, 0.9, 1], [-0.043, 0.027, -1.3, 0.8], [0.012, -0.061, 1.7, 0.7], [0.066, 0.049, -0.6, 0.5], [-0.083, 0.071, 2.1, 0.35], [0.095, -0.038, -1.1, 0.3]];
+  const K = WAVES.length, row = () => Array.from({ length: K }, () => new Float32Array(N)), SX = row(), CX = row(), SY = row(), CY = row();
+  WAVES.forEach(([, ky], k) => { for (let y = 0; y < N; y++) { SY[k][y] = Math.sin(ky * y); CY[k][y] = Math.cos(ky * y); } });
+
+  function paint() {
+    const a = st.age, top = 240 - 700 * a, bottom = 1500 - 600 * a, cosT = tilt(), R = N / 2, R2 = (R - 1) * (R - 1);
+    WAVES.forEach(([kx, , drift], k) => { const ph = st.t * drift; for (let x = 0; x < N; x++) { SX[k][x] = Math.sin(kx * x + ph); CX[k][x] = Math.cos(kx * x + ph); } });
+    for (let y = 0; y < N; y++) {
+      const p = y / (N - 1), base = top + (bottom - top) * Math.pow(p, 1.6), swirl = 7 + 30 * p, dy = y - R + 0.5;   // gravity: thin at the top, thick at the bottom
+      for (let x = 0; x < N; x++) {
+        const i = y * N + x, o = i * 4, dx = x - R + 0.5;
+        if (st.popped || dx * dx + dy * dy > R2) { px[o + 3] = 0; field[i] = 0; continue; }
+        if (st.hole > 0) { const hx = x - st.hx, hy = y - st.hy; if (hx * hx + hy * hy < st.hole * st.hole) { px[o + 3] = 0; field[i] = 0; continue; } }
+        let n = 0; for (let k = 0; k < K; k++) n += WAVES[k][3] * (SX[k][x] * CY[k][y] + CX[k][x] * SY[k][y]);
+        let d = base + swirl * n;
+        if (st.puff < -0.5) { const bx = x - st.bx, by = y - st.by; d += st.puff * Math.exp(-(bx * bx + by * by) / 700); }   // breath pushes a thin spot into the film
+        if (d < 6) d = 6;
+        field[i] = d; const j = Math.min(1600, (d * cosT) | 0) * 3;
+        px[o] = LUT[j]; px[o + 1] = LUT[j + 1]; px[o + 2] = LUT[j + 2]; px[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const d = st.popped ? 0 : field[(st.by | 0) * N + (st.bx | 0)] || 0, eff = d * cosT, j = Math.min(1600, eff | 0) * 3;
+    $("where").textContent = st.popped ? "The film has burst" : st.over ? "At the pointer" : "At the centre";
+    $("nm").textContent = st.popped ? "–" : Math.round(d) + " nm";
+    $("order").textContent = st.popped ? "Dip the wand again to make a new one." : eff < 40 ? "Black film: thinner than any wave it could reflect"
+      : ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"][Math.min(7, Math.floor(eff / BAND))] + " order of interference";
+    $("chip").style.background = st.popped ? "" : `rgb(${LUT[j]},${LUT[j + 1]},${LUT[j + 2]})`;
+    $("mark").style.left = Math.min(100, eff / 12) + "%"; $("mark").hidden = st.popped;
+  }
+  function leaders() {   // the captions follow the bands down the film as it thins
+    const svg = $("leaders"), host = svg.getBoundingClientRect(), c = film.getBoundingClientRect(), R = film.clientWidth / 2;
+    const cx = c.left - host.left + c.width / 2, cy = c.top - host.top + c.height / 2, top = 240 - 700 * st.age, bottom = 1500 - 600 * st.age, cosT = tilt();
+    svg.setAttribute("viewBox", `0 0 ${host.width} ${host.height}`);
+    const where = (nm) => { const q = (nm / cosT - top) / (bottom - top); return q <= 0 ? 0 : q >= 1 ? 1 : q ** (1 / 1.6); };   // how far down the film is this thick
+    const edge = [0, where(40)]; for (let m = 1; m <= 7; m++) edge.push(where(m * BAND));
+    let out = "", last = -99; const lx = cx + R + 34;
+    if (!st.popped) ["black film", "1st order", "2nd order", "3rd order", "4th order", "5th order", "6th order", "7th order"].forEach((name, k) => {
+      const a = edge[k], b = edge[k + 1]; if (b - a < 0.03) return;
+      const y = cy - R + 2 * R * (a + b) / 2; if (y - last < 21) return; last = y;
+      const ex = cx + Math.sqrt(Math.max(0, R * R - (y - cy) ** 2)) + 12, range = k ? `${Math.round(k === 1 ? 40 : (k - 1) * BAND)} to ${Math.round(k * BAND)} nm` : "under 40 nm";
+      out += `<line x1="${ex.toFixed(1)}" y1="${y.toFixed(1)}" x2="${lx}" y2="${y.toFixed(1)}"/><circle cx="${ex.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5"/><text x="${lx + 8}" y="${(y + 4).toFixed(1)}">${name} <tspan>${range}</tspan></text>`;
+    });
+    svg.innerHTML = out;
+  }
+  function words() {
+    $("age-word").textContent = st.popped ? "burst" : st.age < 0.15 ? "fresh" : st.age < 0.6 ? "draining" : st.age < 0.9 ? "thin" : "about to burst";
+    $("angle-word").textContent = st.angle + "°";
+    $("drain").setAttribute("aria-pressed", st.draining); $("drain").textContent = st.draining ? "Hold it there" : "Let it drain";
+  }
+  let last = 0;
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    if (!still.matches) st.t += dt;
+    st.puff += ((st.over ? -120 : 0) - st.puff) * Math.min(1, dt * 6);
+    if (st.draining && !st.popped && !st.hole) {
+      st.age = Math.min(1, st.age + dt / 45); $("age").value = st.age * 1000; words(); leaders();
+      if (st.age >= 1) { st.hx = N / 2 + 20; st.hy = N * 0.16; st.hole = 1; }   // the black film gives way first
+    }
+    if (st.hole > 0) { st.hole += dt * 900; if (st.hole > N * 1.4) { st.popped = true; st.hole = 0; st.draining = false; words(); leaders(); } }
+    paint(); requestAnimationFrame(tick);
+  }
+  function dip() { st.popped = false; st.hole = 0; st.age = 0.05; $("age").value = 50; words(); leaders(); }
+  $("age").addEventListener("input", (e) => { st.age = e.target.value / 1000; st.popped = false; st.hole = 0; words(); leaders(); });
+  $("angle").addEventListener("input", (e) => { st.angle = Number(e.target.value); words(); leaders(); });
+  $("drain").addEventListener("click", () => { if (st.popped) dip(); st.draining = !st.draining; words(); });
+  $("dip").addEventListener("click", dip);
+  film.addEventListener("pointermove", (e) => {
+    const r = film.getBoundingClientRect(), b = film.clientLeft; st.over = true;
+    st.bx = Math.max(0, Math.min(N - 1, (e.clientX - r.left - b) / film.clientWidth * N)); st.by = Math.max(0, Math.min(N - 1, (e.clientY - r.top - b) / film.clientHeight * N));
+  });
+  film.addEventListener("pointerleave", () => { st.over = false; st.bx = st.by = N / 2; });
+  addEventListener("keydown", (e) => { if (/INPUT|BUTTON/.test(e.target.tagName)) return; if (e.code === "Space") { e.preventDefault(); $("drain").click(); } if (e.code === "KeyD") dip(); });
+  const strip = $("scale").getContext("2d");
+  for (let d = 0; d <= 1200; d++) { strip.fillStyle = `rgb(${LUT[d * 3]},${LUT[d * 3 + 1]},${LUT[d * 3 + 2]})`; strip.fillRect(d, 0, 1, 1); }
+  new ResizeObserver(leaders).observe(document.querySelector(".plate"));
+  words(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

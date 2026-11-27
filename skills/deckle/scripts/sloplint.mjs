@@ -92,7 +92,7 @@ const rules = [
   ['stock-purple', 'default', (c) => {
     const lc = c.css.toLowerCase();
     const hex = PURPLE_HEX.filter((h) => lc.includes('#' + h));
-    const grad = [...lc.matchAll(/(?:linear|radial|conic)-gradient\([^;]*/g)].some((m) => /purple|indigo|violet/.test(m[0]));
+    const grad = [...lc.matchAll(/(?:linear|radial|conic)-gradient\([^;]*/g)].some((m) => /purple|indigo|violet/.test(m[0].replace(/var\([^)]*\)/g, "")));
     return (hex.length || grad) && `Stock purple/indigo palette${hex.length ? ` (#${hex.join(', #')})` : ''}.`;
   }],
   ['gradient-text', 'default', (c) => /background-clip\s*:\s*text/i.test(c.css) && 'Gradient-filled text.'],

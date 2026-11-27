@@ -7,7 +7,7 @@ description: Use before building or restyling any Claude Artifact people will lo
 
 Two things look generated. The loud default: purple gradient, emoji headings, three rounded cards. And the quiet default: a tidy grey document, or a correct but anonymous app, where something with character should be. Avoiding both is only the floor.
 
-The aim is an artifact with **its own design language, one hero moment, and enough craft that someone would screenshot it**, in which every control still works the way people expect.
+The aim is an artifact with **a concept, its own design language, one hero, and enough craft that someone would screenshot it**, in which every control still works the way people expect.
 
 Written for Claude Artifacts: one self-contained HTML file, opened in a wide panel on a computer, sometimes installed as a desktop app.
 
@@ -17,7 +17,7 @@ Written for Claude Artifacts: one self-contained HTML file, opened in a wide pan
 2. Their brand or design system, if one exists.
 3. This skill.
 
-If the user asks for something this skill calls a default (a purple gradient, Inter, the stock look of an operating system), give it to them and record it with an allow comment (section 7).
+If the user asks for something this skill calls a default (a purple gradient, Inter, the stock look of an operating system), give it to them and record it with an allow comment (section 8).
 
 ## 1. Brief: three answers before any code
 
@@ -29,13 +29,24 @@ If you cannot answer "native detail", you do not know the subject well enough ye
 
 Never invent facts to fill a layout: no made-up testimonials, metrics, logos, serial numbers or prices. Use what the user supplied, public facts you are sure of, or sample data labelled as sample.
 
-## 2. Form: a desktop app that fits its window
+## 2. Concept: what object is it?
 
-Unless the request is for something to read, build an app that fills the window: regions sized so nothing scrolls at 1440 by 900, one thing drawn very large on the stage, controls that work, opened in a working state.
+Read `references/concepts.md`. Before any layout, ask: **if this were a thing you could pick up or stand in front of, what would it be?** A focus timer can be a cassette whose side is the session. A meeting planner can be a paper wheel whose rings turn. An invitation can be a card you scratch. An explainer can be the specimen itself, held up and labelled.
+
+- The mapping must be true: write three to five rows, part of the object against part of the job (side is session, reels are progress, flip is next). If you cannot fill the table, it is a costume. Pick another object, or build an honest app shell.
+- One object, large, on a quiet surface. Controls live on it or beside it as its natural accessories. No rail and inspector by reflex.
+- It answers the hand: drag, turn, scratch, press, flip, each with a keyboard equivalent.
+- Real mechanics hand you true detail for free: tape speed, pack radius, time offsets, film thickness.
+
+Dense data work (many records to sort, filter or edit) still wants an app shell, and reading wants a page. Do not force an object onto a spreadsheet.
+
+## 3. Form: fits its window, never a document by default
+
+Whether it is one object on a surface or an app with regions, it fills the window: nothing scrolls at 1440 by 900, one thing is drawn very large, the controls work, and it opens in a working state.
 
 Read `references/app-shell.md` and `references/components.md`. No page scroll at desktop size. No scrollbars in toolbars, tab bars, rails or status strips, ever. At most one region scrolls, because its content is a list that grows, and its scrollbar is themed.
 
-## 3. Language: choose one or invent one
+## 4. Language: choose one or invent one
 
 Every artifact gets a **named design language with a written grammar**: material, light, geometry, type, colour, motion. Read `references/languages.md`.
 
@@ -45,7 +56,7 @@ Every artifact gets a **named design language with a written grammar**: material
 - Do not reuse the language of the last artifact you made. Variety across artifacts is part of the job.
 - **The operating system is not a design language.** A Mac or Windows app is original in look and native in behaviour. The `deckle-macos` and `deckle-windows` skills cover the behaviour. Copy the stock look of the system's own apps only when the user asks for exactly that.
 
-## 4. Hero and craft
+## 5. Hero and craft
 
 Read `references/craft.md` and `references/motion.md`.
 
@@ -57,7 +68,7 @@ Read `references/craft.md` and `references/motion.md`.
 
 Striking never costs use: body text at 4.5:1, visible labels, every state drawn, everything reachable by keyboard.
 
-## 5. Tokens first
+## 6. Tokens first
 
 Open the `<style>` with a `:root` block that holds the whole plan:
 
@@ -67,7 +78,7 @@ Open the `<style>` with a `:root` block that holds the whole plan:
 
 Build everything from those tokens. A raw hex value further down the file is a smell.
 
-## 6. Build inside the artifact's limits
+## 7. Build inside the artifact's limits
 
 Read `references/artifact-constraints.md` and, for words, `references/copy.md`.
 
@@ -78,7 +89,7 @@ Read `references/artifact-constraints.md` and, for words, `references/copy.md`.
 - Stacks without sideways scroll at 390px.
 - Browser storage wrapped in `try/catch` and never relied on.
 
-## 7. Three tiers of rules
+## 8. Three tiers of rules
 
 Full catalogue in `references/tells.md`.
 
@@ -94,7 +105,7 @@ To keep a Default on purpose, put the reason in the file:
 <!-- deckle-allow: stock-font The client's brand face is Inter -->
 ```
 
-## 8. Lint
+## 9. Lint
 
 ```bash
 node scripts/sloplint.mjs path/to/artifact.html
@@ -102,15 +113,15 @@ node scripts/sloplint.mjs path/to/artifact.html
 
 Fix every Blocker. For each Default, change it or add an allow comment with a real reason. If you cannot run Node, walk `references/tells.md` by hand.
 
-The linter only finds what is wrong. It cannot tell you the artifact is good. That is step 9.
+The linter only finds what is wrong. It cannot tell you the artifact is good. That is step 10.
 
-## 9. Look, hold it to the bar, revise once
+## 10. Look, hold it to the bar, revise once
 
 ```bash
 node scripts/shots.mjs path/to/artifact.html out/
 ```
 
-It writes a 390px and a 1440px screenshot, warns about sideways scroll, and lists anything that scrolls at desktop size. Look at the desktop one and answer the seven questions in `references/craft.md` ("The bar"): thumbnail, swap, hero, light, zoom, sibling, use.
+It writes a 390px and a 1440px screenshot, warns about sideways scroll, and lists anything that scrolls at desktop size. Look at the desktop one and answer the eight questions in `references/craft.md` ("The bar"): concept, thumbnail, swap, hero, light, zoom, sibling, use.
 
 For each "no", make one revision. Then publish. One critique pass, not a loop.
 

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Wheel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* Concept: a volvelle, the paper wheel chart. Each ring is a city's day; turning a ring by the time difference lines the cities up,
+     so one straight arm through the centre reads the same instant everywhere.
+     Language: risograph print on card. Material: stacked discs of card on a cutting mat, a brass eyelet, an acetate arm.
+     Light: from above; each disc drops a shadow on the one below. Geometry: circles, hard edges, a slightly misregistered second ink.
+     Type: a condensed signage face for numerals and names. Colour: two inks on paper: blue for sleep, pink for work, blue halftone for the rest.
+     Motion: the arm swings to quarter-hour detents; a ring turns to its offset when its city changes. Single theme on purpose.
+     Hero: the wheel. */
+  :root {
+    --mat: #0e3b38; --mat-line: #185049; --shade: #05201e; --paper: #f1ede2; --tag: #fbf9f3; --ink: #17181c; --soft: #6b6a66; --blue: #2b3f98; --pink: #ff4fa3; --red: #e3311d; --brass: #b98d35; --brass-hi: #f6e6ae;
+    --display: "Big Shoulders Display", "Arial Narrow", Arial, sans-serif; --body: "Karla", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--mat); color: var(--paper); font: 400 0.95rem/1.45 var(--body); }
+  .app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: 2rem; padding: 1.25rem 2rem 1.25rem 1.25rem;
+    background: linear-gradient(var(--mat-line) 1px, transparent 1px) 0 0 / 2.5rem 2.5rem, linear-gradient(90deg, var(--mat-line) 1px, transparent 1px) 0 0 / 2.5rem 2.5rem; }
+  .board { min-height: 0; min-width: 0; }
+  #wheel { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; outline: none; }
+  #wheel:focus-visible { outline: 3px solid var(--pink); outline-offset: -6px; border-radius: 50%; }
+  #wheel .paper { fill: var(--paper); }
+  #wheel path.sleep { fill: var(--blue); } #wheel path.wake { fill: url(#dots); } #wheel path.work { fill: var(--pink); mix-blend-mode: multiply; transform: translate(1.6px, 1px); }
+  #wheel path.sleep, #wheel path.wake, #wheel path.work { stroke: var(--paper); stroke-width: 1.5; }
+  #wheel .num { font-family: var(--display); font-weight: 700; text-anchor: middle; fill: var(--ink); } #wheel .num.sleep { fill: var(--paper); }
+  #wheel .city { font-family: var(--display); font-weight: 800; letter-spacing: 0.16em; fill: var(--ink); }
+  #wheel .dot { fill: var(--blue); } #wheel .b-hi { stop-color: var(--brass-hi); } #wheel .b-lo { stop-color: var(--brass); }
+  #wheel .acetate { fill: var(--tag); fill-opacity: 0.3; stroke: var(--ink); stroke-opacity: 0.45; } #wheel .hair { stroke: var(--red); stroke-width: 2.5; } #wheel .grip { fill: var(--red); stroke: var(--ink); }
+  #wheel .tag { fill: var(--tag); stroke: var(--ink); stroke-width: 1.5; } #wheel .tag-t { font: 800 19px var(--display); fill: var(--ink); }
+  #wheel .share { fill: none; stroke: var(--pink); stroke-width: 12; } #wheel .hole { fill: var(--shade); }
+  #wheel .legend { font: 700 13px var(--display); letter-spacing: 0.2em; text-anchor: middle; fill: var(--soft); }
+  .side { display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; padding-top: 0.75rem; }
+  h1 { font: 900 3.7rem/0.84 var(--display); text-transform: uppercase; margin: 0; }
+  #date { margin: 0.5rem 0 0; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+  .slip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; color: var(--ink); padding: 0.65rem 1rem 0.65rem 2.6rem; border-radius: 4px; box-shadow: 0 8px 16px -6px var(--shade);
+    background: radial-gradient(circle at 1.2rem 50%, transparent 0.36rem, var(--tag) 0.4rem); }
+  .slip:nth-child(odd) { transform: rotate(-0.8deg); } .slip:nth-child(even) { transform: rotate(0.6deg); }
+  .who b, .who select { font: 800 1.45rem/1.05 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
+  .who span { margin-left: 0.5rem; font-size: 0.8rem; color: var(--soft); }
+  .who select { background: none; border: 0; border-bottom: 2px solid var(--ink); padding: 0 0 0.1rem; max-width: 100%; cursor: pointer; border-radius: 0; }
+  .slip output { grid-row: 1 / 3; grid-column: 2; font: 900 3.3rem/0.9 var(--display); font-variant-numeric: tabular-nums; }
+  .slip p { margin: 0.25rem 0 0; font-size: 0.85rem; display: flex; align-items: center; gap: 0.45rem; }
+  .slip p i { width: 0.8rem; height: 0.8rem; flex: none; } i.sleep { background: var(--blue); } i.work { background: var(--pink); }
+  i.wake { background: radial-gradient(var(--blue) 32%, transparent 36%) 0 0 / 4px 4px; outline: 1px solid var(--blue); }
+  .shared { margin: 0.3rem 0 0; font: 800 1.55rem/1.1 var(--display); letter-spacing: 0.02em; } .shared b { color: var(--pink); font-weight: 900; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: auto; }
+  button { font: 800 1.1rem var(--display); letter-spacing: 0.06em; color: var(--ink); background: var(--tag); border: 0; border-radius: 4px; padding: 0.6rem 1.1rem; cursor: pointer; box-shadow: 0 6px 12px -5px var(--shade); }
+  .keys { margin: 0; font-size: 0.8rem; opacity: 0.85; } kbd { font: 600 0.75rem var(--body); border: 1px solid currentColor; border-radius: 4px; padding: 0.05rem 0.35rem; }
+  .note { margin: 0; font-size: 0.78rem; opacity: 0.75; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+  @media (max-width: 900px) {
+    html, body { height: auto; } .app { height: auto; grid-template-columns: minmax(0, 1fr); padding: 0.75rem; gap: 1rem; } .board { aspect-ratio: 1; } .row { margin-top: 0; } h1 { font-size: 2.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="board"><svg id="wheel" viewBox="-512 -512 1024 1024" role="slider" tabindex="0" aria-label="The time the arm points at"></svg></main>
+  <aside class="side">
+    <header><h1>Meeting<br>Wheel</h1><p id="date"></p></header>
+    <ul id="slips"></ul>
+    <p class="shared" id="shared" role="status"></p>
+    <div class="row"><button type="button" id="now">Set to now</button><p class="keys">Drag the arm, or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> a quarter hour, with <kbd>Shift</kbd> an hour</p></div>
+    <p class="note">Offsets are today's, daylight saving included. Work is counted as 9 to 5 and sleep as 10 to 7. Noon on your ring is at the top.</p>
+  </aside>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id), wheel = $("wheel");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const ZONES = [["Europe/Istanbul", "Istanbul"], ["Europe/London", "London"], ["Europe/Berlin", "Berlin"], ["Africa/Lagos", "Lagos"], ["Africa/Nairobi", "Nairobi"], ["Asia/Dubai", "Dubai"],
+    ["Asia/Kolkata", "Mumbai"], ["Asia/Singapore", "Singapore"], ["Asia/Tokyo", "Tokyo"], ["Australia/Sydney", "Sydney"], ["Pacific/Auckland", "Auckland"], ["Pacific/Honolulu", "Honolulu"],
+    ["America/Los_Angeles", "Los Angeles"], ["America/Denver", "Denver"], ["America/Chicago", "Chicago"], ["America/New_York", "New York"], ["America/Mexico_City", "Mexico City"], ["America/Sao_Paulo", "São Paulo"]];
+  const today = new Date(Math.floor(Date.now() / 60000) * 60000), here = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  if (!ZONES.some(([z]) => z === here)) ZONES.unshift([here, here.split("/").pop().replace(/_/g, " ")]);
+  const city = (z) => ZONES.find(([id]) => id === z)[1];
+  const offsets = {};
+  const offset = (z) => {   // minutes ahead of UTC today, read from the browser's own time zone data
+    if (z in offsets) return offsets[z];
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: z, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(today).map((x) => [x.type, x.value]));
+    return (offsets[z] = Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - today.getTime()) / 60000));
+  };
+  const st = { rings: [here, ...["Europe/London", "Asia/Kolkata", "Africa/Nairobi", "Europe/Istanbul"].filter((z) => z !== here).slice(0, 3)], minute: 0 };
+  const RINGS = [[470, 376], [368, 286], [278, 204], [196, 130]];
+  const pol = (r, deg) => { const t = (deg - 90) * Math.PI / 180; return (r * Math.cos(t)).toFixed(1) + " " + (r * Math.sin(t)).toFixed(1); };
+  const sector = (r0, r1, a0, a1) => `M${pol(r1, a0)}A${r1} ${r1} 0 0 1 ${pol(r1, a1)}L${pol(r0, a1)}A${r0} ${r0} 0 0 0 ${pol(r0, a0)}Z`;
+  const kind = (h) => (h >= 22 || h < 7 ? "sleep" : h >= 9 && h < 17 ? "work" : "wake");
+  const ahead = (k) => (offset(st.rings[k]) - offset(here)) / 60;                         // hours this ring is ahead of you
+  const local = (m, k) => (((m + ahead(k) * 60) % 1440) + 1440) % 1440;                    // your minute m, on ring k's clock
+  const fmt = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(Math.round(m % 60)).padStart(2, "0");
+  const nowMinute = () => Math.round(((today.getUTCHours() * 60 + today.getUTCMinutes() + offset(here)) % 1440 + 1440) % 1440 / 15) * 15 % 1440;
+  let cur = [0, 0, 0, 0, 0], goal = [0, 0, 0, 0, 0], vel = [0, 0, 0, 0, 0], loop = null;   // arm, then the four rings, in degrees
+
+  function build() {
+    let g = `<defs><pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle class="dot" cx="3.5" cy="3.5" r="1.5"/></pattern>
+      <filter id="lift" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity=".4"/></filter>
+      <radialGradient id="brass" cx="38%" cy="32%"><stop class="b-hi" offset="0"/><stop class="b-lo" offset="1"/></radialGradient></defs><g id="share"></g>`;
+    RINGS.forEach(([ro, ri], k) => {
+      const band = ro - 20, mid = (band + ri) / 2;
+      g += `<g filter="url(#lift)"><g id="ring-${k}"><circle class="paper" r="${ro}"/>`;
+      for (let h = 0; h < 24; h++) {
+        const a = (h - 12) * 15, at = pol(mid, a + 7.5), xy = at.replace(" ", ",");
+        g += `<path class="${kind(h)}" d="${sector(ri, band, a, a + 15)}"/><text class="num ${kind(h)}" font-size="${[30, 25, 21, 18][k]}" transform="translate(${xy}) rotate(${a + 7.5})" dy="0.36em">${h}</text>`;
+      }
+      g += `<path id="arc-${k}" fill="none" d="M${pol(band + 4, -32)}A${band + 4} ${band + 4} 0 0 1 ${pol(band + 4, 32)}"/><text class="city" font-size="${[15, 14, 13, 12][k]}"><textPath href="#arc-${k}" startOffset="50%" text-anchor="middle">${city(st.rings[k]).toUpperCase()}${k ? "" : " · YOU"}</textPath></text></g></g>`;
+    });
+    wheel.innerHTML = g + `<g filter="url(#lift)"><circle class="paper" r="122"/></g><text class="legend" y="-84">NOON</text><text class="legend" y="96">MIDNIGHT</text>
+      <g id="arm"><rect class="acetate" x="-15" y="-498" width="30" height="498" rx="15"/><line class="hair" y1="-498" y2="0"/><circle class="grip" cy="-498" r="12"/></g><g id="tags"></g>
+      <circle r="22" fill="url(#brass)"/><circle class="hole" r="8"/>`;
+    $("slips").innerHTML = st.rings.map((z, k) => `<li class="slip"><div class="who">${k ? `<label class="sr" for="zone-${k}">City on ring ${k + 1}</label><select id="zone-${k}" data-k="${k}">${
+      ZONES.filter(([id]) => id === z || !st.rings.includes(id)).map(([id, n]) => `<option value="${id}"${id === z ? " selected" : ""}>${n}</option>`).join("")}</select>` : `<b>${city(z)}</b><span>you</span>`}</div>
+      <output id="time-${k}" for="wheel"></output><p id="state-${k}"></p></li>`).join("");
+    // the outer rim carries a pink arc wherever every city is at work
+    const ok = []; for (let m = 0; m < 1440; m += 15) ok.push(st.rings.every((z, k) => kind(Math.floor(local(m, k) / 60)) === "work"));
+    $("share").innerHTML = ok.map((v, i) => (v ? `<path class="share" d="M${pol(488, (i / 4 - 12) * 15)}A488 488 0 0 1 ${pol(488, ((i + 1) / 4 - 12) * 15)}"/>` : "")).join("");
+    const runs = []; ok.forEach((v, i) => { if (v && !ok[(i + 95) % 96]) { let j = i; while (ok[(j + 1) % 96] && j - i < 95) j++; runs.push(`<b>${fmt(i * 15)}</b> to <b>${fmt((j + 1) * 15 % 1440)}</b>`); } });
+    $("shared").innerHTML = runs.length ? `Everyone is at work from ${runs.join(" and ")}, your time.` : "No hour today when all four are at work.";
+  }
+  function update() {
+    const near = (target, from) => target + 360 * Math.round((from - target) / 360);     // take the short way round
+    goal[0] = near((st.minute / 60 - 12) * 15, cur[0]);
+    st.rings.forEach((z, k) => { goal[k + 1] = near(-ahead(k) * 15, cur[k + 1]); });      // a ring is turned back by the hours its city is ahead
+    st.rings.forEach((z, k) => {
+      const raw = st.minute + ahead(k) * 60, day = Math.floor(raw / 1440), what = kind(Math.floor(local(st.minute, k) / 60));
+      $("time-" + k).textContent = fmt(local(st.minute, k));
+      $("state-" + k).innerHTML = `<i class="${what}"></i>${{ sleep: "asleep", work: "at work", wake: "awake, off work" }[what]}${day > 0 ? ", the next day" : day < 0 ? ", the day before" : ""}`;
+    });
+    wheel.setAttribute("aria-valuetext", fmt(st.minute) + " for you");
+    if (still.matches) { cur = [...goal]; return paint(); }
+    if (!loop) loop = requestAnimationFrame(settle);
+  }
+  function settle() {
+    let moving = false;
+    for (let i = 0; i < 5; i++) { vel[i] = (vel[i] + (goal[i] - cur[i]) * 0.14) * 0.72; cur[i] += vel[i]; if (Math.abs(vel[i]) > 0.01 || Math.abs(goal[i] - cur[i]) > 0.02) moving = true; }
+    if (!moving) cur = [...goal];
+    paint(); loop = moving ? requestAnimationFrame(settle) : null;
+  }
+  function paint() {
+    $("arm").setAttribute("transform", `rotate(${cur[0].toFixed(2)})`);
+    RINGS.forEach((r, k) => $("ring-" + k).setAttribute("transform", `rotate(${cur[k + 1].toFixed(2)})`));
+    $("tags").innerHTML = RINGS.map(([ro, ri], k) => `<g transform="translate(${pol((ro - 20 + ri) / 2, cur[0]).replace(" ", ",")})"><rect class="tag" x="-36" y="-16" width="72" height="32" rx="5"/><text class="tag-t" text-anchor="middle" dy="0.36em">${fmt(local(st.minute, k))}</text></g>`).join("");
+  }
+  const aim = (e) => {
+    const r = wheel.getBoundingClientRect(), deg = Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI;
+    st.minute = ((Math.round((deg / 15 + 12) * 4) * 15) % 1440 + 1440) % 1440; update();
+  };
+  wheel.addEventListener("pointerdown", (e) => { wheel.setPointerCapture(e.pointerId); aim(e); wheel.onpointermove = aim; });
+  wheel.addEventListener("pointerup", () => { wheel.onpointermove = null; }); wheel.addEventListener("pointercancel", () => { wheel.onpointermove = null; });
+  wheel.addEventListener("keydown", (e) => {
+    const way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!way) return;
+    e.preventDefault(); st.minute = (st.minute + way * (e.shiftKey ? 60 : 15) + 1440) % 1440; update();
+  });
+  $("slips").addEventListener("change", (e) => { st.rings[e.target.dataset.k] = e.target.value; build(); paint(); update(); });
+  $("now").addEventListener("click", () => { st.minute = nowMinute(); update(); });
+  $("date").textContent = today.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) + ", where you are";
+  st.minute = nowMinute(); build(); update(); cur = [...goal]; paint();
+</script>
+</body>
+</html>

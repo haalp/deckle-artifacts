@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supper Invitation</title>
+<!-- deckle-allow: gradient-text The title is gold foil stamping: the gradient is the foil's reflection, and it moves with the pointer the way foil catches light -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Jost:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  /* Concept: an invitation you have to scratch. The card is handmade indigo paper with a deckle edge; the title is stamped in gold foil;
+     when, where and what to bring sit under three discs of scratch-off gold. The reply is a second slip of paper that you rubber-stamp.
+     Language: fine stationery. Material: cotton rag paper, white ink, gold foil, scratch foil, stamp ink, on a linen cloth.
+     Light: a lamp above and to the left; the foil answers the pointer. Geometry: one card, three circles, no boxes.
+     Type: a high-contrast italic serif, small spaced capitals. Colour: indigo, white, gold; green and red only as stamp inks.
+     Motion: gold flakes fall where you scratch, the card leans toward the pointer, a stamp lands. Single theme on purpose.
+     Hero: the card. */
+  :root {
+    --linen: #d9d4c8; --weave: #c6c0b1; --shadow: #2b2a26; --indigo: #1c2553; --indigo-hi: #2f3c7c; --indigo-lo: #111737; --white-ink: #f4f1ea;
+    --gold-1: #a87a1e; --gold-2: #f6e39a; --gold-3: #c9982a; --gold-4: #fff4c9; --reply: #f4f0e7; --pencil: #8b8679; --yes: #1f6a4d; --no: #b3261e;
+    --serif: "Cormorant Garamond", Georgia, serif; --caps: "Jost", "Century Gothic", "Trebuchet MS", sans-serif;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--linen); color: var(--indigo); font: 500 1rem/1.4 var(--serif); }
+  .defs { position: absolute; }
+  .app { height: 100%; overflow: clip; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 1rem; padding: 2rem 3rem; align-items: center;
+    background: repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--weave) 60%, transparent) 3px 4px), repeating-linear-gradient(90deg, transparent 0 3px, color-mix(in srgb, var(--weave) 60%, transparent) 3px 4px); }
+  .stage { container-type: size; height: 100%; display: grid; place-items: center; min-height: 0; min-width: 0; }
+  .card { position: relative; height: min(100cqh, calc(100cqw * 7 / 5)); aspect-ratio: 5 / 7; font-size: min(2.05cqh, 2.87cqw); color: var(--white-ink); text-align: center;
+    padding: 4.4em 3.6em 3em; display: flex; flex-direction: column; align-items: center;
+    transform: perspective(70em) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(-1.4deg); filter: drop-shadow(0 1.6em 1.4em color-mix(in srgb, var(--shadow) 50%, transparent)); }
+  .card::before, .reply::before { content: ""; position: absolute; inset: 0; z-index: -1; filter: url(#deckle); }
+  .card::before { background: var(--grain), radial-gradient(120% 90% at 26% 6%, var(--indigo-hi), var(--indigo) 52%, var(--indigo-lo)); }
+  .caps { font: 500 0.95em var(--caps); letter-spacing: 0.3em; text-transform: uppercase; margin: 0; }
+  .foil { margin: 0.2em 0 0.22em; font: italic 600 6.7em/0.86 var(--serif); color: var(--gold-3); -webkit-text-fill-color: transparent;
+    background: linear-gradient(100deg, var(--gold-1) 0%, var(--gold-2) 18%, var(--gold-3) 36%, var(--gold-4) 50%, var(--gold-1) 64%, var(--gold-2) 82%, var(--gold-3) 100%) calc(var(--mx, 0.5) * 100%) 0 / 240% 100%;
+    -webkit-background-clip: text; background-clip: text; }
+  .line { margin: 0; font-size: 1.5em; line-height: 1.25; max-width: 17em; }
+  .discs { margin-top: auto; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5em; }
+  .disc { margin: 0; display: grid; justify-items: center; gap: 0.8em; }
+  .well { position: relative; width: 100%; aspect-ratio: 1; border: 0; border-radius: 50%; padding: 0; overflow: hidden; font: inherit; color: var(--white-ink); cursor: grab;
+    background: color-mix(in srgb, var(--indigo-lo) 75%, transparent); box-shadow: inset 0 0.15em 0.45em var(--indigo-lo), 0 0 0 0.09em var(--gold-3); }
+  .secret { position: absolute; inset: 0; display: grid; place-content: center; padding: 0 0.8em; font-size: 1.08em; line-height: 1.15; }
+  .secret b { display: block; font-size: 1.22em; font-weight: 600; margin-bottom: 0.15em; }
+  .well canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; touch-action: none; }
+  .well.open canvas { opacity: 0; pointer-events: none; }
+  .how { margin-top: 1.5em; opacity: 0.8; }
+  hr { width: 38%; height: 1px; border: 0; margin: 1.9em 0 0.9em; background: linear-gradient(90deg, transparent, var(--gold-3), transparent); }
+  .sample { margin: 0; font-size: 1.05em; font-style: italic; opacity: 0.75; }
+  #flakes { position: absolute; left: -12%; top: -6%; width: 124%; height: 124%; pointer-events: none; }
+  .side { display: grid; place-items: center; min-width: 0; }
+  .reply { position: relative; width: min(23rem, 100%); padding: 2.4rem 2.2rem 2rem; display: grid; gap: 1.1rem; transform: rotate(2.2deg); filter: drop-shadow(0 1.2rem 1rem color-mix(in srgb, var(--shadow) 45%, transparent)); }
+  .reply::before { background: var(--reply); }
+  h2 { margin: -0.4rem 0 0; font: italic 600 2.9rem/1 var(--serif); }
+  .stamps { display: grid; gap: 0.7rem; }
+  .stamp { min-height: 3.5rem; font: 600 0.9rem var(--caps); letter-spacing: 0.2em; text-transform: uppercase; color: var(--pencil); background: none; border: 1.5px dashed var(--pencil); border-radius: 4px; cursor: pointer; }
+  .stamp[aria-pressed="true"] { border: 0.2rem solid; font-size: 1.02rem; filter: url(#ink); mix-blend-mode: multiply; transform: rotate(-3deg); }
+  .stamp.yes[aria-pressed="true"] { color: var(--yes); } .stamp.no[aria-pressed="true"] { color: var(--no); transform: rotate(2.5deg); }
+  .places { display: flex; align-items: center; gap: 0.8rem; font-size: 0.8rem; } .places span { margin-right: auto; }
+  .places button { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid var(--indigo); background: none; color: var(--indigo); font: 500 1.5rem/1 var(--serif); cursor: pointer; }
+  .places output { font: 600 2.2rem/1 var(--serif); min-width: 1.2ch; text-align: center; font-variant-numeric: lining-nums; }
+  .send { display: block; padding: 0.85rem 1rem; text-align: center; text-decoration: none; font: italic 600 1.35rem var(--serif); color: var(--white-ink); background: var(--indigo); border-radius: 2px; }
+  .send[aria-disabled="true"] { opacity: 0.45; }
+  .fine { margin: 0; font-size: 0.95rem; font-style: italic; opacity: 0.8; }
+  :focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; } .reply :focus-visible { outline-color: var(--indigo); }
+  @media (prefers-reduced-motion: no-preference) {
+    .well canvas { transition: opacity 0.5s; } .stamp[aria-pressed="true"] { animation: thump 0.22s cubic-bezier(0.2, 1.4, 0.4, 1); }
+    @keyframes thump { from { transform: scale(1.5) rotate(-9deg); opacity: 0; } }
+  }
+  @media (max-width: 900px) {
+    html, body { height: auto; } .app { height: auto; grid-template-columns: minmax(0, 1fr); padding: 1.5rem 1rem 2.5rem; gap: 2.5rem; }
+    .stage { container-type: inline-size; height: auto; } .card { height: auto; width: 100%; font-size: 2.87cqw; }
+  }
+</style>
+</head>
+<body>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <filter id="deckle" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.028 0.04" numOctaves="4" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="ink"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter>
+</svg>
+<div class="app">
+  <main class="stage" id="stage">
+    <article class="card" id="card">
+      <p class="caps">You are invited to a</p>
+      <h1 class="foil">Long Table Supper</h1>
+      <p class="line">An evening of food, candlelight and long conversation.</p>
+      <div class="discs" id="discs"></div>
+      <p class="caps how">Scratch the gold to find out more</p>
+      <hr>
+      <p class="sample">Sample invitation. Replace the details with your own.</p>
+      <canvas id="flakes" aria-hidden="true"></canvas>
+    </article>
+  </main>
+  <aside class="side">
+    <form class="reply" onsubmit="return false">
+      <p class="caps">Kindly reply</p>
+      <h2>Will you come?</h2>
+      <div class="stamps"><button type="button" class="stamp yes" id="yes" aria-pressed="false">Joyfully accepts</button><button type="button" class="stamp no" id="no" aria-pressed="false">Regretfully declines</button></div>
+      <div class="places"><span class="caps">Places at the table</span><button type="button" id="less" aria-label="One place fewer">&minus;</button><output id="places" for="less more"></output><button type="button" id="more" aria-label="One place more">+</button></div>
+      <a class="send" id="send"></a>
+      <p class="fine">Opens your mail app with the reply written out. The address is a sample.</p>
+    </form>
+  </aside>
+</div>
+<script>
+  const SECRETS = [["When", "Sat 12 Dec", "half past seven"], ["Where", "The Glasshouse", "14 Orchard Lane"], ["Bring", "A dish to share", "and a story"]];
+  const $ = (id) => document.getElementById(id), still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const css = getComputedStyle(document.documentElement), GOLD = [1, 2, 3, 4].map((n) => css.getPropertyValue("--gold-" + n).trim());
+  let seed = 20261212; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  let busy = false;
+
+  $("discs").innerHTML = SECRETS.map(([label, a, b], i) => `<figure class="disc"><figcaption class="caps">${label}</figcaption>
+    <button type="button" class="well" id="well-${i}" aria-label="${label}: scratch, or press Enter, to reveal"><span class="secret"><b>${a}</b>${b}</span><canvas width="240" height="240"></canvas></button></figure>`).join("");
+
+  const wells = SECRETS.map(([label, a, b], i) => {
+    const btn = $("well-" + i), cv = btn.querySelector("canvas"), c = cv.getContext("2d"), cells = new Uint8Array(144); let hit = 0, last = null, open = false;
+    const sheen = c.createLinearGradient(0, 0, 240, 240);                                   // the scratch foil: a gold sheen, speckle, fine engraved rings
+    [[0, GOLD[0]], [0.2, GOLD[1]], [0.38, GOLD[2]], [0.52, GOLD[3]], [0.68, GOLD[0]], [0.85, GOLD[1]], [1, GOLD[2]]].forEach(([o, col]) => sheen.addColorStop(o, col));
+    c.fillStyle = sheen; c.fillRect(0, 0, 240, 240);
+    for (let k = 0; k < 2600; k++) { c.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,.17)" : "rgba(70,45,0,.15)"; c.fillRect(rnd() * 240, rnd() * 240, 1.4, 1.4); }
+    c.strokeStyle = "rgba(90,60,0,.22)"; c.lineWidth = 1; for (let r = 12; r < 120; r += 9) { c.beginPath(); c.arc(120, 120, r, 0, 7); c.stroke(); }
+    const reveal = () => { open = true; btn.classList.add("open"); btn.setAttribute("aria-label", `${label}: ${a}, ${b}`); };
+    const rub = (x, y, quiet) => {
+      c.globalCompositeOperation = "destination-out"; c.lineWidth = 30; c.lineCap = "round"; c.beginPath(); c.moveTo(...(last || [x, y])); c.lineTo(x + 0.01, y); c.stroke(); last = [x, y];
+      const cell = Math.min(11, Math.max(0, x / 20 | 0)) + 12 * Math.min(11, Math.max(0, y / 20 | 0)); if (!cells[cell]) { cells[cell] = 1; hit++; }
+      if (!quiet) flake(cv, x, y);
+      if (hit > 78 && !open) reveal();                                                     // most of the disc is bare: let the rest go
+    };
+    const at = (e) => [e.offsetX / cv.clientWidth * 240, e.offsetY / cv.clientHeight * 240];
+    cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); busy = true; last = null; rub(...at(e)); });
+    cv.addEventListener("pointermove", (e) => { if (e.buttons) rub(...at(e)); else last = null; });
+    for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, () => { busy = false; last = null; });
+    btn.addEventListener("click", (e) => { if (e.detail === 0) reveal(); });             // from the keyboard there is nothing to scratch with
+    return { rub, lift: () => { last = null; } };
+  });
+  for (let t = 0; t <= 1; t += 0.02) wells[0].rub(34 + 172 * t, 122 + 58 * Math.sin(t * 15), true);   // the first disc arrives already scratched a little, to show how
+  wells[0].lift();
+
+  // Gold dust: every stroke knocks off flakes that fall off the card.
+  const fl = $("flakes"), fx = fl.getContext("2d"); let bits = [], raining = null, then = 0, dpr = 1;
+  new ResizeObserver(() => { dpr = window.devicePixelRatio || 1; fl.width = fl.clientWidth * dpr; fl.height = fl.clientHeight * dpr; }).observe(fl);
+  function flake(cv, x, y) {
+    if (still.matches) return;
+    const a = cv.getBoundingClientRect(), b = fl.getBoundingClientRect(), px = (a.left - b.left + x / 240 * a.width) * dpr, py = (a.top - b.top + y / 240 * a.height) * dpr;
+    for (let k = 0; k < 2; k++) bits.push({ x: px, y: py, vx: (rnd() - 0.5) * 170 * dpr, vy: (-30 - rnd() * 110) * dpr, r: rnd() * 6, vr: (rnd() - 0.5) * 16, life: 1, w: (2 + rnd() * 4) * dpr, c: GOLD[1 + (rnd() * 3 | 0)] });
+    if (!raining) { then = performance.now(); raining = requestAnimationFrame(rain); }
+  }
+  function rain(t) {
+    const dt = Math.min(0.05, (t - then) / 1000); then = t; fx.clearRect(0, 0, fl.width, fl.height);
+    bits = bits.filter((p) => (p.life -= dt * 0.85) > 0);
+    for (const p of bits) {
+      p.vy += 760 * dpr * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      fx.save(); fx.translate(p.x, p.y); fx.rotate(p.r); fx.globalAlpha = Math.min(1, p.life * 2.5); fx.fillStyle = p.c; fx.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); fx.restore();
+    }
+    raining = bits.length ? requestAnimationFrame(rain) : null;
+  }
+
+  // The card leans toward the pointer and the foil title catches the light.
+  const card = $("card"), aim = { rx: 0, ry: 0, mx: 0.5 }, now = { rx: 0, ry: 0, mx: 0.5 }; let leaning = null;
+  function lean() {
+    let moving = false;
+    for (const k in aim) { now[k] += (aim[k] - now[k]) * 0.12; if (Math.abs(aim[k] - now[k]) > 0.002) moving = true; }
+    card.style.setProperty("--rx", now.rx.toFixed(2) + "deg"); card.style.setProperty("--ry", now.ry.toFixed(2) + "deg"); card.style.setProperty("--mx", now.mx.toFixed(3));
+    leaning = moving ? requestAnimationFrame(lean) : null;
+  }
+  $("stage").addEventListener("pointermove", (e) => {
+    const r = e.currentTarget.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width * 2 - 1, ny = (e.clientY - r.top) / r.height * 2 - 1;
+    aim.mx = (nx + 1) / 2; if (!busy && !still.matches) { aim.rx = -ny * 3; aim.ry = nx * 4; }
+    if (!leaning) leaning = requestAnimationFrame(lean);
+  });
+  $("stage").addEventListener("pointerleave", () => { aim.rx = aim.ry = 0; aim.mx = 0.5; if (!leaning) leaning = requestAnimationFrame(lean); });
+
+  // The reply slip. Nothing is sent from this page: it writes the email for you.
+  const reply = { answer: "", places: 2 };
+  function letter() {
+    $("yes").setAttribute("aria-pressed", reply.answer === "accepts"); $("no").setAttribute("aria-pressed", reply.answer === "declines"); $("places").textContent = reply.places;
+    const send = $("send");
+    if (!reply.answer) { send.removeAttribute("href"); send.setAttribute("aria-disabled", "true"); send.textContent = "Stamp an answer first"; return; }
+    const body = reply.answer === "accepts" ? `With pleasure. Please keep ${reply.places} ${reply.places === 1 ? "place" : "places"} for us on Saturday 12 December.` : "With regret, we cannot come on Saturday 12 December. Thank you for asking us.";
+    send.href = `mailto:host@example.com?subject=${encodeURIComponent("Long Table Supper: " + reply.answer)}&body=${encodeURIComponent(body)}`;
+    send.removeAttribute("aria-disabled"); send.textContent = "Write the reply";
+  }
+  $("yes").addEventListener("click", () => { reply.answer = reply.answer === "accepts" ? "" : "accepts"; letter(); });
+  $("no").addEventListener("click", () => { reply.answer = reply.answer === "declines" ? "" : "declines"; letter(); });
+  $("less").addEventListener("click", () => { reply.places = Math.max(1, reply.places - 1); letter(); });
+  $("more").addEventListener("click", () => { reply.places = Math.min(8, reply.places + 1); letter(); });
+  letter();
+</script>
+</body>
+</html>

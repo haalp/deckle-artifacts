@@ -2,6 +2,8 @@
 
 An artifact is opened in a wide panel on a computer. Unless the request is for something to read, build it as a **desktop app that fills the window**, not as a centred column of headings and tables. A quiet document page is the other kind of generic: nothing is wrong with it and nobody would remember it.
 
+First decide whether the artifact is **one object** (`concepts.md`). An object on a surface needs no rail and no inspector; it only needs to fill the window and answer the hand. The regions below are for work that is really many things at once: records, files, a list and its detail.
+
 Design at 1440 by 900. Check 1280 by 800. Make sure it stacks without breaking at 390.
 
 ## When it is an app, when it is a page

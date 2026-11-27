@@ -29,6 +29,8 @@ Pick one material and one light source, and hold to both everywhere.
 | Lit display | Dark ground, emissive colour, segments or dots, glow only on what is lit |
 | Print | Flat spot inks, overprint with `mix-blend-mode: multiply`, halftone from `radial-gradient`, visible registration |
 
+More unusual materials (scratch foil, stamped foil, iridescent film, holographic foil, handmade paper, translucent plastic, stamp ink) have recipes in `concepts.md`.
+
 - **One light.** Decide where it is. Every highlight faces it, every shadow falls away from it.
 - **Three depths at least:** ground, surface, object.
 - **Glow is light from something that emits:** a display, an LED, heat. Never a halo behind a card.
@@ -70,12 +72,13 @@ Pressed things go down and come back. A dragged ring follows the pointer exactly
 
 After rendering, before shipping, answer these about the desktop screenshot:
 
-1. **Thumbnail.** Shrink it to 320px wide. Is there one shape you would recognise tomorrow?
-2. **Swap.** Put another product's name on it. If it still fits, it is generic.
-3. **Hero.** Point at the thing someone would screenshot.
-4. **Light.** Can you say where the light comes from? Can you count three depths?
-5. **Zoom.** At 200%, anywhere on screen, is there something considered?
-6. **Sibling.** Next to the last three artifacts you made, does it look like their sibling? It should not.
-7. **Use.** Can the main job be done with the keyboard alone, and is every label readable?
+1. **Concept.** Say in five words what object this is. Then say what each of its parts does. If you cannot, there is no concept.
+2. **Thumbnail.** Shrink it to 320px wide. Is there one shape you would recognise tomorrow?
+3. **Swap.** Put another product's name on it. If it still fits, it is generic.
+4. **Hero.** Point at the thing someone would screenshot.
+5. **Light.** Can you say where the light comes from? Can you count three depths?
+6. **Zoom.** At 200%, anywhere on screen, is there something considered?
+7. **Sibling.** Next to the last three artifacts you made, does it look like their sibling? It should not.
+8. **Use.** Can the main job be done with the keyboard alone, and is every label readable?
 
 For each "no", make one revision.
