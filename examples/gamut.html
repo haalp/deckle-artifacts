@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gamut</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Concept: a colour picker that shows you the shape of what is possible. For the hue you choose, the stage is the slice of OKLCH
+     that a screen can show: lightness up, chroma across. Everything outside the shape does not exist on this display.
+     Language: pro tool. Material: a dark, neutral bench so the colour is judged fairly. Light: only the colour itself.
+     Geometry: hairlines, a crosshair, one jagged computed shape. Type: a plain sans and a mono for every value.
+     Colour: none in the chrome. The accent is whatever you have picked. Motion: the shape re-forms as the hue turns.
+     Single theme on purpose: colour is judged against neutral dark. Hero: the gamut slice. */
+  :root {
+    --bench: #0c0c0d; --rise: #151517; --hair: #2a2a2e; --text: #ededee; --dim: #8c8c93; --void: #101012; --hatch: #1c1c20; --pick: #e2572b;
+    --sans: "Geist", "Helvetica Neue", Arial, sans-serif; --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bench); color: var(--text); font: 400 0.82rem/1.4 var(--mono); }
+  .app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 24rem; }
+  .work { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.9rem; padding: 1.25rem 1.5rem 1.25rem; min-width: 0; min-height: 0; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  h1 { margin: 0; font: 600 1.05rem var(--sans); } .head p { margin: 0; color: var(--dim); }
+  .slice { position: relative; margin: 0 0 1.4rem 2.6rem; min-height: 0; border: 1px solid var(--hair); cursor: crosshair; touch-action: none; }
+  #field, #marks { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #marks { overflow: visible; pointer-events: none; } #marks line { stroke: var(--text); stroke-opacity: 0.1; } #marks .cross { stroke-opacity: 0.55; stroke-dasharray: 2 4; }
+  #marks text { font: 400 11px var(--mono); fill: var(--dim); } #marks .ring { fill: none; stroke: var(--text); stroke-width: 2.5; } #marks .ring-out { fill: none; stroke: var(--bench); stroke-width: 6; }
+  #marks .cusp { fill: var(--text); } #marks .note { fill: var(--text); }
+  .hue { position: relative; margin-left: 2.6rem; height: 2.2rem; border: 1px solid var(--hair); cursor: ew-resize; touch-action: none; }
+  #strip { width: 100%; height: 100%; display: block; }
+  #thumb { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; background: var(--text); box-shadow: 0 0 0 2px var(--bench); pointer-events: none; }
+  .out { border-left: 1px solid var(--hair); background: var(--rise); display: flex; flex-direction: column; gap: 1.1rem; padding: 1.25rem; min-height: 0; }
+  .swatch { flex: 1 1 9rem; min-height: 7rem; border-radius: 14px; background: var(--pick); display: flex; flex-direction: column; justify-content: space-between; padding: 1rem 1.1rem; }
+  .swatch b { font: 600 4.2rem/0.9 var(--sans); letter-spacing: -0.04em; } .swatch span { font-weight: 500; }
+  dl { margin: 0; display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.6rem; }
+  dt { color: var(--dim); } dd { margin: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button { font: 500 0.75rem var(--mono); color: var(--text); background: none; border: 1px solid var(--hair); border-radius: 6px; padding: 0.3rem 0.6rem; cursor: pointer; }
+  .against { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .against div { border: 1px solid var(--hair); border-radius: 10px; padding: 0.7rem 0.8rem; } .against b { display: block; font: 600 1.5rem/1.1 var(--sans); font-variant-numeric: tabular-nums; } .against span { color: var(--dim); }
+  .ramp { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; } .ramp button { aspect-ratio: 0.62; border: 0; border-radius: 5px; padding: 0; }
+  .ramp-n { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; margin-top: 0.3rem; font-size: 0.6rem; color: var(--dim); text-align: center; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; } .label { margin: 0; color: var(--dim); }
+  #said { margin: 0; min-height: 1.3em; color: var(--dim); }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  @media (max-width: 900px) {
+    html, body { height: auto; } .app { height: auto; grid-template-columns: minmax(0, 1fr); } .work { padding: 1rem; } .slice { height: 18rem; } .out { border: 0; border-top: 1px solid var(--hair); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="work">
+    <div class="head"><h1>Gamut</h1><p id="about"></p></div>
+    <div class="slice" id="slice" role="application" tabindex="0" aria-label="Lightness and chroma. Arrow keys move the pick.">
+      <canvas id="field" width="760" height="460"></canvas><svg id="marks" aria-hidden="true"></svg>
+    </div>
+    <div class="hue" id="hue" role="slider" tabindex="0" aria-label="Hue" aria-valuemin="0" aria-valuemax="360"><canvas id="strip" width="720" height="1"></canvas><i id="thumb"></i></div>
+  </main>
+  <aside class="out" aria-label="The picked colour">
+    <div class="swatch" id="swatch"><span id="where"></span><b>Aa</b></div>
+    <dl id="values"></dl>
+    <div class="against" id="against"></div>
+    <div>
+      <div class="row"><p class="label">Scale at this hue</p><button type="button" id="copy-scale">Copy as CSS variables</button></div>
+      <div class="ramp" id="ramp" style="margin-top:.6rem"></div><div class="ramp-n" id="ramp-n" aria-hidden="true"></div>
+    </div>
+    <p id="said" role="status"></p>
+  </aside>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id), W = 760, H = 460, CMAX = 0.4;
+  const st = { L: 0.66, C: 0.2, h: 28 };
+  const STEPS = [[50, 0.975], [100, 0.94], [200, 0.88], [300, 0.8], [400, 0.71], [500, 0.62], [600, 0.53], [700, 0.44], [800, 0.36], [900, 0.28], [950, 0.2]];
+
+  // OKLCH to linear sRGB (Ottosson's OKLab). A colour fits the display when all three channels land between 0 and 1.
+  const linear = (L, C, h) => {
+    const t = h * Math.PI / 180, a = C * Math.cos(t), b = C * Math.sin(t);
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  };
+  const fits = (rgb) => rgb.every((v) => v >= -0.00001 && v <= 1.0002);
+  const gamma = (v) => { v = Math.min(1, Math.max(0, v)); return v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055; };
+  const srgb = (L, C, h) => linear(L, C, h).map((v) => Math.round(255 * gamma(v)));
+  const most = (L, h) => { let lo = 0, hi = CMAX; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (fits(linear(L, mid, h))) lo = mid; else hi = mid; } return lo; };   // the most chroma that fits at this lightness
+  const hex = (rgb) => "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
+  const css = (L, C, h) => `oklch(${(L * 100).toFixed(1)}% ${C.toFixed(3)} ${Math.round(h)})`;
+  const lum = (L, C, h) => { const [r, g, b] = linear(L, C, h).map((v) => Math.min(1, Math.max(0, v))); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+  const field = $("field").getContext("2d"), img = field.createImageData(W, H), strip = $("strip").getContext("2d"); let cusp = [0, 0], drawn = -1;
+  function slice() {   // every pixel of the stage is tested against the display
+    const t = st.h * Math.PI / 180, ch = Math.cos(t), sh = Math.sin(t), d = img.data, dark = [16, 16, 18], hatch = [28, 28, 32];
+    for (let y = 0; y < H; y++) {
+      const L = 1 - y / (H - 1);
+      for (let x = 0; x < W; x++) {
+        const C = x / (W - 1) * CMAX, a = C * ch, b = C * sh, o = (y * W + x) * 4;
+        const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+        const r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, bl = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+        if (r < -0.00001 || r > 1.0002 || g < -0.00001 || g > 1.0002 || bl < -0.00001 || bl > 1.0002) { const c = (x + y) % 10 === 0 ? hatch : dark; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
+        else { d[o] = 255 * gamma(r); d[o + 1] = 255 * gamma(g); d[o + 2] = 255 * gamma(bl); }
+        d[o + 3] = 255;
+      }
+    }
+    field.putImageData(img, 0, 0);
+    cusp = [0, 0]; for (let L = 0.02; L < 1; L += 0.005) { const c = most(L, st.h); if (c > cusp[0]) cusp = [c, L]; }
+    drawn = st.h;
+  }
+  function draw() {
+    if (drawn !== st.h) slice();
+    st.C = Math.min(st.C, most(st.L, st.h));                                               // a pick outside the shape slides back to its edge
+    const rgb = srgb(st.L, st.C, st.h), box = $("slice"), w = box.clientWidth, h = box.clientHeight, X = (c) => c / CMAX * w, Y = (l) => (1 - l) * h, px = X(st.C), py = Y(st.L);
+    let g = "";
+    for (let i = 0; i <= 4; i++) g += `<line x1="0" x2="${w}" y1="${h * i / 4}" y2="${h * i / 4}"/><text x="-8" y="${h * i / 4 + 4}" text-anchor="end">${100 - i * 25}</text><line y1="0" y2="${h}" x1="${w * i / 4}" x2="${w * i / 4}"/><text x="${w * i / 4}" y="${h + 16}" text-anchor="middle">${(i * 0.1).toFixed(1)}</text>`;
+    g += `<text x="-8" y="-8" text-anchor="end">L %</text><text x="${w}" y="${h + 30}" text-anchor="end">chroma</text>`;
+    g += `<circle class="cusp" cx="${X(cusp[0])}" cy="${Y(cusp[1])}" r="3"/><text class="note" x="${X(cusp[0]) + 10}" y="${Y(cusp[1]) + 4}">most chroma here: ${cusp[0].toFixed(3)} at L ${(cusp[1] * 100).toFixed(0)}</text>`;
+    g += `<line class="cross" x1="0" x2="${w}" y1="${py}" y2="${py}"/><line class="cross" y1="0" y2="${h}" x1="${px}" x2="${px}"/><circle class="ring-out" cx="${px}" cy="${py}" r="10"/><circle class="ring" cx="${px}" cy="${py}" r="10"/>`;
+    $("marks").setAttribute("viewBox", `0 0 ${w} ${h}`); $("marks").innerHTML = g;
+    for (let x = 0; x < 720; x++) { const hh = x / 2, c = Math.min(st.C, most(st.L, hh)); strip.fillStyle = `rgb(${srgb(st.L, c, hh)})`; strip.fillRect(x, 0, 1, 1); }   // what this lightness and chroma look like at every hue
+    $("thumb").style.left = st.h / 360 * 100 + "%"; $("hue").setAttribute("aria-valuenow", Math.round(st.h)); $("hue").setAttribute("aria-valuetext", Math.round(st.h) + " degrees");
+    const me = lum(st.L, st.C, st.h), onW = ratio(me, 1), onB = ratio(me, 0), ink = onB > onW ? "#000" : "#fff";
+    document.documentElement.style.setProperty("--pick", hex(rgb)); $("swatch").style.color = ink;
+    $("where").textContent = css(st.L, st.C, st.h);
+    $("about").textContent = `Hue ${Math.round(st.h)}°. The lit shape is every colour of this hue an sRGB screen can show.`;
+    $("values").innerHTML = [["OKLCH", css(st.L, st.C, st.h)], ["HEX", hex(rgb)], ["RGB", `rgb(${rgb.join(" ")})`]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd><button type="button" data-copy="${v}">Copy</button>`).join("");
+    const grade = (r) => (r >= 7 ? "AAA" : r >= 4.5 ? "AA" : r >= 3 ? "large text only" : "fails");
+    $("against").innerHTML = [["white", onW], ["black", onB]].map(([n, r]) => `<div><b>${r.toFixed(2)}</b><span>on ${n}: ${grade(r)}</span></div>`).join("");
+    $("ramp").innerHTML = STEPS.map(([n, L]) => { const c = Math.min(st.C, most(L, st.h)); return `<button type="button" data-l="${L}" style="background:${hex(srgb(L, c, st.h))}" aria-label="Step ${n}: ${css(L, c, st.h)}"></button>`; }).join("");
+  }
+  const scale = () => STEPS.map(([n, L]) => `  --color-${n}: ${css(L, Math.min(st.C, most(L, st.h)), st.h)};`).join("\n");
+  async function copy(text, what) { try { await navigator.clipboard.writeText(text); $("said").textContent = what + " copied."; } catch { $("said").textContent = "The browser blocked copying. Select the value and copy it by hand."; } }
+
+  let pending = null; const soon = () => { if (!pending) pending = requestAnimationFrame(() => { pending = null; draw(); }); };
+  const pick = (e) => { const r = $("slice").getBoundingClientRect(); st.L = Math.min(0.999, Math.max(0.001, 1 - (e.clientY - r.top) / r.height)); st.C = Math.min(CMAX, Math.max(0, (e.clientX - r.left) / r.width * CMAX)); soon(); };
+  const turn = (e) => { const r = $("hue").getBoundingClientRect(); st.h = Math.min(359.9, Math.max(0, (e.clientX - r.left) / r.width * 360)); soon(); };
+  for (const [id, fn] of [["slice", pick], ["hue", turn]]) {
+    const el = $(id); el.addEventListener("pointerdown", (e) => { el.setPointerCapture(e.pointerId); fn(e); el.onpointermove = fn; });
+    for (const ev of ["pointerup", "pointercancel"]) el.addEventListener(ev, () => { el.onpointermove = null; });
+  }
+  $("slice").addEventListener("keydown", (e) => {
+    const k = { ArrowUp: [0.01, 0], ArrowDown: [-0.01, 0], ArrowRight: [0, 0.005], ArrowLeft: [0, -0.005] }[e.key]; if (!k) return; e.preventDefault(); const f = e.shiftKey ? 5 : 1;
+    st.L = Math.min(0.999, Math.max(0.001, st.L + k[0] * f)); st.C = Math.min(CMAX, Math.max(0, st.C + k[1] * f)); draw();
+  });
+  $("hue").addEventListener("keydown", (e) => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!k) return; e.preventDefault(); st.h = (st.h + k * (e.shiftKey ? 10 : 1) + 360) % 360; draw(); });
+  $("values").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) copy(b.dataset.copy, b.previousElementSibling.previousElementSibling.textContent); });
+  $("ramp").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { st.L = Number(b.dataset.l); draw(); } });
+  $("copy-scale").addEventListener("click", () => copy(":root {\n" + scale() + "\n}", "Scale"));
+  $("ramp-n").innerHTML = STEPS.map(([n]) => `<span>${n}</span>`).join("");
+  new ResizeObserver(draw).observe($("slice"));
+  draw();
+</script>
+</body>
+</html>

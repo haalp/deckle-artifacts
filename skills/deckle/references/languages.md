@@ -36,6 +36,10 @@ Each entry: grammar in a line, the cliché to avoid, and what kind of hero it fa
 
 | Language | Grammar | Its cliché | Hero it favours |
 | --- | --- | --- | --- |
+| **Kinetic type** | No material at all: letterforms and one flat colour; a variable face whose weight and width are driven by data | Text that wiggles for no reason; a marquee | The numerals or the word itself |
+| **Atmosphere and glass** | A computed field of light edge to edge, a few panes of dark glass for the numbers, very light type at very large size | Frosted cards over a blurred blob; grey text on blur | The field, driven by one real variable |
+| **Holographic sticker** | Glossy white, die-cut shapes, foil that runs with the pointer, a wide rounded display face | Rainbow gradient text; glitter on everything | The stickers themselves |
+| **Pro tool** | Neutral dark bench, hairlines, a crosshair, mono values, no accent but the data | A dark dashboard of identical cards | One computed shape to work inside |
 | **Neo-brutalism** | Flat saturated blocks, thick black borders, hard offset shadows, heavy grotesk | The same yellow-pink-black trio with a tilted sticker; a shadow on every element | A flat-drawn object; colour blocks that encode state |
 | **Swiss / editorial** | Visible grid, one grotesk in two weights, huge against tiny, black and white with one signal colour | A big word in a corner and nothing else considered | Measurement: scales, captions, real numbers |
 | **Print proof** | Paper sheet on a dark desk, mono and serif, spot inks, proofreader's marks | Fake coffee stains, torn edges, handwriting fonts | The marked-up sheet itself |
@@ -51,6 +55,8 @@ Each entry: grammar in a line, the cliché to avoid, and what kind of hero it fa
 | **Ledger / bureau** | Ruled paper, tabular numerals, stamps, columns that total | Parchment and script fonts | The sheet and its running total |
 | **Laboratory** | Enamel white, etched glass, fine graduations, cautious colour | Sci-fi hologram blue | A graduated vessel, a trace, a specimen grid |
 | **Arcade / bitmap** | Pixel grid, limited palette, chunky type, frames of animation | Random 8-bit nostalgia unrelated to the subject | A sprite or tile field that is the data |
+
+The first rows are contemporary. Print proof, risograph, ledger, hardware panel, optical, blueprint and cartographic are analog languages: reach for them when the user asks or when the subject is itself from that world, not by habit.
 
 The atlas is a starting point. Most good artifacts end up in a language that is not on it.
 

@@ -6,20 +6,46 @@ Before layout and before language, decide what the artifact *is*. The ones peopl
 
 If this were a thing you could pick up, stand in front of, or find in a drawer, what would it be?
 
-| Request | The panel answer | Object answers |
-| --- | --- | --- |
-| Timer | Digits and a start button | A cassette whose side is the session; an hourglass; a candle burning down |
-| Invitation | Hero, details card, RSVP form | A card you scratch; a ticket with a stub; a matchbook that opens |
-| Meeting planner | A table of time zones | A paper wheel chart whose rings turn |
-| Explainer | Headings and a diagram | The specimen itself, held up and labelled |
-| Habit tracker | A grid of checkboxes | A stamp card; a tally stick; a punch card |
-| Itinerary | A timeline list | A strip of tickets; a folded map |
-| Budget | A table with totals | A till receipt that prints; a ledger page |
-| Quiz | Question cards | Scratch cards; a drawer of index cards |
-| Dashboard | Stat tiles | The instrument that would measure it |
-| Reading list, playlist | List rows | A shelf, a crate, a tape |
+| Request | The panel answer | A contemporary answer | An analog answer, on request |
+| --- | --- | --- | --- |
+| Timer | Digits and a start button | Numerals that lose weight as the time runs out, crossed by a slab of colour | A cassette whose side is the session |
+| Habit tracker | A grid of checkboxes | A sheet of holographic stickers for this month | A stamp card |
+| Colour picker | Three sliders and a swatch | The shape of the gamut at this hue, to pick inside | A fan of paint chips |
+| Daylight, weather | Icons and numbers | The window as the sky at that minute | A barometer dial |
+| Meeting planner | A table of time zones | Bands of day and night sliding against each other | A paper wheel chart |
+| Invitation | Hero, details card, RSVP form | A foil pass that answers the light | A card you scratch |
+| Explainer | Headings and a diagram | The specimen itself, computed and alive | A museum plate |
+| Dashboard | Stat tiles | One living form that carries the main number | The instrument that measures it |
 
 The table is there to loosen the reflex, not to be copied. Use an object the list does not have.
+
+## Now, not then
+
+"What object is it?" pulls toward the attic: cassettes, typewriters, paper wheels, wax seals, brass. Nostalgia is a default too. Unless the subject is itself old, or the user asks for it, answer with something of this decade:
+
+- **Type itself.** Numerals whose weight and width are driven by the data.
+- **A field.** The whole window as computed colour: a sky, a gamut, a film.
+- **Glass and light.** A few dark panes over something luminous that is really behind them.
+- **Foil and stickers.** Die-cut, holographic, glossy: things people collect now.
+- **A living form.** A fluid, an orb, a flock, generated and never the same twice.
+- **A tool surface.** Hairlines, a crosshair and one computed shape: software made for people who are good at something.
+
+An analog object is still right when the mapping is so exact that refusing it would be a loss, and always when the user asks.
+
+## Different silhouettes
+
+Squint at the artifact: what is its outline? Choose one form family for the hero, and never use the same family twice in a row.
+
+| Family | Squinted, it is | Example |
+| --- | --- | --- |
+| Typographic | A few enormous glyphs | A timer made of numerals |
+| Field | One soft gradient edge to edge | A sky |
+| Computed shape | One hard, irregular outline | A gamut slice |
+| Organic | Scattered soft die-cut shapes | Stickers |
+| Circular | One disc | A film in a loop |
+| Blocks | Hard rectangles with offset shadows | A shop till |
+
+If two artifacts in a row would squint to the same thing, change the family before changing the colours.
 
 ## The mapping must be true
 

@@ -44,6 +44,8 @@ The catalogue the linter works from. Rule ids match `scripts/sloplint.mjs`. Rule
 | `nested-cards` *(by eye)* | A card inside a card inside a card | Containers used in place of spacing |
 | `icon-tiles` *(by eye)* | A feature list made of icons in tinted rounded squares | The same list on every generated page |
 | `italic-serif-hero` *(by eye)* | One italic serif word dropped into a sans headline | This year's replacement for gradient text |
+| `retro-reflex` *(by eye)* | Cassettes, typewriters, paper, brass and wax by habit, when nobody asked for nostalgia | The attic is a default too; see "Now, not then" in `concepts.md` |
+| `same-silhouette` *(by eye)* | Two artifacts in a row that squint to the same outline | Recolouring is not a new design |
 | `panel-reflex` *(by eye)* | Rail, stage and inspector by habit, for something that is really one object | The quiet default of app design; see `concepts.md` |
 | `costume` *(by eye)* | An object metaphor whose parts do nothing: a cassette that is only a picture behind a countdown | Decoration, not a concept |
 | `no-hero` *(by eye)* | Nothing on the stage that someone would screenshot; delete any one element and little changes | A form with a table, however tidy |

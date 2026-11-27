@@ -31,12 +31,14 @@ Never invent facts to fill a layout: no made-up testimonials, metrics, logos, se
 
 ## 2. Concept: what object is it?
 
-Read `references/concepts.md`. Before any layout, ask: **if this were a thing you could pick up or stand in front of, what would it be?** A focus timer can be a cassette whose side is the session. A meeting planner can be a paper wheel whose rings turn. An invitation can be a card you scratch. An explainer can be the specimen itself, held up and labelled.
+Read `references/concepts.md`. Before any layout, ask: **if this were a thing you could pick up or stand in front of, what would it be?** A focus timer can be numerals that lose weight as the time runs out. A habit tracker can be a sheet of holographic stickers. A colour picker can be the shape of the gamut itself. A daylight page can be the window as the sky at that minute.
 
 - The mapping must be true: write three to five rows, part of the object against part of the job (side is session, reels are progress, flip is next). If you cannot fill the table, it is a costume. Pick another object, or build an honest app shell.
 - One object, large, on a quiet surface. Controls live on it or beside it as its natural accessories. No rail and inspector by reflex.
 - It answers the hand: drag, turn, scratch, press, flip, each with a keyboard equivalent.
-- Real mechanics hand you true detail for free: tape speed, pack radius, time offsets, film thickness.
+- Real mechanics hand you true detail for free: the sun's elevation, a gamut boundary, time offsets, film thickness.
+- **Now, not then.** The question pulls toward the attic: cassettes, typewriters, paper, brass. Nostalgia is a default too. Unless the subject is old or the user asks, answer with something of this decade: type that moves with the data, a field of computed light, glass, foil and stickers, a living form, a tool surface.
+- **A different silhouette each time.** Squint: typographic, field, computed shape, organic, circular, blocks. Never the same family twice in a row.
 
 Dense data work (many records to sort, filter or edit) still wants an app shell, and reading wants a page. Do not force an object onto a spreadsheet.
 

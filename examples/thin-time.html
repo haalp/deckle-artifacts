@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thin Time</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Concept: the time is the whole interface, and it is made of type that changes with it.
+     The numerals lose weight as the session runs out: fat at the start, a hairline at the end.
+     A slab of colour crosses the window from the left; what it has covered is gone. The digit that just changed is squeezed and springs back.
+     Language: kinetic type. Material: none, only letterforms and one flat colour. Light: none.
+     Geometry: one horizontal cut. Type: a variable grotesk whose weight and width are driven by the clock; a mono for the rest.
+     Colour: paper, ink, one electric blue. Motion: weight follows time, width answers each tick.
+     Hero: the numerals. */
+  :root {
+    --paper: #f2f1ec; --ink: #0c0c0d; --slab: #1437ff; --on-slab: #f6f5f0; --soft: #6b6a64;
+    --display: "Anybody", "Arial Narrow", Impact, sans-serif; --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --paper: #0c0c0d; --ink: #f2f1ec; --slab: #2f52ff; --on-slab: #f6f5f0; --soft: #9a9992; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --paper: #0c0c0d; --ink: #f2f1ec; --slab: #2f52ff; --on-slab: #f6f5f0; --soft: #9a9992; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 0.85rem/1.4 var(--mono); }
+  .app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  header, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; padding: 1rem 1.5rem; }
+  label { display: flex; align-items: center; gap: 0.75rem; flex: 1 1 18rem; min-width: 0; color: var(--soft); }
+  #what { flex: 1; min-width: 0; font: 500 1rem var(--mono); color: var(--ink); background: none; border: 0; border-bottom: 2px solid var(--ink); padding: 0.35rem 0; border-radius: 0; }
+  #what::placeholder { color: var(--soft); }
+  .set { display: flex; gap: 0.35rem; }
+  button { font: 500 0.85rem var(--mono); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 999px; padding: 0.45rem 0.95rem; cursor: pointer; }
+  button[aria-pressed="true"], #go { background: var(--ink); color: var(--paper); }
+  #go { min-width: 8.5rem; font-size: 1rem; padding: 0.7rem 1.4rem; }
+  .stage { position: relative; container-type: size; overflow: hidden; border-block: 2px solid var(--ink); min-height: 0; cursor: ew-resize; touch-action: none; }
+  .time { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; user-select: none; -webkit-user-select: none;
+    font: 900 min(118cqh, 41cqw)/0.7 var(--display); font-variant-numeric: tabular-nums; }
+  .time span { display: inline-block; font-variation-settings: "wdth" var(--w, 82), "wght" var(--g, 900); }
+  .time i { font-style: normal; font-variation-settings: "wdth" 50, "wght" var(--g, 900); transform: translateY(-0.07em); }
+  .over { background: var(--slab); color: var(--on-slab); clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0); }
+  .edge { position: absolute; bottom: 0.9rem; left: var(--p, 0%); margin: 0; padding: 0 0.8rem; white-space: nowrap; font-weight: 500; color: var(--ink); }
+  .edge.in { transform: translateX(-100%); color: var(--on-slab); }
+  #status { margin: 0 auto 0 0; } .keys { margin: 0; color: var(--soft); }
+  kbd { font: 500 0.75rem var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: 0.05rem 0.35rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :focus-visible { outline: 3px solid var(--slab); outline-offset: 3px; }
+  @media (max-width: 700px) { .keys { display: none; } header, footer { padding: 0.75rem 1rem; } .time { font-size: min(118cqh, 40cqw); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <label for="what">Session<input id="what" type="text" maxlength="60" placeholder="What is this one for?" autocomplete="off"></label>
+    <div class="set" id="set" role="group" aria-label="Length in minutes"></div>
+  </header>
+  <main class="stage" id="stage">
+    <div class="time" aria-hidden="true"><span></span><span></span><i>:</i><span></span><span></span></div>
+    <div class="time over" aria-hidden="true"><span></span><span></span><i>:</i><span></span><span></span></div>
+    <p class="edge" id="edge"></p>
+    <output class="sr" id="spoken" role="timer" for="go"></output>
+  </main>
+  <footer>
+    <button type="button" id="go"></button><button type="button" id="reset">Reset</button>
+    <p id="status" role="status"></p>
+    <p class="keys"><kbd>Space</kbd> start or pause &nbsp; <kbd>R</kbd> reset &nbsp; drag across the time to move it</p>
+  </footer>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id), stage = $("stage"), layers = [...document.querySelectorAll(".time")];
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const st = { total: 25 * 60, at: 0, running: false, done: false };
+  let anchor = 0, raf = null, shown = "", squeeze = [0, 0, 0, 0], speed = [0, 0, 0, 0], sound = null;
+
+  function render() {
+    const left = Math.max(0, st.total - st.at), s = Math.ceil(left - 1e-6), text = String(Math.floor(s / 60)).padStart(2, "0") + String(s % 60).padStart(2, "0");
+    const share = st.at / st.total, weight = Math.round(900 - 760 * share);              // the numerals thin out as the time goes
+    if (shown && !still.matches) [...text].forEach((d, i) => { if (shown[i] !== d) squeeze[i] = -30; });   // the digit that changed is pinched
+    shown = text;
+    for (const layer of layers) {
+      layer.style.setProperty("--g", weight);
+      layer.querySelectorAll("span").forEach((el, i) => { if (el.textContent !== text[i]) el.textContent = text[i]; el.style.setProperty("--w", (82 + squeeze[i]).toFixed(1)); });
+    }
+    stage.style.setProperty("--p", (share * 100).toFixed(3) + "%");
+    $("edge").textContent = Math.round(share * 100) + "% gone"; $("edge").classList.toggle("in", share > 0.12);
+    $("go").textContent = st.running ? "Pause" : st.done ? "Again" : st.at ? "Resume" : "Start";
+    $("status").textContent = st.done ? "Done. Stand up." : st.running ? "Running" : st.at ? "Paused" : "Ready when you are";
+    if (s % 60 === 0 || !st.running) $("spoken").textContent = `${Math.floor(s / 60)} minutes ${s % 60} seconds left`;
+    document.title = st.running ? `${text.slice(0, 2)}:${text.slice(2)} · Thin Time` : "Thin Time";
+  }
+  function frame() {
+    if (st.running) { st.at = Math.min(st.total, (Date.now() - anchor) / 1000); if (st.at >= st.total) finish(); }   // the wall clock, so a hidden tab loses nothing
+    let moving = false;
+    for (let i = 0; i < 4; i++) { speed[i] = (speed[i] - squeeze[i] * 0.22) * 0.7; squeeze[i] += speed[i]; if (Math.abs(squeeze[i]) > 0.3 || Math.abs(speed[i]) > 0.3) moving = true; else squeeze[i] = speed[i] = 0; }
+    render(); raf = st.running || moving ? requestAnimationFrame(frame) : null;
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  function finish() {
+    st.running = false; st.done = true;
+    try { sound = sound || new (window.AudioContext || window.webkitAudioContext)(); [0, 0.22, 0.44].forEach((t) => { const o = sound.createOscillator(), g = sound.createGain(); o.frequency.value = 660; o.connect(g); g.connect(sound.destination);
+      g.gain.setValueAtTime(0.25, sound.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, sound.currentTime + t + 0.18); o.start(sound.currentTime + t); o.stop(sound.currentTime + t + 0.2); }); } catch { /* no sound, the screen still says so */ }
+  }
+  function toggle() {
+    if (st.done) { st.at = 0; st.done = false; }
+    st.running = !st.running; if (st.running) anchor = Date.now() - st.at * 1000;
+    try { sound = sound || new (window.AudioContext || window.webkitAudioContext)(); } catch { /* fine */ }
+    render(); kick();
+  }
+  function reset() { st.running = false; st.done = false; st.at = 0; render(); kick(); }
+  function length(min) { st.total = min * 60; st.at = Math.min(st.at, st.total); st.done = false; if (st.running) anchor = Date.now() - st.at * 1000;
+    document.querySelectorAll("#set button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.m) === min)); render(); kick(); }
+  const scrub = (e) => { const r = stage.getBoundingClientRect(); st.at = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * st.total / 5) * 5; st.done = st.at >= st.total; if (st.done) st.running = false; if (st.running) anchor = Date.now() - st.at * 1000; render(); kick(); };
+  stage.addEventListener("pointerdown", (e) => { stage.setPointerCapture(e.pointerId); scrub(e); stage.onpointermove = scrub; });
+  for (const ev of ["pointerup", "pointercancel"]) stage.addEventListener(ev, () => { stage.onpointermove = null; });
+  $("set").innerHTML = [15, 25, 50, 90].map((m) => `<button type="button" data-m="${m}" aria-pressed="${m === 25}">${m}</button>`).join("");
+  $("set").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) length(Number(b.dataset.m)); });
+  $("go").addEventListener("click", toggle); $("reset").addEventListener("click", reset);
+  addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey) return;
+    if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); toggle(); } if (e.code === "KeyR") reset();
+  });
+  render();
+</script>
+</body>
+</html>

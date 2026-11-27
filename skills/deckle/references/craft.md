@@ -29,6 +29,10 @@ Pick one material and one light source, and hold to both everywhere.
 | Lit display | Dark ground, emissive colour, segments or dots, glow only on what is lit |
 | Print | Flat spot inks, overprint with `mix-blend-mode: multiply`, halftone from `radial-gradient`, visible registration |
 
+| Light field | A gradient computed from one real variable (sun elevation, temperature, hue), drawn edge to edge, with a radial source where the light is. Never a stock mesh gradient |
+| Glass pane | A dark tint, `backdrop-filter: blur() saturate()`, a hairline light border, over something that is really behind it. Solid fill under `prefers-reduced-transparency` |
+| Variable type | A variable face whose axes are set from data with `font-variation-settings`; the glyph that changed is squeezed and springs back |
+
 More unusual materials (scratch foil, stamped foil, iridescent film, holographic foil, handmade paper, translucent plastic, stamp ink) have recipes in `concepts.md`.
 
 - **One light.** Decide where it is. Every highlight faces it, every shadow falls away from it.
