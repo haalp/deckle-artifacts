@@ -1,4 +1,5 @@
-// Smoke test: the slop fixture must fail, every example must pass.
+// Smoke test: the slop fixture must fail, every example must pass,
+// and the comparison files must lint the way docs/comparison says they do.
 import { spawnSync } from 'node:child_process';
 
 const lint = 'skills/deckle/scripts/sloplint.mjs';
@@ -17,6 +18,14 @@ const cases = [
   ['examples/analog/kiln-log.html', 0],
   ['examples/analog/rename-proof.html', 0],
   ['examples/analog/step-sequencer.html', 0],
+  ['docs/comparison/deckle/tip.html', 0],
+  ['docs/comparison/deckle/budget.html', 0],
+  ['docs/comparison/deckle/hiragana.html', 0],
+  ['docs/comparison/deckle/weather.html', 0],
+  ['docs/comparison/plain/tip.html', 1],
+  ['docs/comparison/plain/budget.html', 1],
+  ['docs/comparison/plain/hiragana.html', 1],
+  ['docs/comparison/plain/weather.html', 1],
 ];
 
 let failed = false;

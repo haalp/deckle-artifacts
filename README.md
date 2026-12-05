@@ -17,6 +17,29 @@ Artifacts tend to come out looking the same: a purple gradient, Inter, emoji in 
 7. **Lint.** `sloplint.mjs` reports each finding with its line, measures body-text contrast and flags default scrollbars. Zero dependencies.
 8. **Look and revise once.** `shots.mjs` renders at 1440 by 900 and at phone width and lists anything that scrolls. Claude holds the render to an eight-question bar (concept, thumbnail, swap, hero, light, zoom, sibling, use) and makes one revision.
 
+## Same prompt, with and without
+
+Four ordinary prompts, each run twice by the same model (Claude Fable 5.2) on the same day, in two fresh contexts that had never seen this repository. The left run got the prompt alone. The right run got the same prompt plus one instruction: read `skills/deckle/SKILL.md` and follow it. Each row is the first and only attempt of both runs. Nothing was re-rolled, picked or edited afterwards, flaws included. Screenshots are 1440 by 900, straight after load.
+
+| Prompt | Prompt alone | With deckle |
+| --- | --- | --- |
+| *Build a tip calculator that splits the bill between friends.* | [![Tip calculator, prompt alone](docs/comparison/screenshots/tip-plain.png)](docs/comparison/plain/tip.html) | [![Tip calculator, with deckle](docs/comparison/screenshots/tip-deckle.png)](docs/comparison/deckle/tip.html) |
+| *Make a personal monthly budget dashboard with sample data.* | [![Budget dashboard, prompt alone](docs/comparison/screenshots/budget-plain.png)](docs/comparison/plain/budget.html) | [![Budget dashboard, with deckle](docs/comparison/screenshots/budget-deckle.png)](docs/comparison/deckle/budget.html) |
+| *Make a flashcard app for learning hiragana.* | [![Hiragana flashcards, prompt alone](docs/comparison/screenshots/hiragana-plain.png)](docs/comparison/plain/hiragana.html) | [![Hiragana flashcards, with deckle](docs/comparison/screenshots/hiragana-deckle.png)](docs/comparison/deckle/hiragana.html) |
+| *Build a 7-day weather forecast widget with sample data.* | [![Weather forecast, prompt alone](docs/comparison/screenshots/weather-plain.png)](docs/comparison/plain/weather.html) | [![Weather forecast, with deckle](docs/comparison/screenshots/weather-deckle.png)](docs/comparison/deckle/weather.html) |
+
+What changed, measured on the eight files:
+
+| | Prompt alone | With deckle |
+| --- | --- | --- |
+| Passes `sloplint.mjs` | 0 of 4 | 4 of 4 |
+| Fits 1440 by 900 without page scroll | 2 of 4 | 4 of 4 |
+| No sideways scroll at 390 wide | 3 of 4 | 4 of 4 |
+| Layout | a centred card or column in all 4 | the full window in all 4 |
+| Opens with something to look at | 3 of 4 (the tip calculator opens at $0.00) | 4 of 4 |
+
+Read it fairly. The plain runs are competent, and one of them (the receipt) has an idea of its own. The linter is this repository's own, so the first row partly measures agreement with our rules. Four prompts and one run each is a demonstration, not a benchmark. The deckle runs took about four to five minutes each against one to three, and they have faults we left in: on the budget board a label runs over a filled bar and the big dollar sign touches the caption above it. The exact prompts, the per-file lint output and the method are in [docs/comparison](docs/comparison/README.md).
+
 ## Proof
 
 Six artifacts Claude built by following this skill. No two share a concept, a material, a typeface or a silhouette. Each fills the window with nothing scrolling at 1440 by 900, opens in a working state, is drawn entirely in code with no image files, and is a single HTML file in `examples/`. Open them and use them.
@@ -177,6 +200,7 @@ skills/deckle-windows/SKILL.md     Windows behaviour with an original look; inst
 examples/                          six artifacts that pass
 examples/analog/                   seven more, in analog languages
 docs/screenshots/                  the renders shown above
+docs/comparison/                   the same four prompts with and without the skill, as run
 test/                              slop fixture and smoke test
 ```
 

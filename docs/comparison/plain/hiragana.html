@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiragana flashcards</title>
+<style>
+  :root {
+    --paper: #f3eee4;
+    --card: #fffdf8;
+    --ink: #1d1b18;
+    --muted: #6c655a;
+    --line: #d9d1c2;
+    --indigo: #2b4a78;
+    --vermilion: #c23b2e;
+    --matcha: #3f7a4b;
+    --on-fill: #fffdf8;
+    --mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif CJK JP", "Noto Serif JP", "MS PMincho", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #181614;
+      --card: #24211e;
+      --ink: #ece6da;
+      --muted: #a39b8d;
+      --line: #3b3631;
+      --indigo: #8fb0e6;
+      --vermilion: #ee7466;
+      --matcha: #7fc08c;
+      --on-fill: #181614;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 var(--sans);
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .wrap { max-width: 42rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: flex-end;
+    justify-content: space-between; gap: .75rem 1rem;
+    padding-bottom: 1rem; border-bottom: 1px solid var(--line);
+  }
+  h1 { margin: 0; font: 500 2rem/1.1 var(--mincho); letter-spacing: .08em; }
+  h1 small {
+    display: block; margin-top: .35rem;
+    font: 500 .75rem/1 var(--sans); letter-spacing: .14em;
+    text-transform: uppercase; color: var(--muted);
+  }
+
+  .tabs { display: inline-flex; border: 1px solid var(--ink); border-radius: 999px; padding: 2px; }
+  .tabs button {
+    border: 0; background: none; border-radius: 999px;
+    padding: .4rem .95rem; font-size: .9rem; min-height: 2.25rem;
+  }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+
+  .stats {
+    display: flex; gap: 1.5rem; align-items: baseline;
+    margin: 1rem 0 .4rem; font-size: .85rem; color: var(--muted);
+  }
+  .stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stats .spacer { flex: 1; }
+  .bar { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--indigo); transition: width .3s; }
+
+  /* Card */
+  .stage { display: flex; flex-direction: column; align-items: center; padding-top: 1.75rem; }
+  .card {
+    width: min(100%, 20rem); aspect-ratio: 1 / 1;
+    padding: 0; border: 0; background: none; perspective: 1100px;
+    border-radius: 14px;
+  }
+  .card-inner {
+    position: relative; display: block; width: 100%; height: 100%;
+    transform-style: preserve-3d;
+    transition: transform .45s cubic-bezier(.2, .7, .2, 1);
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card.no-anim .card-inner { transition: none; }
+  .face {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 1px 0 var(--line), 0 14px 30px -18px rgba(0, 0, 0, .35);
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    padding: 1rem;
+  }
+  .back { transform: rotateY(180deg); }
+  .card.ok .face { border-color: var(--matcha); box-shadow: 0 0 0 2px var(--matcha); }
+  .card.bad .face { border-color: var(--vermilion); box-shadow: 0 0 0 2px var(--vermilion); }
+
+  .kana { font: 500 clamp(5.5rem, 34vw, 9rem)/1 var(--mincho); }
+  .kana.two { font-size: clamp(4.25rem, 26vw, 7rem); letter-spacing: -.04em; }
+  .back .mini { font: 500 2rem/1 var(--mincho); color: var(--muted); }
+  .back .romaji { font-size: clamp(3rem, 16vw, 4.25rem); font-weight: 650; line-height: 1.15; letter-spacing: -.01em; }
+  .back .word { margin-top: .5rem; font-size: .95rem; color: var(--muted); text-align: center; }
+  .back .word span { font-family: var(--mincho); font-size: 1.15rem; color: var(--ink); }
+
+  .dots { position: absolute; top: .9rem; left: 0; right: 0; display: flex; justify-content: center; gap: 5px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--muted); }
+  .dots i.on { background: var(--indigo); border-color: var(--indigo); }
+  .tag {
+    position: absolute; bottom: .8rem; left: 0; right: 0; text-align: center;
+    font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  }
+
+  .controls {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem;
+    width: min(100%, 20rem); margin-top: 1.25rem; min-height: 3rem;
+  }
+  .btn {
+    flex: 1 1 0; min-height: 3rem; padding: .5rem 1rem;
+    border: 1px solid var(--ink); border-radius: 10px; background: none;
+    font-weight: 600; white-space: nowrap;
+  }
+  .btn.fill { background: var(--ink); color: var(--paper); }
+  .btn.again { border-color: var(--vermilion); color: var(--vermilion); }
+  .btn.good { border-color: var(--matcha); background: var(--matcha); color: var(--on-fill); }
+  .btn.small { flex: 0 0 auto; min-height: 2.25rem; padding: .25rem .8rem; font-weight: 500; font-size: .85rem; border-color: var(--line); }
+  .btn:active { transform: translateY(1px); }
+  kbd {
+    margin-left: .4rem; padding: 0 .35rem; border: 1px solid currentColor; border-radius: 4px;
+    font: 500 .7rem/1.5 var(--sans); opacity: .6;
+  }
+  @media (hover: none) { kbd { display: none; } }
+
+  form.controls input {
+    flex: 2 1 0; min-width: 0; min-height: 3rem; padding: .5rem .9rem;
+    border: 1px solid var(--ink); border-radius: 10px; background: var(--card);
+    font-size: 1.15rem; text-align: center;
+  }
+  form.controls input::placeholder { color: var(--muted); font-size: .95rem; }
+  .feedback { min-height: 1.5rem; margin-top: .6rem; font-weight: 600; text-align: center; }
+  .feedback.ok { color: var(--matcha); }
+  .feedback.bad { color: var(--vermilion); }
+  .listen { margin-top: .25rem; }
+
+  .empty { text-align: center; color: var(--muted); padding: 3rem 1rem; }
+
+  /* Deck picker */
+  .deck { margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+  .deck h2, .chart h2 {
+    margin: 0 0 .25rem; font-size: .75rem; font-weight: 600;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+  }
+  .group { margin-top: 1rem; }
+  .group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; }
+  .group-head h3 { margin: 0; font-size: .95rem; font-weight: 600; }
+  .group-head h3 span { font-weight: 400; color: var(--muted); }
+  .link { border: 0; background: none; padding: .35rem 0; color: var(--indigo); text-decoration: underline; text-underline-offset: 3px; font-size: .85rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .chip {
+    display: inline-flex; align-items: baseline; gap: .4rem;
+    min-height: 2.5rem; padding: .3rem .75rem;
+    border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted);
+  }
+  .chip b { font: 500 1.15rem/1 var(--mincho); color: var(--ink); }
+  .chip small { font-size: .8rem; }
+  .chip[aria-pressed="true"] { border-color: var(--ink); background: var(--card); color: var(--ink); }
+  .chip[aria-pressed="false"] b { color: var(--muted); }
+  .deck-foot { margin-top: 1.5rem; }
+
+  /* Chart */
+  .chart { padding-top: 1.5rem; }
+  .chart p { margin: 0 0 .5rem; color: var(--muted); font-size: .9rem; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: .6rem 0 1.75rem; }
+  .grid.three { grid-template-columns: repeat(3, 1fr); }
+  .cell {
+    --lvl: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: .55rem 0 .45rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card);
+    background: color-mix(in srgb, var(--indigo) calc(var(--lvl) * 9%), var(--card));
+  }
+  .cell b { font: 500 1.7rem/1.15 var(--mincho); }
+  .cell small { font-size: .78rem; color: var(--muted); }
+  .cell.new { border-style: dashed; }
+  .legend { display: flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--muted); }
+  .legend i { width: 1.1rem; height: 1.1rem; border: 1px solid var(--line); border-radius: 4px; background: color-mix(in srgb, var(--indigo) calc(var(--lvl) * 9%), var(--card)); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-inner, .bar i { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ひらがな<small>Hiragana flashcards</small></h1>
+    <div class="tabs" role="tablist" aria-label="Mode">
+      <button role="tab" data-mode="flip" aria-selected="true">Cards</button>
+      <button role="tab" data-mode="type" aria-selected="false">Type</button>
+      <button role="tab" data-mode="chart" aria-selected="false">Chart</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="study">
+      <div class="stats">
+        <span>Learned <b id="sLearned">0</b> of <b id="sDeck">0</b></span>
+        <span class="spacer"></span>
+        <span>Streak <b id="sStreak">0</b></span>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+
+      <div class="stage" id="stage">
+        <button class="card" id="card" type="button">
+          <span class="card-inner">
+            <span class="face front">
+              <span class="dots" id="dots" aria-hidden="true"></span>
+              <span class="kana" id="fKana" lang="ja"></span>
+              <span class="tag" id="fTag"></span>
+            </span>
+            <span class="face back">
+              <span class="mini" id="bKana" lang="ja"></span>
+              <span class="romaji" id="bRomaji"></span>
+              <span class="word" id="bWord"></span>
+            </span>
+          </span>
+        </button>
+
+        <div class="controls" id="flipControls">
+          <button class="btn fill" id="reveal" type="button">Show answer<kbd>Space</kbd></button>
+          <button class="btn again" id="again" type="button">Again<kbd>1</kbd></button>
+          <button class="btn good" id="good" type="button">Got it<kbd>2</kbd></button>
+        </div>
+
+        <form class="controls" id="typeForm" autocomplete="off">
+          <input id="answer" type="text" inputmode="text" aria-label="Romaji for this kana"
+                 placeholder="Type the romaji" autocapitalize="none" autocorrect="off" spellcheck="false">
+          <button class="btn fill" id="check" type="submit">Check</button>
+        </form>
+
+        <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+        <button class="btn small listen" id="listen" type="button" hidden>Listen</button>
+      </div>
+
+      <div class="empty" id="empty" hidden>No rows selected. Pick at least one row below to start.</div>
+
+      <section class="deck" aria-labelledby="deckH">
+        <h2 id="deckH">Rows in your deck</h2>
+        <div id="groups"></div>
+        <div class="deck-foot"><button class="link" id="reset" type="button">Reset progress</button></div>
+      </section>
+    </section>
+
+    <section class="chart" id="chart" hidden>
+      <p id="chartHint">Darker cells are the ones you know best.</p>
+      <div class="legend" aria-hidden="true">
+        New <i style="--lvl:0"></i><i style="--lvl:1"></i><i style="--lvl:2"></i><i style="--lvl:3"></i><i style="--lvl:4"></i><i style="--lvl:5"></i> Known
+      </div>
+      <div id="chartBody" style="margin-top:1.5rem"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Data ----------
+  var GROUPS = [
+    { id: 'basic', name: 'Basic', note: 'gojūon' },
+    { id: 'daku', name: 'Voiced', note: 'dakuten and handakuten' },
+    { id: 'yoon', name: 'Combined', note: 'yōon' }
+  ];
+  function R(id, group, kana, romaji) {
+    var k = kana.split(' '), r = romaji.split(' ');
+    return { id: id, group: group, cells: k.map(function (x, i) { return x === '-' ? null : { k: x, r: r[i], row: id }; }) };
+  }
+  var ROWS = [
+    R('a', 'basic', 'あ い う え お', 'a i u e o'),
+    R('ka', 'basic', 'か き く け こ', 'ka ki ku ke ko'),
+    R('sa', 'basic', 'さ し す せ そ', 'sa shi su se so'),
+    R('ta', 'basic', 'た ち つ て と', 'ta chi tsu te to'),
+    R('na', 'basic', 'な に ぬ ね の', 'na ni nu ne no'),
+    R('ha', 'basic', 'は ひ ふ へ ほ', 'ha hi fu he ho'),
+    R('ma', 'basic', 'ま み む め も', 'ma mi mu me mo'),
+    R('ya', 'basic', 'や - ゆ - よ', 'ya - yu - yo'),
+    R('ra', 'basic', 'ら り る れ ろ', 'ra ri ru re ro'),
+    R('wa', 'basic', 'わ - - - を', 'wa - - - wo'),
+    R('n', 'basic', 'ん - - - -', 'n - - - -'),
+    R('ga', 'daku', 'が ぎ ぐ げ ご', 'ga gi gu ge go'),
+    R('za', 'daku', 'ざ じ ず ぜ ぞ', 'za ji zu ze zo'),
+    R('da', 'daku', 'だ ぢ づ で ど', 'da ji zu de do'),
+    R('ba', 'daku', 'ば び ぶ べ ぼ', 'ba bi bu be bo'),
+    R('pa', 'daku', 'ぱ ぴ ぷ ぺ ぽ', 'pa pi pu pe po'),
+    R('kya', 'yoon', 'きゃ きゅ きょ', 'kya kyu kyo'),
+    R('sha', 'yoon', 'しゃ しゅ しょ', 'sha shu sho'),
+    R('cha', 'yoon', 'ちゃ ちゅ ちょ', 'cha chu cho'),
+    R('nya', 'yoon', 'にゃ にゅ にょ', 'nya nyu nyo'),
+    R('hya', 'yoon', 'ひゃ ひゅ ひょ', 'hya hyu hyo'),
+    R('mya', 'yoon', 'みゃ みゅ みょ', 'mya myu myo'),
+    R('rya', 'yoon', 'りゃ りゅ りょ', 'rya ryu ryo'),
+    R('gya', 'yoon', 'ぎゃ ぎゅ ぎょ', 'gya gyu gyo'),
+    R('ja', 'yoon', 'じゃ じゅ じょ', 'ja ju jo'),
+    R('bya', 'yoon', 'びゃ びゅ びょ', 'bya byu byo'),
+    R('pya', 'yoon', 'ぴゃ ぴゅ ぴょ', 'pya pyu pyo')
+  ];
+  // Other spellings accepted in Type mode.
+  var ALT = {
+    'し': ['si'], 'ち': ['ti'], 'つ': ['tu'], 'ふ': ['hu'], 'じ': ['zi'],
+    'ぢ': ['di', 'dji'], 'づ': ['du', 'dzu'], 'を': ['o'], 'ん': ['nn'],
+    'しゃ': ['sya'], 'しゅ': ['syu'], 'しょ': ['syo'],
+    'ちゃ': ['tya', 'cya'], 'ちゅ': ['tyu', 'cyu'], 'ちょ': ['tyo', 'cyo'],
+    'じゃ': ['jya', 'zya'], 'じゅ': ['jyu', 'zyu'], 'じょ': ['jyo', 'zyo']
+  };
+  var WORDS = {
+    'あ': 'あめ|ame|rain', 'い': 'いぬ|inu|dog', 'う': 'うみ|umi|sea', 'え': 'えき|eki|station', 'お': 'おちゃ|ocha|tea',
+    'か': 'かさ|kasa|umbrella', 'き': 'き|ki|tree', 'く': 'くも|kumo|cloud', 'け': 'けむり|kemuri|smoke', 'こ': 'こども|kodomo|child',
+    'さ': 'さかな|sakana|fish', 'し': 'しお|shio|salt', 'す': 'すし|sushi|sushi', 'せ': 'せみ|semi|cicada', 'そ': 'そら|sora|sky',
+    'た': 'たまご|tamago|egg', 'ち': 'ちず|chizu|map', 'つ': 'つき|tsuki|moon', 'て': 'て|te|hand', 'と': 'とり|tori|bird',
+    'な': 'なつ|natsu|summer', 'に': 'にく|niku|meat', 'ぬ': 'ぬの|nuno|cloth', 'ね': 'ねこ|neko|cat', 'の': 'のり|nori|seaweed',
+    'は': 'はな|hana|flower', 'ひ': 'ひ|hi|fire', 'ふ': 'ふね|fune|boat', 'へ': 'へや|heya|room', 'ほ': 'ほし|hoshi|star',
+    'ま': 'まど|mado|window', 'み': 'みず|mizu|water', 'む': 'むし|mushi|insect', 'め': 'め|me|eye', 'も': 'もり|mori|forest',
+    'や': 'やま|yama|mountain', 'ゆ': 'ゆき|yuki|snow', 'よ': 'よる|yoru|night',
+    'ら': 'らくだ|rakuda|camel', 'り': 'りんご|ringo|apple', 'る': 'くるま|kuruma|car', 'れ': 'れきし|rekishi|history', 'ろ': 'ろうそく|rōsoku|candle',
+    'わ': 'わに|wani|crocodile', 'を': 'ほんをよむ|hon o yomu|to read a book (the particle sounds like "o")', 'ん': 'ほん|hon|book',
+    'が': 'がっこう|gakkō|school', 'ぎ': 'ぎんこう|ginkō|bank', 'ぐ': 'かぐ|kagu|furniture', 'げ': 'げんき|genki|well, lively', 'ご': 'ごはん|gohan|rice, meal',
+    'ざ': 'ざっし|zasshi|magazine', 'じ': 'じかん|jikan|time', 'ず': 'みず|mizu|water', 'ぜ': 'かぜ|kaze|wind', 'ぞ': 'ぞう|zō|elephant',
+    'だ': 'だいがく|daigaku|university', 'ぢ': 'はなぢ|hanaji|nosebleed', 'づ': 'つづく|tsuzuku|to continue', 'で': 'でんわ|denwa|telephone', 'ど': 'どこ|doko|where',
+    'ば': 'ばら|bara|rose', 'び': 'びょういん|byōin|hospital', 'ぶ': 'ぶた|buta|pig', 'べ': 'べんとう|bentō|boxed lunch', 'ぼ': 'ぼうし|bōshi|hat',
+    'ぱ': 'いっぱい|ippai|full', 'ぴ': 'えんぴつ|enpitsu|pencil', 'ぷ': 'てんぷら|tenpura|tempura', 'ぺ': 'ぺこぺこ|pekopeko|starving', 'ぽ': 'さんぽ|sanpo|a walk'
+  };
+  var DEFAULT_ROWS = ['a', 'ka', 'sa'];
+  var LEARNED_AT = 3, MAX_BOX = 5;
+  var WEIGHT = [3, 2, 1.2, 0.7, 0.35, 0.15];
+
+  // ---------- State ----------
+  var KEY = 'hiragana-flashcards-v1';
+  var state = { boxes: {}, rows: DEFAULT_ROWS.slice(), mode: 'flip' };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && typeof saved === 'object') {
+      if (saved.boxes && typeof saved.boxes === 'object') state.boxes = saved.boxes;
+      if (Array.isArray(saved.rows)) state.rows = saved.rows.filter(function (id) { return ROWS.some(function (r) { return r.id === id; }); });
+      if (['flip', 'type', 'chart'].indexOf(saved.mode) >= 0) state.mode = saved.mode;
+    }
+  } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var cur = null, revealed = false, streak = 0, recent = [];
+  var canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var card = $('card'), answer = $('answer'), feedback = $('feedback');
+
+  // ---------- Helpers ----------
+  function deck() {
+    var out = [];
+    ROWS.forEach(function (row) {
+      if (state.rows.indexOf(row.id) < 0) return;
+      row.cells.forEach(function (c) { if (c) out.push(c); });
+    });
+    return out;
+  }
+  function box(k) { var b = state.boxes[k]; return typeof b === 'number' ? b : -1; }
+  function pick(d) {
+    var skip = recent.slice(-Math.min(2, d.length - 1));
+    var pool = d.filter(function (c) { return skip.indexOf(c.k) < 0; });
+    var total = 0, weights = pool.map(function (c) {
+      var b = box(c.k), w = b < 0 ? 1.2 : WEIGHT[b];
+      total += w; return w;
+    });
+    var x = Math.random() * total;
+    for (var i = 0; i < pool.length; i++) { x -= weights[i]; if (x <= 0) return pool[i]; }
+    return pool[pool.length - 1];
+  }
+  function speak(text) {
+    if (!canSpeak) return;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP'; u.rate = 0.8;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+  // ---------- Study ----------
+  function next() {
+    var d = deck();
+    if (!d.length) { cur = null; renderStudy(); return; }
+    cur = pick(d);
+    recent.push(cur.k); if (recent.length > 4) recent.shift();
+    revealed = false;
+    renderStudy(true);
+  }
+
+  function renderStats() {
+    var d = deck(), learned = d.filter(function (c) { return box(c.k) >= LEARNED_AT; }).length;
+    $('sDeck').textContent = d.length;
+    $('sLearned').textContent = learned;
+    $('sStreak').textContent = streak;
+    $('bar').style.width = d.length ? (learned / d.length * 100) + '%' : '0';
+  }
+
+  function renderStudy(fresh) {
+    renderStats();
+    var has = !!cur;
+    $('stage').hidden = !has;
+    $('empty').hidden = has;
+    if (!has) return;
+
+    var typing = state.mode === 'type';
+    if (fresh) {
+      // Swap content with the card face-up and no animation, so the new answer never shows.
+      card.classList.add('no-anim');
+      card.classList.remove('flipped', 'ok', 'bad');
+      void card.offsetWidth;
+      card.classList.remove('no-anim');
+      feedback.textContent = ''; feedback.className = 'feedback';
+      answer.value = '';
+    }
+    $('fKana').textContent = cur.k;
+    $('fKana').className = 'kana' + (cur.k.length > 1 ? ' two' : '');
+    $('bKana').textContent = cur.k;
+    $('bRomaji').textContent = cur.r;
+    var w = WORDS[cur.k];
+    if (w) {
+      w = w.split('|');
+      $('bWord').innerHTML = '<span lang="ja">' + esc(w[0]) + '</span> ' + esc(w[1]) + ' · ' + esc(w[2]);
+    } else { $('bWord').textContent = ''; }
+
+    var b = Math.max(0, box(cur.k)), dots = '';
+    for (var i = 0; i < MAX_BOX; i++) dots += '<i' + (i < b ? ' class="on"' : '') + '></i>';
+    $('dots').innerHTML = dots;
+    $('fTag').textContent = box(cur.k) < 0 ? 'New' : '';
+
+    card.classList.toggle('flipped', revealed);
+    card.setAttribute('aria-label', revealed ? cur.k + ', read ' + cur.r : (typing ? 'Kana ' + cur.k : 'Kana ' + cur.k + '. Show answer'));
+
+    $('flipControls').hidden = typing;
+    $('typeForm').hidden = !typing;
+    $('reveal').hidden = revealed;
+    $('again').hidden = $('good').hidden = !revealed;
+    answer.readOnly = revealed;
+    $('check').textContent = revealed ? 'Next' : 'Check';
+    $('listen').hidden = !(revealed && canSpeak);
+    if (typing && fresh) answer.focus({ preventScroll: true });
+  }
+
+  function reveal() {
+    if (!cur || revealed) return;
+    revealed = true;
+    renderStudy();
+    if (state.mode === 'flip') $('good').focus({ preventScroll: true });
+  }
+
+  function grade(ok) {
+    var b = Math.max(0, box(cur.k));
+    state.boxes[cur.k] = ok ? Math.min(MAX_BOX, b + 1) : 0;
+    streak = ok ? streak + 1 : 0;
+    save();
+  }
+
+  function gradeFlip(ok) {
+    if (!cur || !revealed || state.mode !== 'flip') return;
+    grade(ok);
+    next();
+    $('reveal').focus({ preventScroll: true });
+  }
+
+  function checkTyped() {
+    var val = answer.value.trim().toLowerCase().replace(/\s+/g, '');
+    if (!val) { answer.focus(); return; }
+    var ok = val === cur.r || (ALT[cur.k] || []).indexOf(val) >= 0;
+    grade(ok);
+    revealed = true;
+    renderStudy();
+    card.classList.add(ok ? 'ok' : 'bad');
+    feedback.className = 'feedback ' + (ok ? 'ok' : 'bad');
+    feedback.textContent = ok ? 'Correct' : 'Not quite: ' + cur.k + ' is "' + cur.r + '"';
+  }
+
+  // ---------- Deck picker ----------
+  function renderGroups() {
+    $('groups').innerHTML = GROUPS.map(function (g) {
+      var rows = ROWS.filter(function (r) { return r.group === g.id; });
+      var allOn = rows.every(function (r) { return state.rows.indexOf(r.id) >= 0; });
+      var count = rows.reduce(function (n, r) { return n + r.cells.filter(Boolean).length; }, 0);
+      return '<div class="group"><div class="group-head"><h3>' + g.name + ' <span>' + g.note + ', ' + count + ' kana</span></h3>' +
+        '<button class="link" type="button" data-group="' + g.id + '" data-on="' + (allOn ? 0 : 1) + '">' + (allOn ? 'Clear' : 'Select all') + '</button></div>' +
+        '<div class="chips">' + rows.map(function (r) {
+          var first = r.cells.filter(Boolean)[0];
+          var on = state.rows.indexOf(r.id) >= 0;
+          return '<button class="chip" type="button" data-row="' + r.id + '" aria-pressed="' + on + '"><b lang="ja">' + first.k + '</b><small>' + r.id + '</small></button>';
+        }).join('') + '</div></div>';
+    }).join('');
+  }
+
+  function deckChanged() {
+    save();
+    renderGroups();
+    if (!cur || state.rows.indexOf(cur.row) < 0) next(); else renderStudy();
+  }
+
+  $('groups').addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    var focusSel;
+    if (t.dataset.row) {
+      var i = state.rows.indexOf(t.dataset.row);
+      if (i >= 0) state.rows.splice(i, 1); else state.rows.push(t.dataset.row);
+      focusSel = '[data-row="' + t.dataset.row + '"]';
+    } else if (t.dataset.group) {
+      var on = t.dataset.on === '1';
+      ROWS.forEach(function (r) {
+        if (r.group !== t.dataset.group) return;
+        var j = state.rows.indexOf(r.id);
+        if (on && j < 0) state.rows.push(r.id);
+        if (!on && j >= 0) state.rows.splice(j, 1);
+      });
+      focusSel = '[data-group="' + t.dataset.group + '"]';
+    } else return;
+    deckChanged();
+    var el = $('groups').querySelector(focusSel);
+    if (el) el.focus({ preventScroll: true });
+  });
+
+  $('reset').addEventListener('click', function () {
+    if (!confirm('Reset progress for every kana? This cannot be undone.')) return;
+    state.boxes = {}; streak = 0; recent = [];
+    save(); next();
+  });
+
+  // ---------- Chart ----------
+  function renderChart() {
+    $('chartHint').textContent = 'Darker cells are the ones you know best.' + (canSpeak ? ' Select a kana to hear it.' : '');
+    $('chartBody').innerHTML = GROUPS.map(function (g) {
+      var rows = ROWS.filter(function (r) { return r.group === g.id; });
+      return '<h2>' + g.name + '</h2><div class="grid' + (g.id === 'yoon' ? ' three' : '') + '">' + rows.map(function (r) {
+        return r.cells.map(function (c) {
+          if (!c) return '<div></div>';
+          var b = box(c.k);
+          return '<button class="cell' + (b < 0 ? ' new' : '') + '" type="button" style="--lvl:' + Math.max(0, b) + '" data-k="' + c.k +
+            '" aria-label="' + c.k + ', ' + c.r + '"><b lang="ja">' + c.k + '</b><small>' + c.r + '</small></button>';
+        }).join('');
+      }).join('') + '</div>';
+    }).join('');
+  }
+  $('chartBody').addEventListener('click', function (e) {
+    var t = e.target.closest('.cell'); if (t) speak(t.dataset.k);
+  });
+
+  // ---------- Mode ----------
+  function setMode(mode) {
+    state.mode = mode; save();
+    document.querySelectorAll('.tabs button').forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.dataset.mode === mode));
+    });
+    var chart = mode === 'chart';
+    $('chart').hidden = !chart;
+    $('study').hidden = chart;
+    if (chart) { renderChart(); return; }
+    if (!cur) next();
+    else { revealed = false; renderStudy(true); }
+  }
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (t) setMode(t.dataset.mode);
+  });
+
+  // ---------- Events ----------
+  card.addEventListener('click', function () { if (state.mode === 'flip') reveal(); });
+  $('reveal').addEventListener('click', reveal);
+  $('again').addEventListener('click', function () { gradeFlip(false); });
+  $('good').addEventListener('click', function () { gradeFlip(true); });
+  $('listen').addEventListener('click', function () { if (cur) speak(cur.k); });
+  $('typeForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!cur) return;
+    if (revealed) next(); else checkTyped();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (state.mode !== 'flip' || !cur || e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = e.target.tagName;
+    if (tag === 'INPUT') return;
+    if (!revealed) {
+      if ((e.key === ' ' || e.key === 'Enter') && tag !== 'BUTTON') { e.preventDefault(); reveal(); }
+    } else if (e.key === '1' || e.key === 'ArrowLeft') { e.preventDefault(); gradeFlip(false); }
+    else if (e.key === '2' || e.key === 'ArrowRight') { e.preventDefault(); gradeFlip(true); }
+  });
+
+  renderGroups();
+  setMode(state.mode);
+})();
+</script>
+</body>
+</html>

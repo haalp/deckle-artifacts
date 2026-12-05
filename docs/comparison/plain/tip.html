@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split the bill</title>
+<style>
+  :root {
+    --table: #e9e4d8; --paper: #fffdf7; --ink: #23201b; --muted: #6f685c;
+    --rule: #cfc8b8; --accent: #b8321f; --accent-ink: #fff; --field: #f6f2e7;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --table: #171512; --paper: #24211c; --ink: #f1ebdd; --muted: #a59d8d;
+      --rule: #453f35; --accent: #ef6a52; --accent-ink: #1b0b07; --field: #1c1915;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--table); color: var(--ink);
+    font: 16px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: grid; place-items: start center; padding: 32px 16px 48px;
+  }
+  main {
+    width: 100%; max-width: 420px; background: var(--paper);
+    padding: 28px 24px 34px; position: relative;
+    box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.12);
+  }
+  /* torn receipt edge */
+  main::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
+    background:
+      linear-gradient(135deg, var(--paper) 50%, transparent 50%) 0 0 / 12px 10px repeat-x,
+      linear-gradient(225deg, var(--paper) 50%, transparent 50%) 0 0 / 12px 10px repeat-x;
+  }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  header { text-align: center; padding-bottom: 18px; border-bottom: 2px dashed var(--rule); margin-bottom: 22px; }
+  h1 { margin: 0; font-size: 1.6rem; letter-spacing: -.01em; text-wrap: balance; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; }
+  .group { margin-bottom: 20px; border: 0; padding: 0; min-width: 0; }
+  label.cap, legend {
+    display: block; padding: 0; margin-bottom: 8px; font-size: .78rem; font-weight: 600;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  }
+  .money { display: flex; align-items: center; background: var(--field); border: 1px solid var(--rule); border-radius: 6px; }
+  .money span { padding-left: 14px; color: var(--muted); font-size: 1.5rem; }
+  .money input {
+    flex: 1; min-width: 0; border: 0; background: transparent; color: inherit;
+    font-size: 1.5rem; padding: 10px 14px 10px 6px; text-align: right; outline: none;
+  }
+  .money:focus-within, .custom:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tips label { position: relative; }
+  .tips input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .tips span {
+    display: block; text-align: center; padding: 11px 0; border: 1px solid var(--rule);
+    border-radius: 6px; background: var(--field); font-weight: 600;
+  }
+  .tips input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .tips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .custom {
+    margin-top: 8px; display: flex; align-items: center; gap: 8px; background: var(--field);
+    border: 1px solid var(--rule); border-radius: 6px; padding: 0 14px;
+  }
+  .custom label { flex: 1; font-size: .9rem; color: var(--muted); }
+  .custom input { width: 5ch; border: 0; background: transparent; color: inherit; font-size: 1rem; padding: 10px 0; text-align: right; outline: none; }
+  .stepper { display: flex; align-items: center; gap: 12px; }
+  .stepper button {
+    width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--rule);
+    background: var(--field); color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer;
+  }
+  .stepper button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .stepper button:disabled { opacity: .35; cursor: default; }
+  .stepper button:focus-visible, .check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .stepper input {
+    width: 3.5ch; border: 0; background: transparent; color: inherit; font-size: 1.6rem;
+    text-align: center; outline: none; -moz-appearance: textfield; appearance: textfield;
+  }
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .stepper .who { color: var(--muted); font-size: .9rem; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: .95rem; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+  .totals { border-top: 2px dashed var(--rule); padding-top: 16px; margin-top: 24px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; color: var(--muted); }
+  .row b { color: var(--ink); font-weight: 500; }
+  .each { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); text-align: center; }
+  .each .cap { font-size: .78rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .each output { display: block; font-size: clamp(2.4rem, 13vw, 3.4rem); font-weight: 700; line-height: 1.1; color: var(--accent); overflow-wrap: anywhere; }
+  .note { min-height: 1.4em; margin: 6px 0 0; font-size: .85rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Split the bill</h1>
+    <p>Tip included, nobody shorted</p>
+  </header>
+
+  <div class="group">
+    <label class="cap" for="bill">Bill before tip</label>
+    <div class="money mono"><span aria-hidden="true">$</span>
+      <input id="bill" class="mono" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" autofocus>
+    </div>
+  </div>
+
+  <fieldset class="group">
+    <legend>Tip</legend>
+    <div class="tips mono">
+      <label><input type="radio" name="tip" value="15"><span>15%</span></label>
+      <label><input type="radio" name="tip" value="18"><span>18%</span></label>
+      <label><input type="radio" name="tip" value="20" checked><span>20%</span></label>
+      <label><input type="radio" name="tip" value="25"><span>25%</span></label>
+    </div>
+    <div class="custom">
+      <label for="custom">Or your own percentage</label>
+      <input id="custom" class="mono" type="text" inputmode="decimal" placeholder="0" autocomplete="off"><span class="mono" aria-hidden="true">%</span>
+    </div>
+  </fieldset>
+
+  <div class="group">
+    <label class="cap" for="people">Friends splitting</label>
+    <div class="stepper">
+      <button type="button" id="minus" aria-label="One fewer person">&minus;</button>
+      <input id="people" class="mono" type="number" min="1" max="99" step="1" value="2" inputmode="numeric">
+      <button type="button" id="plus" aria-label="One more person">+</button>
+      <span class="who" id="who">people</span>
+    </div>
+  </div>
+
+  <label class="check"><input type="checkbox" id="round"> Round each share up to the next dollar</label>
+
+  <section class="totals mono" aria-live="polite">
+    <div class="row"><span>Bill</span><b id="oBill">$0.00</b></div>
+    <div class="row"><span id="tipLabel">Tip (20%)</span><b id="oTip">$0.00</b></div>
+    <div class="row"><span>Total</span><b id="oTotal">$0.00</b></div>
+    <div class="each">
+      <div class="cap" id="eachLabel">Each person pays</div>
+      <output id="oEach" for="bill custom people round">$0.00</output>
+      <p class="note" id="note"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var bill = $('bill'), custom = $('custom'), people = $('people'), round = $('round');
+  var radios = document.querySelectorAll('input[name="tip"]');
+
+  function num(s) {
+    var n = parseFloat(String(s).replace(/[^0-9.]/g, ''));
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  function fmt(cents) {
+    return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function pct(p) { return (Math.round(p * 10) / 10) + '%'; }
+  function count() {
+    var n = Math.floor(Number(people.value));
+    return Math.min(99, Math.max(1, isFinite(n) ? n : 1));
+  }
+  function tipPct() {
+    if (custom.value.trim() !== '') return Math.min(num(custom.value), 100);
+    var r = document.querySelector('input[name="tip"]:checked');
+    return r ? Number(r.value) : 0;
+  }
+
+  function update() {
+    var billC = Math.round(num(bill.value) * 100);
+    var p = tipPct(), n = count();
+    var tipC = Math.round(billC * p / 100);
+    var totalC = billC + tipC;
+    var note = '', each;
+
+    if (round.checked && totalC > 0) {
+      each = Math.ceil(totalC / n / 100) * 100;
+      var extra = each * n - totalC;
+      tipC += extra; totalC = each * n;
+      if (extra > 0) note = 'Rounding adds ' + fmt(extra) + ' to the tip' +
+        (billC ? ', making it ' + pct(tipC / billC * 100) + '.' : '.');
+    } else {
+      each = Math.floor(totalC / n);
+      var rem = totalC - each * n;
+      if (rem > 0) {
+        note = rem + (rem === 1 ? ' person pays ' : ' people pay ') + fmt(each + 1) +
+          ', the rest pay ' + fmt(each) + '.';
+        each += 1;
+      }
+    }
+
+    $('oBill').textContent = fmt(billC);
+    $('tipLabel').textContent = 'Tip (' + pct(billC && round.checked ? tipC / billC * 100 : p) + ')';
+    $('oTip').textContent = fmt(tipC);
+    $('oTotal').textContent = fmt(totalC);
+    $('oEach').textContent = fmt(each);
+    $('eachLabel').textContent = n === 1 ? 'You pay' : (note && !round.checked ? 'Each person pays up to' : 'Each of ' + n + ' pays');
+    $('note').textContent = note;
+    $('who').textContent = n === 1 ? 'person (just you)' : 'people';
+    $('minus').disabled = n <= 1;
+    $('plus').disabled = n >= 99;
+  }
+
+  function step(d) { people.value = Math.min(99, Math.max(1, count() + d)); update(); }
+  $('minus').addEventListener('click', function () { step(-1); });
+  $('plus').addEventListener('click', function () { step(1); });
+  people.addEventListener('blur', function () { people.value = count(); });
+
+  custom.addEventListener('input', function () {
+    var on = custom.value.trim() !== '';
+    radios.forEach(function (r) { if (on) r.checked = false; });
+    if (!on && !document.querySelector('input[name="tip"]:checked')) radios[2].checked = true;
+    update();
+  });
+  radios.forEach(function (r) {
+    r.addEventListener('change', function () { custom.value = ''; update(); });
+  });
+  [bill, people, round].forEach(function (el) { el.addEventListener('input', update); });
+  bill.addEventListener('blur', function () {
+    var v = num(bill.value);
+    bill.value = v ? v.toFixed(2) : '';
+  });
+  update();
+})();
+</script>
+</body>
+</html>
