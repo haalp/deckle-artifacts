@@ -70,6 +70,22 @@ Read `references/craft.md` and `references/motion.md`.
 
 Striking never costs use: body text at 4.5:1, visible labels, every state drawn, everything reachable by keyboard.
 
+### Commit before you code
+
+A sound concept drawn in flat fills and hairlines is still the quiet default. The first draft is where it goes timid, so write these four lines as a comment at the top of the file before any markup, and build to them:
+
+```html
+<!-- material: what the hero is made of, and how that shows (grain, gloss, translucency, thickness, edge)
+     light:    where it comes from, and what it does when the pointer or the data moves
+     bold:     the one decision a cautious designer would cut
+     at rest:  what is already moving or lit before anyone touches it -->
+```
+
+- **Material is drawn, not named.** "Glass" that is a flat rectangle with a border is not glass. If the hero would look the same as solid fills in a slide deck, it has no material yet.
+- **The light answers.** Something on the hero responds to the pointer or to the data as lit matter would: a highlight that travels, a shadow that lengthens, a sheen that turns, a colour that floods.
+- **The bold move is large.** It takes a third of the window or more: a colour that covers the stage, a numeral as tall as the window, a surface that tilts, a field computed for every pixel. A small flourish in a corner does not count.
+- **It comes from the subject.** If the bold move could be pasted onto a different artifact unchanged, it is decoration. Find the one this subject owns.
+
 ## 6. Tokens first
 
 Open the `<style>` with a `:root` block that holds the whole plan:
@@ -123,7 +139,9 @@ The linter only finds what is wrong. It cannot tell you the artifact is good. Th
 node scripts/shots.mjs path/to/artifact.html out/
 ```
 
-It writes a 390px and a 1440px screenshot, warns about sideways scroll, and lists anything that scrolls at desktop size. Look at the desktop one and answer the eight questions in `references/craft.md` ("The bar"): concept, thumbnail, swap, hero, light, zoom, sibling, use.
+It writes a 390px and a 1440px screenshot, warns about sideways scroll, and lists anything that scrolls at desktop size. Without Playwright it falls back to Chrome's own headless screenshot. Do not skip the look: a draft nobody looked at ships with overlaps. Look at the desktop one and answer the eight questions in `references/craft.md` ("The bar"): concept, thumbnail, swap, hero, light, zoom, sibling, use.
+
+Then check the screenshot against the four lines you wrote in section 5. Can you see the material, the light and the bold move in a still image at thumbnail size? If the picture reads as flat shapes on a tinted background, the draft went timid: raise it now. And look for collisions: any label that touches or overlaps another mark is a defect.
 
 For each "no", make one revision. Then publish. One critique pass, not a loop.
 

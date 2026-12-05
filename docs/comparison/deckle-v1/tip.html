@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tip and Split</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- deckle-allow: colour-budget Each friend needs their own glaze colour so a wedge can be matched to a row; the colours are data, the chrome has none -->
+<style>
+/*
+  Language: GLAZED PLATE
+  Material  a glazed enamel plate lying on a matt table
+  Light     one lamp, up and to the left; nothing emits
+  Geometry  one disc, radial cuts that show the table through them, pills and hairlines for controls
+  Type      heavy grotesque numerals set huge, small mono labels with units
+  Colour    grey-green table, near-black ink; the only colour is the glaze, one per friend
+  Motion    the plate recuts itself on a spring when the numbers change
+  Layout    strip (bill, tip) over the plate; the people at the table listed beside it
+  Object    plate = bill, hatched rim = tip (true by area), wedge = one friend, cut = who pays what
+*/
+:root {
+  --table: #dfe5dc;
+  --table-2: #eef1ea;
+  --ink: #14211b;
+  --ink-2: #46564d;
+  --rule: #b4bfb4;
+  --hub: #f7f8f3;
+  --signal: #1b3bd6;
+  --alert: #a3260f;
+  --shade: rgb(20 33 27);
+  --hi: rgb(255 255 255);
+  --on-glaze: #14211b;
+  --g0: #ff7a59; --g1: #ffc94a; --g2: #7fd3a2; --g3: #6fb7ff;
+  --g4: #f5a3d0; --g5: #c9d94e; --g6: #58d0cf; --g7: #e9b28a;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --table: #111815; --table-2: #18211d; --ink: #e8eee6; --ink-2: #a3b1a6;
+    --rule: #33413a; --hub: #0d1310; --signal: #9db1ff; --alert: #ff9a80;
+    --shade: rgb(0 0 0); --hi: rgb(255 255 255);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --table: #111815; --table-2: #18211d; --ink: #e8eee6; --ink-2: #a3b1a6;
+  --rule: #33413a; --hub: #0d1310; --signal: #9db1ff; --alert: #ff9a80;
+  --shade: rgb(0 0 0); --hi: rgb(255 255 255);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--table); color: var(--ink);
+  font-family: var(--display); font-size: 1rem; line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+body::before { /* table grain */
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .09; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+button, input, select { font: inherit; color: inherit; }
+.label, label.label {
+  display: block; font-family: var(--mono); font-size: .75rem; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--ink-2);
+}
+
+.app { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 26rem; }
+
+/* ---------- stage ---------- */
+.stage { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 1.5rem 2rem 1rem; }
+.strip { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3rem; align-items: end; }
+.billrow { display: flex; align-items: baseline; gap: .5rem; border-bottom: 2px solid var(--ink); }
+#cur {
+  appearance: none; border: 0; background: transparent; cursor: pointer;
+  font-size: 2.25rem; font-weight: 600; padding: 0 .15rem; border-radius: .25rem;
+}
+#bill {
+  flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; padding: 0;
+  font-size: clamp(3.5rem, 7.2vw, 6.5rem); font-weight: 800; letter-spacing: -.045em; line-height: 1;
+}
+#bill:focus-visible { outline-offset: 6px; }
+.hint { margin: .4rem 0 0; font-family: var(--mono); font-size: .75rem; color: var(--ink-2); min-height: 1.1em; }
+.hint.bad { color: var(--alert); }
+
+.tiphead { display: flex; align-items: baseline; justify-content: space-between; }
+#tipout { font-size: 3rem; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+#tip { width: 100%; margin: .55rem 0 .6rem; accent-color: var(--ink); cursor: pointer; }
+.presets { display: flex; gap: .4rem; }
+.presets button { flex: 1; padding: .3rem 0; }
+
+.btn {
+  border: 1px solid var(--ink); background: transparent; border-radius: 999px;
+  padding: .45rem 1rem; font-family: var(--mono); font-size: .8125rem; cursor: pointer;
+}
+.btn:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.btn:active { transform: translateY(1px); }
+.btn[aria-pressed="true"], .btn.solid { background: var(--ink); color: var(--table-2); }
+.btn.solid:hover { background: color-mix(in srgb, var(--ink) 85%, var(--table)); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+.plate { position: relative; min-height: 0; }
+#disc { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+#disc text { font-family: var(--display); fill: var(--on-glaze); }
+#disc .mono { font-family: var(--mono); }
+#disc .scale { fill: var(--ink-2); font-family: var(--mono); font-size: 15px; }
+#disc .tick { stroke: var(--ink-2); stroke-width: 1.5; }
+#disc .cut { stroke: var(--table); stroke-width: 5; stroke-linecap: round; }
+#disc .hubtxt { fill: var(--ink); }
+#disc .hubsub { fill: var(--ink-2); font-family: var(--mono); font-size: 14px; letter-spacing: .06em; }
+.knob { cursor: grab; outline: none; touch-action: none; }
+.knob:active { cursor: grabbing; }
+.knob .hit { fill: transparent; }
+.knob .dot { fill: var(--hub); stroke: var(--ink); stroke-width: 3; }
+.knob.tipknob .dot { fill: var(--ink); stroke: var(--hub); }
+.knob:hover .dot { stroke-width: 5; }
+.knob:focus-visible .dot { stroke: var(--signal); stroke-width: 7; }
+.legend {
+  position: absolute; left: 0; bottom: 0; margin: 0; max-width: 13.5rem;
+  font-family: var(--mono); font-size: .75rem; color: var(--ink-2); line-height: 1.5;
+}
+.legend b { color: var(--ink); font-weight: 500; }
+
+/* ---------- side ---------- */
+.side {
+  min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent;
+  background: var(--table-2); border-left: 1px solid var(--rule);
+  padding: 1.5rem 1.5rem 1.25rem; display: flex; flex-direction: column; gap: 1rem;
+}
+h1 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+.cols, .rows li {
+  display: grid; grid-template-columns: .875rem minmax(0, 1fr) 3.4rem 5.6rem 1.75rem;
+  gap: .6rem; align-items: center;
+}
+.cols { padding-bottom: .35rem; border-bottom: 1px solid var(--ink); }
+.cols span:nth-child(3), .cols span:nth-child(4), .pc, .amt { text-align: right; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { border-bottom: 1px solid var(--rule); height: 2.6rem; }
+.sw { width: .875rem; height: .875rem; border-radius: 50%; border: 1px solid var(--ink); }
+.nm { width: 100%; min-width: 0; border: 0; background: transparent; padding: .3rem .25rem; font-weight: 600; border-radius: .25rem; }
+.nm:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.pc { font-family: var(--mono); font-size: .8125rem; color: var(--ink-2); }
+.amt { font-weight: 800; font-size: 1.125rem; }
+.rm { border: 0; background: transparent; width: 1.75rem; height: 1.75rem; border-radius: 50%; cursor: pointer; font-size: 1.1rem; line-height: 1; color: var(--ink-2); }
+.rm:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
+.rm:disabled { opacity: .3; cursor: not-allowed; }
+.acts { display: flex; gap: .5rem; flex-wrap: wrap; }
+.check { display: flex; gap: .6rem; align-items: center; font-size: .9375rem; cursor: pointer; }
+.check input { width: 1.1rem; height: 1.1rem; accent-color: var(--ink); margin: 0; }
+.sum { margin: auto 0 0; border-top: 1px solid var(--ink); padding-top: .6rem; }
+.sum div { display: flex; justify-content: space-between; align-items: baseline; padding: .15rem 0; }
+.sum dt { font-family: var(--mono); font-size: .8125rem; color: var(--ink-2); }
+.sum dd { margin: 0; font-weight: 600; }
+.sum .tot dt { color: var(--ink); }
+.sum .tot dd { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; }
+.copyrow { display: flex; align-items: center; gap: .75rem; }
+#status { font-family: var(--mono); font-size: .75rem; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .rm, .nm { transition: background-color .12s, transform .08s; }
+  .knob .dot { transition: stroke-width .12s; }
+}
+
+@media (max-width: 960px) {
+  html, body { height: auto; }
+  .app { display: block; height: auto; }
+  .stage { display: block; padding: 1.25rem 1rem 1rem; }
+  .strip { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .plate { margin-top: 1rem; }
+  #disc { height: auto; aspect-ratio: 1; }
+  .legend { position: static; max-width: none; margin-top: .5rem; }
+  .side { border-left: 0; border-top: 1px solid var(--rule); overflow: visible; padding: 1.25rem 1rem 2rem; }
+  .sum { margin-top: .5rem; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <header class="strip">
+      <div>
+        <label class="label" for="bill">Bill before tip</label>
+        <div class="billrow">
+          <select id="cur" aria-label="Currency">
+            <option>$</option><option>€</option><option>£</option>
+          </select>
+          <input id="bill" type="text" inputmode="decimal" autocomplete="off" value="86.40" aria-describedby="billhint">
+        </div>
+        <p class="hint" id="billhint">Sample bill and names. Type your own.</p>
+      </div>
+      <div>
+        <div class="tiphead">
+          <label class="label" for="tip">Tip</label>
+          <output id="tipout" for="tip">18%</output>
+        </div>
+        <input id="tip" type="range" min="0" max="40" step="1" value="18">
+        <div class="presets" id="presets" role="group" aria-label="Common tips"></div>
+      </div>
+    </header>
+
+    <div class="plate">
+      <svg id="disc" viewBox="-475 -475 950 950" role="group" aria-label="The bill as a plate. Each wedge is one friend's share and the hatched rim is the tip.">
+        <defs>
+          <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="9" style="stroke:var(--on-glaze)" stroke-width="3.2" opacity=".42"/>
+          </pattern>
+          <radialGradient id="gloss" cx=".3" cy=".24" r=".85">
+            <stop offset="0" style="stop-color:var(--hi)" stop-opacity=".34"/>
+            <stop offset=".45" style="stop-color:var(--hi)" stop-opacity="0"/>
+            <stop offset="1" style="stop-color:var(--shade)" stop-opacity=".16"/>
+          </radialGradient>
+          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+        </defs>
+        <g id="gScale" aria-hidden="true"></g>
+        <g id="gDyn" aria-hidden="true"></g>
+        <g id="gKnobs"></g>
+      </svg>
+      <p class="legend"><b>Solid</b> is the bill, the <b>hatched rim</b> is the tip, drawn true by area. Drag a knob on a cut to change who pays what. Drag the dark knob to change the tip. Arrow keys move a focused knob. Outer scale: share of the bill.</p>
+    </div>
+  </main>
+
+  <aside class="side" aria-label="Who pays what">
+    <h1>At the table</h1>
+    <div>
+      <div class="cols label" aria-hidden="true"><span></span><span>Name</span><span>Share</span><span>Owes</span><span></span></div>
+      <ul class="rows" id="rows"></ul>
+    </div>
+    <div class="acts">
+      <button class="btn solid" id="add" type="button">Add a friend</button>
+      <button class="btn" id="even" type="button">Split evenly</button>
+    </div>
+    <label class="check" for="round"><input type="checkbox" id="round"><span id="roundlbl">Round each share up to a whole $1</span></label>
+    <dl class="sum">
+      <div><dt>Bill</dt><dd id="sBill"></dd></div>
+      <div><dt id="sTipL">Tip</dt><dd id="sTip"></dd></div>
+      <div class="tot"><dt>Total</dt><dd id="sTot"></dd></div>
+    </dl>
+    <div class="copyrow">
+      <button class="btn" id="copy" type="button">Copy the split</button>
+      <span id="status" role="status"></span>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const R0 = 330, HUB = 112, MINW = 0.02, MAXF = 8, TAU = Math.PI * 2;
+  const PRESETS = [10, 15, 18, 20, 25];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let uid = 0;
+  const S = {
+    bill: 8640, tip: 18, round: false, cur: '$',
+    friends: [
+      { id: uid++, name: 'Mira', w: .30, c: 0 },
+      { id: uid++, name: 'Tomas', w: .25, c: 1 },
+      { id: uid++, name: 'Jules', w: .25, c: 2 },
+      { id: uid++, name: 'Sam', w: .20, c: 3 }
+    ]
+  };
+  let calc, dragging = false, raf = 0;
+  const D = { w: S.friends.map(f => f.w), v: S.friends.map(() => 0), tip: 18, tv: 0 };
+
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const money = c => S.cur + (c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pct = w => (Math.round(w * 1000) / 10).toString() + '%';
+  const pt = (a, r) => [+(r * Math.sin(a * TAU)).toFixed(2), +(-r * Math.cos(a * TAU)).toFixed(2)];
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const nameOf = (f, i) => f.name.trim() || 'Friend ' + (i + 1);
+
+  function split() {
+    const exact = S.bill * (1 + S.tip / 100);
+    let owed;
+    if (S.round) {
+      owed = S.friends.map(f => Math.ceil(f.w * exact / 100 - 1e-9) * 100);
+    } else {
+      // largest remainder, so the shares add up to the total to the cent
+      const T = Math.round(exact), raw = S.friends.map(f => f.w * T);
+      owed = raw.map(Math.floor);
+      const left = T - owed.reduce((a, b) => a + b, 0);
+      raw.map((r, i) => [r - Math.floor(r), i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => owed[i]++);
+    }
+    const total = owed.reduce((a, b) => a + b, 0);
+    return { owed, total, tipC: total - S.bill, pct: S.bill ? (total - S.bill) / S.bill * 100 : S.tip };
+  }
+  function normalise() {
+    const s = S.friends.reduce((a, f) => a + f.w, 0);
+    S.friends.forEach(f => f.w /= s);
+  }
+  const cum = i => S.friends.slice(0, i + 1).reduce((a, f) => a + f.w, 0);
+
+  /* ---------- static scale ---------- */
+  (function scale() {
+    let h = '';
+    for (let i = 0; i < 100; i++) {
+      const [x1, y1] = pt(i / 100, 404), [x2, y2] = pt(i / 100, i % 5 ? 410 : 419);
+      h += `<line class="tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    }
+    [[0, '0'], [.25, '25%'], [.5, '50%'], [.75, '75%']].forEach(([a, t]) => {
+      const [x, y] = pt(a, 446);
+      h += `<text class="scale" x="${x}" y="${y + 5}" text-anchor="middle">${t}</text>`;
+    });
+    $('gScale').innerHTML = h;
+  })();
+
+  /* ---------- plate ---------- */
+  function draw() {
+    const n = S.friends.length;
+    const ws = D.w.map(w => Math.max(w, .001)), sum = ws.reduce((a, b) => a + b, 0);
+    const R = R0 * Math.sqrt(1 + Math.max(D.tip, 0) / 100);
+    let a = 0, wedges = '', cuts = '', labels = '';
+    const bounds = [];
+    S.friends.forEach((f, i) => {
+      const span = ws[i] / sum, a1 = a + span, big = span > .5 ? 1 : 0;
+      const [x0, y0] = pt(a, R), [x1, y1] = pt(a1, R);
+      wedges += `<path style="fill:var(--g${f.c})" d="M0 0L${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}Z"/>`;
+      const [cx, cy] = pt(a, HUB - 6);
+      cuts += `<line class="cut" x1="${cx}" y1="${cy}" x2="${x0}" y2="${y0}"/>`;
+      if (span >= .035) {
+        const [lx, ly] = pt(a + span / 2, 226), nm = nameOf(f, i);
+        if (span >= .1) {
+          labels += `<text x="${lx}" y="${ly - 8}" text-anchor="middle" font-size="24" font-weight="600">${esc(nm.length > 11 ? nm.slice(0, 10) + '…' : nm)}</text>` +
+            `<text x="${lx}" y="${ly + 26}" text-anchor="middle" font-size="34" font-weight="800" letter-spacing="-1">${esc(money(calc.owed[i]))}</text>`;
+        } else {
+          labels += `<text x="${lx}" y="${ly + 7}" text-anchor="middle" font-size="20" font-weight="700">${esc(nm.slice(0, 2))}</text>`;
+        }
+      }
+      a = a1; bounds.push(a1);
+    });
+    const tot = money(calc.total), size = Math.min(50, 330 / tot.length);
+    $('gDyn').innerHTML =
+      `<circle cx="12" cy="20" r="${R}" style="fill:var(--shade)" opacity=".34" filter="url(#soft)"/>` +
+      wedges +
+      `<path fill="url(#hatch)" fill-rule="evenodd" d="M${-R} 0A${R} ${R} 0 1 0 ${R} 0A${R} ${R} 0 1 0 ${-R} 0ZM${-R0} 0A${R0} ${R0} 0 1 0 ${R0} 0A${R0} ${R0} 0 1 0 ${-R0} 0Z"/>` +
+      `<circle r="${R0}" fill="none" style="stroke:var(--on-glaze)" stroke-width="1.5" opacity=".55"/>` +
+      cuts +
+      `<circle r="${R}" fill="url(#gloss)"/>` + labels +
+      `<circle cx="3" cy="5" r="${HUB}" style="fill:var(--shade)" opacity=".3"/>` +
+      `<circle r="${HUB}" style="fill:var(--hub)"/>` +
+      `<text class="hubsub" y="-36" text-anchor="middle">TOTAL WITH TIP</text>` +
+      `<text class="hubtxt" y="${size * .36}" text-anchor="middle" font-size="${size}" font-weight="800" letter-spacing="-1.5">${esc(tot)}</text>` +
+      `<text class="hubsub" y="48" text-anchor="middle">${esc(money(calc.tipC))} tip</text>`;
+    // knobs
+    const ks = $('gKnobs').children;
+    for (let i = 0; i < n - 1; i++) {
+      const [x, y] = pt(bounds[i], R0);
+      ks[i].setAttribute('transform', `translate(${x} ${y})`);
+    }
+    const [tx, ty] = pt(0, R);
+    ks[n - 1].setAttribute('transform', `translate(${tx} ${ty})`);
+  }
+
+  function step() {
+    raf = 0;
+    let moving = false;
+    S.friends.forEach((f, i) => {
+      D.v[i] = (D.v[i] + (f.w - D.w[i]) * .14) * .72; D.w[i] += D.v[i];
+      if (Math.abs(D.v[i]) > 2e-4 || Math.abs(f.w - D.w[i]) > 2e-4) moving = true;
+    });
+    D.tv = (D.tv + (calc.pct - D.tip) * .14) * .72; D.tip += D.tv;
+    if (Math.abs(D.tv) > .01 || Math.abs(calc.pct - D.tip) > .01) moving = true;
+    if (!moving) snap();
+    draw();
+    if (moving) raf = requestAnimationFrame(step);
+  }
+  function snap() {
+    D.w = S.friends.map(f => f.w); D.v = D.w.map(() => 0); D.tip = calc.pct; D.tv = 0;
+  }
+  function settle() {
+    if (reduce.matches || dragging) { snap(); draw(); }
+    else if (!raf) raf = requestAnimationFrame(step);
+  }
+
+  /* ---------- knobs ---------- */
+  function svgPoint(e) {
+    return new DOMPoint(e.clientX, e.clientY).matrixTransform($('disc').getScreenCTM().inverse());
+  }
+  function setCut(i, c) {
+    const lo = (i ? cum(i - 1) : 0) + MINW, hi = (i < S.friends.length - 2 ? cum(i + 1) : 1) - MINW;
+    if (hi < lo) return;
+    const d = clamp(c, lo, hi) - cum(i);
+    S.friends[i].w += d; S.friends[i + 1].w -= d;
+    update();
+  }
+  function setTip(t) { S.tip = clamp(Math.round(t), 0, 40); update(); }
+
+  function buildKnobs() {
+    const g = $('gKnobs'), n = S.friends.length;
+    let h = '';
+    for (let i = 0; i < n - 1; i++)
+      h += `<g class="knob" tabindex="0" role="slider" data-cut="${i}" aria-valuemin="0" aria-valuemax="100"><circle class="hit" r="30"/><circle class="dot" r="13"/></g>`;
+    h += `<g class="knob tipknob" tabindex="0" role="slider" data-tip="1" aria-label="Tip" aria-valuemin="0" aria-valuemax="40"><circle class="hit" r="30"/><circle class="dot" r="13"/></g>`;
+    g.innerHTML = h;
+    [...g.children].forEach(k => {
+      const isTip = k.dataset.tip, i = +k.dataset.cut;
+      const move = e => {
+        const p = svgPoint(e);
+        if (isTip) return setTip((Math.pow(Math.hypot(p.x, p.y) / R0, 2) - 1) * 100);
+        let f = (Math.atan2(p.x, -p.y) / TAU + 1) % 1;
+        const cur = cum(i);
+        if (f - cur > .5) f -= 1; else if (cur - f > .5) f += 1;
+        setCut(i, Math.round(f * 200) / 200);
+      };
+      k.addEventListener('pointerdown', e => { e.preventDefault(); k.focus(); k.setPointerCapture(e.pointerId); dragging = true; move(e); });
+      k.addEventListener('pointermove', e => { if (dragging && k.hasPointerCapture(e.pointerId)) move(e); });
+      const end = () => { dragging = false; };
+      k.addEventListener('pointerup', end); k.addEventListener('pointercancel', end);
+      k.addEventListener('keydown', e => {
+        const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        if (isTip) setTip(S.tip + d); else setCut(i, Math.round((cum(i) + d * .01) * 200) / 200);
+      });
+    });
+  }
+  function labelKnobs() {
+    const ks = $('gKnobs').children, n = S.friends.length;
+    for (let i = 0; i < n - 1; i++) {
+      const a = S.friends[i], b = S.friends[i + 1];
+      ks[i].setAttribute('aria-label', `Cut between ${nameOf(a, i)} and ${nameOf(b, i + 1)}`);
+      ks[i].setAttribute('aria-valuenow', Math.round(cum(i) * 100));
+      ks[i].setAttribute('aria-valuetext', `${nameOf(a, i)} ${pct(a.w)}, ${nameOf(b, i + 1)} ${pct(b.w)}`);
+    }
+    ks[n - 1].setAttribute('aria-valuenow', S.tip);
+    ks[n - 1].setAttribute('aria-valuetext', S.tip + ' percent');
+  }
+
+  /* ---------- rows ---------- */
+  function buildRows() {
+    const n = S.friends.length;
+    $('rows').innerHTML = S.friends.map((f, i) =>
+      `<li><span class="sw" style="background:var(--g${f.c})"></span>` +
+      `<input class="nm" id="name-${f.id}" data-i="${i}" maxlength="18" autocomplete="off" aria-label="Name of friend ${i + 1}" value="${esc(f.name)}">` +
+      `<span class="pc"></span><output class="amt" for="name-${f.id}"></output>` +
+      `<button class="rm" type="button" data-i="${i}" ${n <= 2 ? 'disabled' : ''}>×</button></li>`).join('');
+    $('add').disabled = n >= MAXF;
+    buildKnobs();
+  }
+  $('rows').addEventListener('input', e => {
+    if (!e.target.classList.contains('nm')) return;
+    S.friends[+e.target.dataset.i].name = e.target.value;
+    update();
+  });
+  $('rows').addEventListener('click', e => {
+    const b = e.target.closest('.rm');
+    if (!b || S.friends.length <= 2) return;
+    const i = +b.dataset.i;
+    S.friends.splice(i, 1); D.w.splice(i, 1); D.v.splice(i, 1);
+    normalise(); buildRows(); update();
+    $('add').focus();
+  });
+  $('add').addEventListener('click', () => {
+    const n = S.friends.length;
+    if (n >= MAXF) return;
+    const used = S.friends.map(f => f.c);
+    let c = 0; while (used.includes(c)) c++;
+    S.friends.forEach(f => f.w *= n / (n + 1));
+    const f = { id: uid++, name: 'Friend ' + (n + 1), w: 1 / (n + 1), c };
+    S.friends.push(f); D.w.push(0); D.v.push(0);
+    normalise(); buildRows(); update();
+    const el = $('name-' + f.id); el.focus(); el.select();
+  });
+  $('even').addEventListener('click', () => { S.friends.forEach(f => f.w = 1 / S.friends.length); update(); });
+
+  /* ---------- strip ---------- */
+  $('presets').innerHTML = PRESETS.map(p => `<button class="btn" type="button" data-p="${p}">${p}%</button>`).join('');
+  $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTip(+b.dataset.p); });
+  $('tip').addEventListener('input', e => setTip(+e.target.value));
+  $('bill').addEventListener('input', e => {
+    const raw = e.target.value.replace(/[^\d.,]/g, '').replace(/,(\d{1,2})$/, '.$1').replace(/,/g, '');
+    const v = parseFloat(raw), hint = $('billhint');
+    if (!isFinite(v) || v > 1e7) {
+      hint.textContent = 'Enter the bill as a number, like 86.40.'; hint.classList.add('bad');
+      return;
+    }
+    hint.textContent = ''; hint.classList.remove('bad');
+    S.bill = Math.round(v * 100); update();
+  });
+  $('cur').addEventListener('change', e => { S.cur = e.target.value; update(); });
+  $('round').addEventListener('change', e => { S.round = e.target.checked; update(); });
+  $('copy').addEventListener('click', async () => {
+    const lines = [`Bill ${money(S.bill)} + tip ${money(calc.tipC)} (${calc.pct.toFixed(1)}%) = ${money(calc.total)}`]
+      .concat(S.friends.map((f, i) => `${nameOf(f, i)}: ${money(calc.owed[i])}`));
+    let ok = false;
+    try { await navigator.clipboard.writeText(lines.join('\n')); ok = true; } catch (err) { ok = false; }
+    $('status').textContent = ok ? 'Copied ' + lines.length + ' lines.' : 'Copying is blocked in this window.';
+  });
+
+  /* ---------- update ---------- */
+  function update() {
+    calc = split();
+    $('tip').value = S.tip; $('tipout').textContent = S.tip + '%';
+    [...$('presets').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === S.tip));
+    [...$('rows').children].forEach((li, i) => {
+      const f = S.friends[i];
+      li.querySelector('.pc').textContent = pct(f.w);
+      li.querySelector('.amt').textContent = money(calc.owed[i]);
+      li.querySelector('.rm').setAttribute('aria-label', 'Remove ' + nameOf(f, i));
+    });
+    $('roundlbl').textContent = `Round each share up to a whole ${S.cur}1`;
+    $('sBill').textContent = money(S.bill);
+    $('sTipL').textContent = `Tip, ${calc.pct.toFixed(1)}% of the bill`;
+    $('sTip').textContent = money(calc.tipC);
+    $('sTot').textContent = money(calc.total);
+    $('status').textContent = '';
+    labelKnobs();
+    settle();
+  }
+
+  buildRows();
+  calc = split(); snap();
+  update();
+})();
+</script>
+</body>
+</html>

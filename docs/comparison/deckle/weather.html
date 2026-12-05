@@ -3,650 +3,604 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seven Day Sky</title>
+<title>Seven-Day Sky</title>
+<!-- material: the atmosphere itself, computed per pixel: sky graded by the sun's altitude, cloud as noise that thickens with cover, a sea that mirrors it darker, grain over all
+     light:    the sun, at its true altitude for this latitude and date; scrubbing moves it along its arc, floods the readout column with that hour's sky and lays glitter on the water
+     bold:     no icons and no cards: the window is one continuous strip of seven days and six nights of sky, and the numeral's weight is set by temperature, its width by wind
+     at rest:  the whole week is already lit, the sun stands on today's arc at 14:00, the readout column is the colour of that hour -->
+<!-- language: "Meteogram sky". Material air and water; light the sun only; geometry square, hairlines, no radius;
+     type one variable grotesque driven by data plus a mono for units; colour comes from the sky, ink is one warm white; motion a weighted cursor.
+     Its cliche: frosted cards over a blue blob with a sun emoji. Signature: the sun's true arc for the date, and a wind barb.
+     layout: readout column left, the week as one field right, day keys under the field as its time axis. -->
+<!-- one theme on purpose: the field is its own day and night, so the chrome stays a night ground in both host themes -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/*
-  Language: "Synoptic sky".
-  Material  the air itself: one computed field of sky, edge to edge, with hairlines ruled over it
-  Light     one sun (a moon in the dark theme) that stands over the chosen day and dims under cloud
-  Geometry  no boxes; hairlines, one square-cornered pane for the chosen day, station-plot glyphs
-  Type      a variable grotesque whose weight follows cloud cover; mono for values and units
-  Colour    sky blue to overcast grey as ground, deep ink, the temperature ribbon as the one colour moment
-  Motion    the sun travels to the chosen day on a spring; numerals count; the pane slides
-  Cliche avoided: frosted cards over a blurred blob, cartoon weather icons.
-  Signature: the forecaster's station plot (disc filled by eighths of cloud, wind barb in knots).
-  Layout: a readout above one week-wide sky; seven columns are the seven days; a ribbon of low to high
-  temperature crosses all of them on a real degree scale.
-*/
 :root {
-  --clear-hi: #86b9e4;
-  --clear-lo: #dcecf4;
-  --cloud-hi: #aeb7bd;
-  --cloud-lo: #dfe2e2;
-  --sky-base: #cfe0ea;
-  --ink: #0d1a25;
-  --ink-2: #263a49;
-  --hair: rgba(13, 26, 37, 0.22);
-  --hair-soft: rgba(13, 26, 37, 0.1);
-  --pane: rgba(255, 255, 255, 0.3);
-  --pane-hover: rgba(255, 255, 255, 0.14);
-  --sun: #fff6d6;
-  --sun-glow: 0.75;
-  --rain: #1d3f66;
-  --cold: #2c5cb5;
-  --mild: #f3f6f4;
-  --warm: #e58a2b;
-  --focus: #0d1a25;
-  --grain: 0.1;
-  --font-display: "Bricolage Grotesque", "Avenir Next Condensed", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --gutter: 3.5rem;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --clear-hi: #081529;
-    --clear-lo: #1c3655;
-    --cloud-hi: #191e24;
-    --cloud-lo: #30383f;
-    --sky-base: #14202e;
-    --ink: #eef4f8;
-    --ink-2: #bccad5;
-    --hair: rgba(238, 244, 248, 0.24);
-    --hair-soft: rgba(238, 244, 248, 0.1);
-    --pane: rgba(255, 255, 255, 0.08);
-    --pane-hover: rgba(255, 255, 255, 0.04);
-    --sun: #e6ecf5;
-    --sun-glow: 0.22;
-    --rain: #9fc0e6;
-    --cold: #5f93ea;
-    --mild: #d5dde1;
-    --warm: #f0a650;
-    --focus: #eef4f8;
-    --grain: 0.14;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --clear-hi: #081529;
-  --clear-lo: #1c3655;
-  --cloud-hi: #191e24;
-  --cloud-lo: #30383f;
-  --sky-base: #14202e;
-  --ink: #eef4f8;
-  --ink-2: #bccad5;
-  --hair: rgba(238, 244, 248, 0.24);
-  --hair-soft: rgba(238, 244, 248, 0.1);
-  --pane: rgba(255, 255, 255, 0.08);
-  --pane-hover: rgba(255, 255, 255, 0.04);
-  --sun: #e6ecf5;
-  --sun-glow: 0.22;
-  --rain: #9fc0e6;
-  --cold: #5f93ea;
-  --mild: #d5dde1;
-  --warm: #f0a650;
-  --focus: #eef4f8;
-  --grain: 0.14;
   color-scheme: dark;
+  /* chrome */
+  --ground: #070b14;
+  --plate: #0c1220;
+  --plate-on: #1a2438;
+  --ink: #f3efe6;
+  --ink-soft: #b9bdc6;
+  --rule: #2a3449;
+  /* sky material, by sun altitude (zenith, horizon) */
+  --night-z: #060918;  --night-h: #0d1328;
+  --dusk-z: #1c2a5e;   --dusk-h: #e27c52;
+  --low-z: #2f66b0;    --low-h: #f4bd8a;
+  --day-z: #1c62be;    --day-h: #9cc6e8;
+  --cloud-lit: #e8eaee; --cloud-night: #1e2230;
+  --sea-deep: #040a14;
+  /* traces */
+  --sun: #ffe9b0;
+  --warm: #ffb054;
+  --cold: #7fd0ff;
+  --rain: #8fd8f2;
+  /* readout column, set from the hour's sky by script */
+  --hour-top: #123f7c;
+  --hour-low: #2a4d70;
+  --display: "Bricolage Grotesque", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-
-* { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
 body {
-  background: var(--sky-base);
+  background: var(--ground);
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--display);
+  font-size: 1rem;
+  line-height: 1.35;
   -webkit-font-smoothing: antialiased;
 }
 .app {
-  position: relative;
   height: 100%;
-  min-height: 40rem;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: 25rem minmax(0, 1fr);
+}
+
+/* ---------- readout column: the sky at the chosen hour ---------- */
+.readout {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem 2rem 1.5rem;
+  background: linear-gradient(to bottom, var(--hour-top), var(--hour-low));
+  border-right: 1px solid var(--rule);
   overflow: hidden;
 }
-#sky, .grain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.grain { opacity: var(--grain); mix-blend-mode: soft-light; }
-.strip, .readout, .week, .legend { position: relative; z-index: 1; }
-
-.sr {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip-path: inset(50%); white-space: nowrap;
-}
-
-/* strip */
-.strip {
-  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
-  padding: 0.9rem 1.5rem 0.9rem var(--gutter);
-  border-bottom: 1px solid var(--hair);
-}
-.strip h1 {
-  font-family: var(--font-display);
-  font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em;
-  font-variation-settings: "wdth" 85;
-}
-.sample { color: var(--ink-2); }
-.seg {
-  margin-left: auto; display: flex; border: 1px solid var(--ink);
-}
-.seg label {
-  position: relative; padding: 0.3rem 0.8rem; cursor: pointer; user-select: none;
-}
-.seg label + label { border-left: 1px solid var(--ink); }
-.seg label:hover { background: var(--pane); }
-.seg label:active { background: var(--hair); }
-.seg label:has(input:checked) { background: var(--ink); color: var(--sky-base); }
-.seg label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
-
-/* readout */
-.readout {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: end; gap: 2.5rem;
-  padding: 0.5rem 1.5rem 1.1rem var(--gutter);
-}
-.big {
-  font-family: var(--font-display);
-  font-size: clamp(7rem, 15.5vw, 14rem);
-  line-height: 0.8; letter-spacing: -0.05em;
-  font-variation-settings: "wdth" 78, "wght" var(--wght, 500);
-  min-width: 2.1ch; padding-top: 0.08em;
-}
-.big sup { font-size: 0.28em; letter-spacing: 0; vertical-align: 1.75em; margin-left: 0.15em; font-variation-settings: "wdth" 90, "wght" 500; }
-.said { min-width: 0; padding-bottom: 0.35rem; }
-.said h2 {
-  font-family: var(--font-display);
-  font-size: 2.1rem; line-height: 1.05; font-weight: 600; letter-spacing: -0.02em;
-  font-variation-settings: "wdth" 85; text-wrap: balance;
-}
-.said p { color: var(--ink-2); margin-top: 0.3rem; max-width: 62ch; }
-.facts {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin-top: 1rem; border-top: 1px solid var(--hair);
-}
-.facts div { padding: 0.55rem 0.8rem 0 0; }
-.facts div + div { border-left: 1px solid var(--hair-soft); padding-left: 0.8rem; }
-.facts dt { color: var(--ink-2); font-size: 0.72rem; }
-.facts dd { font-size: 1.05rem; font-weight: 600; white-space: nowrap; }
-.facts dd small { font-size: 0.72rem; font-weight: 400; color: var(--ink-2); }
-
-/* week */
-.week {
-  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
-  padding-left: var(--gutter);
-  border-top: 1px solid var(--hair);
-  min-height: 0;
-}
-.week svg.ribbon { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.pane {
-  position: absolute; top: 0; bottom: 0; left: var(--gutter);
-  width: calc((100% - var(--gutter)) / 7);
-  background: var(--pane);
-  border-left: 1px solid var(--hair); border-right: 1px solid var(--hair);
-  transform: translateX(calc(var(--sel, 0) * 100%));
+.readout::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: var(--grain);
+  opacity: .16;
+  mix-blend-mode: soft-light;
   pointer-events: none;
 }
-.col {
-  position: relative; min-width: 0;
-  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-  padding: 0.8rem 0.25rem 0.9rem; text-align: center; cursor: pointer;
-  border-left: 1px solid var(--hair-soft);
+.readout > * { position: relative; }
+.place { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+h1 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
+.mono { font-family: var(--mono); font-size: .75rem; letter-spacing: .02em; color: var(--ink-soft); }
+.sample {
+  margin: .5rem 0 0;
+  font-family: var(--mono); font-size: .75rem; color: var(--ink);
 }
-.col:hover { background: var(--pane-hover); }
-.col:active { background: var(--pane); }
-.col:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -4px; }
-.col .dow {
-  display: block; font-family: var(--font-display); font-size: 1.35rem; font-weight: 600;
-  font-variation-settings: "wdth" 85; line-height: 1.1;
+.when { margin: 2.25rem 0 0; font-size: 1.125rem; font-weight: 500; }
+.temp {
+  margin: 0 0 0 -.06em;
+  font-size: 13.5rem;
+  line-height: .86;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "opsz" 96, "wght" var(--w, 500), "wdth" var(--wd, 100);
+  white-space: nowrap;
 }
-.col:has(input:checked) .dow { font-weight: 800; }
-.col .date { color: var(--ink-2); font-size: 0.72rem; }
-.col .foot { display: flex; flex-direction: column; align-items: center; }
-.col .foot span { white-space: nowrap; }
-.col .foot .dim { color: var(--ink-2); font-size: 0.72rem; }
-.glyph { width: 5rem; height: 5rem; display: block; }
-.glyph .ring { fill: none; stroke: var(--ink); stroke-width: 1.6; }
-.glyph .fill { fill: var(--ink); }
-.glyph .barb { stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; fill: none; }
-.glyph .flag { fill: var(--ink); stroke: var(--ink); stroke-width: 1; stroke-linejoin: round; }
+.temp sup { font-size: .32em; vertical-align: top; position: relative; top: .25em; letter-spacing: 0; margin-left: .08em;
+  font-variation-settings: "opsz" 48, "wght" 400, "wdth" 100; }
+.phrase { margin: .9rem 0 0; font-size: 1.6rem; font-weight: 500; letter-spacing: -.01em; }
+.facts {
+  margin: 1.5rem 0 0; padding: 0;
+  display: grid; grid-template-columns: 6.5rem minmax(0, 1fr);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.facts dt, .facts dd {
+  margin: 0; padding: .42rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  font-family: var(--mono); font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.facts dt { color: var(--ink-soft); }
+.facts dd { display: flex; align-items: center; gap: .5rem; justify-content: flex-end; text-align: right; }
+.barb { width: 2.5rem; height: 2.5rem; flex: none; overflow: visible; margin: -.7rem 0; }
+.barb * { stroke: var(--ink); stroke-width: 1.4; fill: none; stroke-linecap: round; }
+.barb circle { fill: var(--ink); stroke: none; }
+.foot { margin-top: auto; padding-top: 1.25rem; display: grid; gap: .75rem; }
+.units { display: inline-flex; border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); width: max-content; padding: 0; margin: 0; }
+.units legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.units input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.units label {
+  display: block; padding: .4rem .95rem; cursor: pointer;
+  font-family: var(--mono); font-size: .8125rem; color: var(--ink);
+}
+.units label:hover { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.units input:checked + label { background: var(--ink); color: var(--ground); }
+.units input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 3px; }
+.units label:active { transform: translateY(1px); }
+.legend { margin: 0; font-family: var(--mono); font-size: .6875rem; line-height: 1.55; color: var(--ink-soft); }
+kbd { font: inherit; color: var(--ink); }
 
-.ribbon .grid { stroke: var(--hair-soft); stroke-width: 1; }
-.ribbon .tick { stroke: var(--ink); stroke-width: 1; }
-.ribbon text { font-family: var(--font-mono); font-size: 11.5px; fill: var(--ink-2); }
-.ribbon text.val { font-size: 14px; font-weight: 600; fill: var(--ink); }
-.ribbon .band { opacity: 0.9; }
-.ribbon .edge { fill: none; stroke: var(--ink); stroke-width: 1.4; }
-.ribbon .dot { fill: var(--sky-base); stroke: var(--ink); stroke-width: 1.4; }
-.ribbon .dot.on { fill: var(--ink); }
-
-/* legend */
-.legend {
-  display: flex; flex-wrap: wrap; gap: 0.2rem 2rem;
-  padding: 0.6rem 1.5rem 0.7rem var(--gutter);
-  border-top: 1px solid var(--hair);
-  color: var(--ink-2); font-size: 0.72rem;
+/* ---------- the week ---------- */
+.week { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.field { position: relative; min-height: 0; cursor: crosshair; touch-action: pan-y; background: var(--night-z); }
+.field canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.field::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--grain); opacity: .13; mix-blend-mode: soft-light; pointer-events: none;
 }
-.legend b { color: var(--ink); font-weight: 600; }
+.field:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
+.day {
+  appearance: none; border: 0; border-left: 1px solid var(--rule); border-top: 3px solid transparent;
+  margin: 0; padding: .6rem .75rem .8rem; min-width: 0;
+  background: var(--plate); color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer;
+  display: grid; gap: .1rem;
+}
+.day:first-child { border-left: 0; }
+.day:hover { background: color-mix(in srgb, var(--plate-on) 55%, var(--plate)); }
+.day:active { background: var(--plate-on); }
+.day[aria-pressed="true"] { background: var(--plate-on); border-top-color: var(--sun); }
+.day:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.day b { font-size: 1.125rem; font-weight: 600; }
+.day .date { font-family: var(--mono); font-size: .6875rem; color: var(--ink-soft); }
+.day .hl { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: .25rem; }
+.day .hl i { font-style: normal; font-weight: 300; color: var(--ink-soft); margin-left: .35em; }
+.day .say { font-size: .8125rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day .mm { font-family: var(--mono); font-size: .6875rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.day .mm.wet { color: var(--rain); }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pane { transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .col, .seg label { transition: background-color 120ms linear; }
-  .big { transition: font-variation-settings 260ms ease-out; }
+  .day, .units label { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
 }
 
 @media (max-width: 960px) {
-  :root { --gutter: 2.1rem; }
-  html, body, .app { height: auto; }
-  .app { min-height: 0; }
-  .strip, .readout, .legend { padding-right: 1rem; padding-left: 1rem; }
-  .readout { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
-  .big { font-size: 7rem; }
-  .said h2 { font-size: 1.5rem; }
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .facts div, .facts div + div { border-left: 0; padding: 0.5rem 0.5rem 0 0; }
-  .week { height: 31rem; }
-  .col { padding-left: 0; padding-right: 0; }
-  .col .dow { font-size: 0.95rem; }
-  .col .date, .col .foot .dim { font-size: 0.62rem; }
-  .col .foot { font-size: 0.62rem; }
-  .glyph { width: 2.9rem; height: 2.9rem; }
-  .ribbon text { font-size: 10px; }
-  .ribbon text.val { font-size: 11px; }
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: minmax(0, 1fr); }
+  .readout { border-right: 0; padding: 1.25rem 1rem 1.25rem; }
+  .when { margin-top: 1.25rem; }
+  .temp { font-size: 9.5rem; }
+  .foot { margin-top: 1.25rem; }
+  .field { height: 22rem; }
+  .day { padding: .5rem .3rem .6rem; }
+  .day b { font-size: .875rem; }
+  .day .date, .day .say { display: none; }
+  .day .hl { font-size: .9375rem; display: grid; }
+  .day .hl i { margin-left: 0; }
+  .day .mm { font-size: .625rem; }
 }
 </style>
 </head>
 <body>
-<main class="app" id="app">
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <svg class="grain" aria-hidden="true"><filter id="gr"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#gr)"/></svg>
-
-  <header class="strip">
-    <h1>Seven day sky</h1>
-    <span class="sample">Sample data, not a forecast</span>
-    <div class="seg" role="radiogroup" aria-label="Units">
-      <label><input class="sr" type="radio" name="units" id="units-metric" value="metric" checked>°C · mm · km/h</label>
-      <label><input class="sr" type="radio" name="units" id="units-imperial" value="imperial">°F · in · mph</label>
+<main class="app">
+  <section class="readout" aria-label="Conditions at the chosen hour">
+    <div class="place">
+      <h1>Lisbon</h1>
+      <span class="mono">38.72° N, 9.14° W</span>
     </div>
-  </header>
+    <p class="sample">Sample forecast. Sun times are computed for the real date.</p>
 
-  <section class="readout" aria-live="polite">
-    <div class="big" id="big" aria-hidden="true">0<sup>°C</sup></div>
-    <div class="said">
-      <h2 id="headline"></h2>
-      <p id="sentence"></p>
-      <dl class="facts">
-        <div><dt>High</dt><dd id="f-hi"></dd></div>
-        <div><dt>Low</dt><dd id="f-lo"></dd></div>
-        <div><dt>Precipitation</dt><dd id="f-pr"></dd></div>
-        <div><dt>Wind</dt><dd id="f-wi"></dd></div>
-        <div><dt>Cloud · humidity</dt><dd id="f-cl"></dd></div>
-      </dl>
+    <p class="when" id="when"></p>
+    <p class="temp" id="temp"></p>
+    <p class="phrase" id="phrase"></p>
+
+    <dl class="facts">
+      <dt>Wind</dt>
+      <dd><svg class="barb" id="barb" viewBox="-20 -20 40 40" role="img" aria-label="Wind barb"></svg><span id="wind"></span></dd>
+      <dt>Cloud</dt><dd id="cloud"></dd>
+      <dt>Rain</dt><dd id="rain"></dd>
+      <dt>Sun</dt><dd id="alt"></dd>
+      <dt>Sunrise</dt><dd id="rise"></dd>
+      <dt>Sunset</dt><dd id="set"></dd>
+      <dt>Day range</dt><dd id="range"></dd>
+    </dl>
+
+    <div class="foot">
+      <fieldset class="units">
+        <legend>Temperature unit</legend>
+        <input type="radio" name="unit" id="unit-c" value="C" checked><label for="unit-c">°C</label>
+        <input type="radio" name="unit" id="unit-f" value="F"><label for="unit-f">°F</label>
+      </fieldset>
+      <p class="legend">
+        Numeral: weight is temperature, width is wind.<br>
+        Barb: feather 10 kn, half 5 kn, staff upwind.<br>
+        Sky keys: <kbd>←</kbd> <kbd>→</kbd> hour, <kbd>PgUp</kbd> <kbd>PgDn</kbd> day, <kbd>Home</kbd> <kbd>End</kbd> week.
+      </p>
     </div>
   </section>
 
-  <section class="week" id="week" role="radiogroup" aria-label="Day, arrow keys to move">
-    <div class="pane" id="pane"></div>
-    <svg class="ribbon" id="ribbon" aria-hidden="true"></svg>
+  <section class="week" aria-label="Seven days">
+    <div class="field" id="field" role="slider" tabindex="0"
+         aria-label="Hour of the week" aria-valuemin="0" aria-valuemax="167" aria-valuenow="14">
+      <canvas id="sky" aria-hidden="true"></canvas>
+    </div>
+    <div class="days" id="days"></div>
   </section>
-
-  <footer class="legend">
-    <span><b>Disc</b> cloud cover, filled in eighths (oktas)</span>
-    <span><b>Barb</b> points to where the wind comes from; half stroke 5 kn, full stroke 10 kn</span>
-    <span><b>Ribbon</b> daily low to high on the scale at left</span>
-    <span><b>Streaks</b> 14 per mm of rain, slanted by wind</span>
-    <span><b>Numeral weight</b> follows cloud cover</span>
-  </footer>
 </main>
 
 <script>
-(function () {
-  "use strict";
-
-  /* Sample week. Temperatures in deg C, rain in mm, wind in knots, direction in degrees the wind comes from. */
-  var SAMPLE = [
-    { hi: 7, lo: 2,  okta: 6, mm: 1.2,  prob: 40, kn: 14, dir: 230, hum: 78 },
-    { hi: 9, lo: 4,  okta: 8, mm: 12.4, prob: 90, kn: 26, dir: 200, hum: 91 },
-    { hi: 8, lo: 5,  okta: 8, mm: 6.8,  prob: 80, kn: 31, dir: 250, hum: 88 },
-    { hi: 5, lo: 0,  okta: 3, mm: 0,    prob: 5,  kn: 12, dir: 310, hum: 64 },
-    { hi: 3, lo: -3, okta: 0, mm: 0,    prob: 0,  kn: 4,  dir: 350, hum: 58 },
-    { hi: 4, lo: -2, okta: 2, mm: 0,    prob: 10, kn: 8,  dir: 90,  hum: 61 },
-    { hi: 6, lo: 1,  okta: 7, mm: 2.6,  prob: 55, kn: 17, dir: 160, hum: 80 }
+(() => {
+  /* ---------- sample week (labelled as sample in the interface) ---------- */
+  const LAT = 38.72, LON = -9.14;
+  const DAYS = [
+    { hi: 16, lo: 10, cloud: .25, rain: 0,    peak: 12, wind: 14, dir: 340, say: "Mostly clear" },
+    { hi: 17, lo: 11, cloud: .10, rain: 0,    peak: 12, wind: 9,  dir: 20,  say: "Clear" },
+    { hi: 15, lo: 12, cloud: .70, rain: 1.2,  peak: 21, wind: 22, dir: 230, say: "Clouding over" },
+    { hi: 14, lo: 11, cloud: .95, rain: 14.5, peak: 11, wind: 38, dir: 240, say: "Rain and wind" },
+    { hi: 13, lo: 9,  cloud: .80, rain: 6.0,  peak: 16, wind: 30, dir: 290, say: "Showers" },
+    { hi: 13, lo: 7,  cloud: .35, rain: 0.2,  peak: 4,  wind: 18, dir: 330, say: "Clearing" },
+    { hi: 15, lo: 8,  cloud: .15, rain: 0,    peak: 12, wind: 11, dir: 10,  say: "Clear" }
   ];
-  var DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var DOW_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-  var COMPASS_LONG = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+  const HOURS = 168;
+  const WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const PTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 
-  var today = new Date();
-  var days = SAMPLE.map(function (d, i) {
-    var t = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
-    var o = Object.assign({}, d);
-    o.dow = i === 0 ? "Today" : DOW[t.getDay()];
-    o.dowLong = i === 0 ? "Today" : DOW_LONG[t.getDay()];
-    o.date = t.getDate() + " " + MON[t.getMonth()];
-    return o;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+  const rad = Math.PI / 180;
+
+  /* ---------- real dates and real sun ---------- */
+  const today = new Date();
+  const lastSun = (y, m) => { const d = new Date(Date.UTC(y, m + 1, 0)); return d.getUTCDate() - d.getUTCDay(); };
+  const lisbonOffset = d => {
+    const y = d.getUTCFullYear(), t = d.getTime() + 12 * 36e5;
+    return t >= Date.UTC(y, 2, lastSun(y, 2), 1) && t < Date.UTC(y, 9, lastSun(y, 9), 1) ? 1 : 0;
+  };
+  DAYS.forEach((d, i) => {
+    d.date = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + i));
+    const n = Math.round((d.date - Date.UTC(d.date.getUTCFullYear(), 0, 0)) / 864e5);
+    const B = 2 * Math.PI * (n - 81) / 364;
+    d.decl = -23.44 * Math.cos(2 * Math.PI * (n + 10) / 365) * rad;
+    d.shift = LON / 15 + (9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B)) / 60 - lisbonOffset(d.date);
+    const c = (Math.sin(-0.833 * rad) - Math.sin(LAT * rad) * Math.sin(d.decl)) / (Math.cos(LAT * rad) * Math.cos(d.decl));
+    const H0 = Math.acos(clamp(c, -1, 1)) / rad / 15;
+    d.rise = 12 - H0 - d.shift; d.set = 12 + H0 - d.shift;
   });
+  const sunAlt = t => {                         /* degrees, t in hours from the first midnight */
+    const i = clamp(Math.floor(t / 24), 0, 6), d = DAYS[i];
+    const H = 15 * (t - 24 * i + d.shift - 12) * rad;
+    return Math.asin(Math.sin(LAT * rad) * Math.sin(d.decl) + Math.cos(LAT * rad) * Math.cos(d.decl) * Math.cos(H)) / rad;
+  };
 
-  var state = { sel: 1, units: "metric" };
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var $ = function (id) { return document.getElementById(id); };
-  var app = $("app"), week = $("week"), ribbon = $("ribbon"), canvas = $("sky"), pane = $("pane");
-
-  /* units */
-  function temp(c) { return state.units === "metric" ? c : c * 9 / 5 + 32; }
-  function tUnit() { return state.units === "metric" ? "°C" : "°F"; }
-  function fmtT(c) { var v = Math.round(temp(c)); return (v < 0 ? "−" + Math.abs(v) : String(v)); }
-  function fmtRain(mm) {
-    if (mm === 0) return state.units === "metric" ? "0 mm" : "0 in";
-    return state.units === "metric" ? mm.toFixed(1) + " mm" : (mm / 25.4).toFixed(2) + " in";
-  }
-  function fmtWind(kn) {
-    return state.units === "metric" ? Math.round(kn * 1.852) + " km/h" : Math.round(kn * 1.15078) + " mph";
-  }
-  function compass(deg, long) { return (long ? COMPASS_LONG : COMPASS)[Math.round(deg / 45) % 8]; }
-
-  function skyWord(d) {
-    if (d.okta === 0) return "Clear";
-    if (d.okta <= 2) return "Mostly clear";
-    if (d.okta <= 4) return "Partly cloudy";
-    if (d.okta <= 6) return "Mostly cloudy";
-    if (d.okta === 7) return "Nearly overcast";
-    return "Overcast";
-  }
-  function rainWord(d) {
-    if (d.mm === 0) return "";
-    var frozen = d.hi <= 0;
-    if (d.mm < 2.5) return frozen ? "light snow" : "light rain";
-    if (d.mm < 10) return frozen ? "snow" : "rain";
-    return frozen ? "heavy snow" : "heavy rain";
-  }
-  /* Beaufort names by knots */
-  function windWord(kn) {
-    if (kn < 1) return "Calm";
-    if (kn <= 6) return "Light air";
-    if (kn <= 10) return "Gentle breeze";
-    if (kn <= 16) return "Moderate breeze";
-    if (kn <= 21) return "Fresh breeze";
-    if (kn <= 27) return "Strong breeze";
-    if (kn <= 33) return "Near gale";
-    return "Gale";
-  }
-
-  /* station plot glyph: disc filled by eighths, wind barb in knots */
-  function glyph(d) {
-    var r = 9, s = "";
-    s += '<circle class="ring" r="' + r + '"/>';
-    if (d.okta >= 8) s += '<circle class="fill" r="' + r + '"/>';
-    else if (d.okta > 0) {
-      var a = d.okta / 8 * Math.PI * 2;
-      var x = Math.sin(a) * r, y = -Math.cos(a) * r;
-      s += '<path class="fill" d="M0 0 L0 ' + (-r) + ' A' + r + ' ' + r + ' 0 ' + (d.okta > 4 ? 1 : 0) + ' 1 ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' Z"/>';
-    }
-    var k = Math.round(d.kn / 5) * 5;
-    if (k < 5) {
-      s += '<circle class="ring" r="' + (r + 4) + '"/>';
-    } else {
-      var len = 30, b = "";
-      b += '<line class="barb" x1="0" y1="' + (-r) + '" x2="0" y2="' + (-len) + '"/>';
-      var y0 = -len, rest = k;
-      while (rest >= 50) { b += '<path class="flag" d="M0 ' + y0 + ' L9 ' + (y0 + 2.5) + ' L0 ' + (y0 + 5) + ' Z"/>'; y0 += 6.5; rest -= 50; }
-      while (rest >= 10) { b += '<line class="barb" x1="0" y1="' + y0 + '" x2="9" y2="' + (y0 - 4) + '"/>'; y0 += 4.5; rest -= 10; }
-      if (rest >= 5) { if (y0 === -len) y0 += 4.5; b += '<line class="barb" x1="0" y1="' + y0 + '" x2="4.5" y2="' + (y0 - 2) + '"/>'; }
-      s += '<g transform="rotate(' + d.dir + ')">' + b + "</g>";
-    }
-    return '<svg class="glyph" viewBox="-36 -36 72 72" aria-hidden="true">' + s + "</svg>";
-  }
-
-  /* build the seven columns */
-  days.forEach(function (d, i) {
-    var el = document.createElement("label");
-    el.className = "col";
-    el.innerHTML =
-      '<span class="head"><input class="sr" type="radio" name="day" id="day-' + i + '" value="' + i + '"' + (i === state.sel ? " checked" : "") + ">" +
-      '<span class="dow">' + d.dow + '</span><span class="date">' + d.date + "</span></span>" +
-      '<span class="foot">' + glyph(d) + '<span class="rain"></span><span class="wind dim"></span><span class="dim">' +
-      (Math.round(d.kn / 5) * 5 < 5 ? "calm" : "from " + compass(d.dir)) + "</span></span>";
-    week.appendChild(el);
-    el.querySelector("input").addEventListener("change", function () { select(i); });
-    d.el = el;
+  /* ---------- hourly series derived from the daily sample ---------- */
+  const ext = [[-9, DAYS[0].hi - 1]];
+  DAYS.forEach((d, i) => { ext.push([24 * i + 7.5, d.lo], [24 * i + 15, d.hi]); });
+  ext.push([HOURS + 7.5, DAYS[6].lo + 1]);
+  const tempAt = t => {
+    let k = 0; while (k < ext.length - 2 && t > ext[k + 1][0]) k++;
+    const [t0, v0] = ext[k], [t1, v1] = ext[k + 1];
+    return mix(v0, v1, (1 - Math.cos(Math.PI * clamp((t - t0) / (t1 - t0), 0, 1))) / 2);
+  };
+  const noonLerp = key => t => {
+    const u = clamp((t - 12) / 24, 0, 6), i = Math.min(5, Math.floor(u));
+    return mix(DAYS[i][key], DAYS[i + 1][key], sstep(0, 1, u - i));
+  };
+  const cloudAt = noonLerp("cloud"), windAt = noonLerp("wind");
+  const rainBin = new Float32Array(HOURS);
+  DAYS.forEach((d, i) => {
+    if (!d.rain) return;
+    let sum = 0; const g = [];
+    for (let h = 0; h < 24; h++) { g[h] = Math.exp(-((h + .5 - d.peak) ** 2) / 18); sum += g[h]; }
+    for (let h = 0; h < 24; h++) rainBin[24 * i + h] = d.rain * g[h] / sum;   /* bins sum to the daily total */
   });
-  document.querySelectorAll('input[name="units"]').forEach(function (inp) {
-    inp.addEventListener("change", function () {
-      state.units = inp.value;
-      try { localStorage.setItem("seven-day-sky-units", state.units); } catch (e) { /* storage is optional */ }
-      renderAll(true);
-    });
-  });
-  try {
-    var saved = localStorage.getItem("seven-day-sky-units");
-    if (saved === "imperial") { state.units = saved; $("units-imperial").checked = true; }
-  } catch (e) { /* storage is optional */ }
+  const rainAt = t => {
+    const u = clamp(t - .5, 0, HOURS - 1), i = Math.min(HOURS - 2, Math.floor(u));
+    return mix(rainBin[i], rainBin[i + 1], u - i);
+  };
+  let tMin = 99, tMax = -99;
+  DAYS.forEach(d => { tMin = Math.min(tMin, d.lo); tMax = Math.max(tMax, d.hi); });
+  const rainTop = Math.max(1, Math.ceil(Math.max(...rainBin)));
 
-  /* geometry shared by ribbon and sky */
-  var geo = { W: 0, H: 0, wx: 0, wy: 0, ww: 0, wh: 0, gutter: 0, colW: 0, top: 0, bot: 0 };
-  function measure() {
-    var a = app.getBoundingClientRect(), w = week.getBoundingClientRect();
-    geo.W = a.width; geo.H = a.height;
-    geo.wx = w.left - a.left; geo.wy = w.top - a.top; geo.ww = w.width; geo.wh = w.height;
-    geo.gutter = parseFloat(getComputedStyle(week).paddingLeft) || 0;
-    geo.colW = (geo.ww - geo.gutter) / 7;
-    var head = days[0].el.querySelector(".head").getBoundingClientRect();
-    var foot = days[0].el.querySelector(".foot").getBoundingClientRect();
-    geo.sunY = head.bottom - w.top + 34;
-    geo.top = geo.sunY + 62;
-    geo.bot = foot.top - w.top - 34;
-    if (geo.bot - geo.top < 60) { geo.top = geo.sunY + 44; geo.bot = Math.max(geo.top + 50, foot.top - w.top - 26); }
-  }
-  function cx(i) { return geo.gutter + (i + 0.5) * geo.colW; }
-
-  var lo = Math.min.apply(null, days.map(function (d) { return d.lo; })) - 1;
-  var hi = Math.max.apply(null, days.map(function (d) { return d.hi; })) + 1;
-  function ty(c) { return geo.bot - (c - lo) / (hi - lo) * (geo.bot - geo.top); }
-
-  function smooth(pts) {
-    var d = "";
-    for (var i = 0; i < pts.length - 1; i++) {
-      var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-      d += " C" + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + " " + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + " " +
-        (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + " " + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + " " +
-        p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+  /* ---------- tokens ---------- */
+  const css = getComputedStyle(document.documentElement);
+  const tok = name => { const h = css.getPropertyValue(name).trim().slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const C = {};
+  ["ink", "ground", "night-z", "night-h", "dusk-z", "dusk-h", "low-z", "low-h", "day-z", "day-h",
+   "cloud-lit", "cloud-night", "sea-deep", "sun", "warm", "cold", "rain"].forEach(n => { C[n] = tok("--" + n); });
+  const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+  const MONO = css.getPropertyValue("--mono");
+  const STOPS = [[-12, C["night-z"], C["night-h"]], [-2, C["dusk-z"], C["dusk-h"]], [5, C["low-z"], C["low-h"]], [30, C["day-z"], C["day-h"]]];
+  const skyPair = e => {
+    if (e <= STOPS[0][0]) return [STOPS[0][1], STOPS[0][2]];
+    for (let i = 0; i < 3; i++) if (e <= STOPS[i + 1][0]) {
+      const t = (e - STOPS[i][0]) / (STOPS[i + 1][0] - STOPS[i][0]);
+      return [mix3(STOPS[i][1], STOPS[i + 1][1], t), mix3(STOPS[i][2], STOPS[i + 1][2], t)];
     }
-    return d;
-  }
+    return [STOPS[3][1], STOPS[3][2]];
+  };
+  const cloudTone = (e, hor, r) => {
+    const day = sstep(-6, 8, e);
+    let c = mix3(C["cloud-night"], C["cloud-lit"], day);
+    c = mix3(c, hor, .38 * day * (1 - day) * 4);
+    const k = 1 - .45 * Math.min(1, r / 1.2);
+    return [c[0] * k, c[1] * k, c[2] * k];
+  };
 
-  function drawRibbon() {
-    var s = "";
-    s += '<defs><linearGradient id="heat" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="' + ty(20) + '" y2="' + ty(-10) + '">' +
-      '<stop offset="0" style="stop-color:var(--warm)"/><stop offset="0.5" style="stop-color:var(--mild)"/><stop offset="1" style="stop-color:var(--cold)"/></linearGradient></defs>';
-    /* degree scale: every 2 deg C, or every 5 deg F */
-    var ticks = [], v;
-    if (state.units === "metric") {
-      for (v = Math.ceil(lo / 2) * 2; v <= hi; v += 2) ticks.push([v, v]);
-    } else {
-      for (v = Math.ceil((lo * 9 / 5 + 32) / 5) * 5; v <= hi * 9 / 5 + 32; v += 5) ticks.push([(v - 32) * 5 / 9, v]);
-    }
-    ticks.forEach(function (t) {
-      var y = ty(t[0]).toFixed(1);
-      s += '<line class="grid" x1="' + geo.gutter + '" x2="' + geo.ww + '" y1="' + y + '" y2="' + y + '"/>';
-      s += '<line class="tick" x1="' + (geo.gutter - 6) + '" x2="' + geo.gutter + '" y1="' + y + '" y2="' + y + '"/>';
-      s += '<text x="' + (geo.gutter - 10) + '" y="' + y + '" text-anchor="end" dominant-baseline="central">' + (t[1] < 0 ? "−" + Math.abs(t[1]) : t[1]) + "</text>";
-    });
-    s += '<text x="' + (geo.gutter - 10) + '" y="' + (geo.top - 22) + '" text-anchor="end">' + tUnit() + "</text>";
-    var up = days.map(function (d, i) { return [cx(i), ty(d.hi)]; });
-    var dn = days.map(function (d, i) { return [cx(i), ty(d.lo)]; });
-    var back = dn.slice().reverse();
-    s += '<path class="band" fill="url(#heat)" d="M' + up[0][0].toFixed(1) + " " + up[0][1].toFixed(1) + smooth(up) +
-      " L" + back[0][0].toFixed(1) + " " + back[0][1].toFixed(1) + smooth(back) + ' Z"/>';
-    s += '<path class="edge" d="M' + up[0][0].toFixed(1) + " " + up[0][1].toFixed(1) + smooth(up) + '"/>';
-    s += '<path class="edge" d="M' + dn[0][0].toFixed(1) + " " + dn[0][1].toFixed(1) + smooth(dn) + '"/>';
-    days.forEach(function (d, i) {
-      var on = i === state.sel ? " on" : "";
-      s += '<circle class="dot' + on + '" r="4" cx="' + up[i][0].toFixed(1) + '" cy="' + up[i][1].toFixed(1) + '"/>';
-      s += '<circle class="dot' + on + '" r="4" cx="' + dn[i][0].toFixed(1) + '" cy="' + dn[i][1].toFixed(1) + '"/>';
-      s += '<text class="val" text-anchor="middle" x="' + up[i][0].toFixed(1) + '" y="' + (up[i][1] - 12).toFixed(1) + '">' + fmtT(d.hi) + "°</text>";
-      s += '<text class="val" text-anchor="middle" x="' + dn[i][0].toFixed(1) + '" y="' + (dn[i][1] + 22).toFixed(1) + '">' + fmtT(d.lo) + "°</text>";
-    });
-    ribbon.innerHTML = s;
-  }
-
-  /* the sky: a field computed from cloud cover, with rain streaks counted from the millimetres */
-  var ctx = canvas.getContext("2d"), back = document.createElement("canvas"), bctx = back.getContext("2d");
-  var tok = {};
-  function hex(name) {
-    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim().replace("#", "");
-    return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
-  }
-  function readTokens() {
-    ["--clear-hi", "--clear-lo", "--cloud-hi", "--cloud-lo", "--sun", "--rain"].forEach(function (n) { tok[n] = hex(n); });
-    tok.glow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sun-glow")) || 0.5;
-  }
-  function mix(a, b, t) {
-    return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * t) + "," + Math.round(a[1] + (b[1] - a[1]) * t) + "," + Math.round(a[2] + (b[2] - a[2]) * t) + ")";
-  }
-  function rgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
-  function cloudAt(x) {
-    var f = (x - geo.wx - geo.gutter) / geo.colW - 0.5;
-    if (f <= 0) return days[0].okta / 8;
-    if (f >= 6) return days[6].okta / 8;
-    var i = Math.floor(f), t = f - i; t = t * t * (3 - 2 * t);
-    return (days[i].okta + (days[i + 1].okta - days[i].okta) * t) / 8;
-  }
-  function rng(seed) {
-    return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  }
-  function drawStatic() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    [canvas, back].forEach(function (c) { c.width = Math.round(geo.W * dpr); c.height = Math.round(geo.H * dpr); });
-    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var step = 4;
-    for (var x = 0; x < geo.W; x += step) {
-      var c = cloudAt(x + step / 2);
-      var g = bctx.createLinearGradient(0, 0, 0, geo.H);
-      g.addColorStop(0, mix(tok["--clear-hi"], tok["--cloud-hi"], c));
-      g.addColorStop(1, mix(tok["--clear-lo"], tok["--cloud-lo"], c));
-      bctx.fillStyle = g;
-      bctx.fillRect(x, 0, step + 1, geo.H);
-    }
-    /* rain: 14 streaks per millimetre, slanted by wind speed */
-    bctx.lineCap = "round"; bctx.lineWidth = 1.1;
-    var y0 = geo.wy + geo.sunY + 30, y1 = geo.wy + geo.bot + 26;
-    days.forEach(function (d, i) {
-      if (d.mm <= 0 || y1 - y0 < 20) return;
-      var r = rng(i * 977 + 13), n = Math.round(d.mm * 14);
-      var left = geo.wx + geo.gutter + i * geo.colW;
-      bctx.save();
-      bctx.beginPath(); bctx.rect(left, y0, geo.colW, y1 - y0); bctx.clip();
-      bctx.strokeStyle = rgba(tok["--rain"], 0.42);
-      bctx.beginPath();
-      for (var k = 0; k < n; k++) {
-        var len = 9 + r() * 9, px = left + r() * geo.colW, py = y0 + r() * (y1 - y0);
-        var slant = Math.min(d.kn, 40) / 40 * 0.9;
-        bctx.moveTo(px, py); bctx.lineTo(px - len * slant, py + len);
+  /* ---------- the field: computed once, per pixel ---------- */
+  const h2 = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+  const vn = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    return mix(mix(h2(xi, yi), h2(xi + 1, yi), u), mix(h2(xi, yi + 1), h2(xi + 1, yi + 1), u), v);
+  };
+  const fbm = (x, y) => { let a = .5, s = 0; for (let i = 0; i < 4; i++) { s += a * vn(x, y); x *= 2.03; y *= 2.03; a *= .5; } return s / .9375; };
+  const HZ = .64;                                   /* horizon, as a share of field height */
+  const FW = 840, FH = 250, FHZ = Math.round(FH * HZ);
+  const fieldCv = document.createElement("canvas"); fieldCv.width = FW; fieldCv.height = FH;
+  (() => {
+    const g = fieldCv.getContext("2d"), img = g.createImageData(FW, FH), px = img.data;
+    for (let x = 0; x < FW; x++) {
+      const t = x / FW * HOURS, e = sunAlt(t), c = cloudAt(t), r = rainAt(t);
+      const [z, hor] = skyPair(e), ct = cloudTone(e, hor, r), th = .80 - c * .62;
+      const col = [];
+      for (let y = 0; y < FHZ; y++) {
+        const v = y / FHZ, base = mix3(z, hor, Math.pow(v, 1.7));
+        const n = fbm(x * .021 + 3.1, y * .058 + 7.7);
+        const d = sstep(th - .16, th + .16, n) * sstep(0, .14, v) * (1 - .45 * sstep(.82, 1, v)) * .94;
+        const shade = .8 + .34 * vn(x * .09, y * .16);
+        col[y] = mix3(base, [ct[0] * shade, ct[1] * shade, ct[2] * shade], d);
       }
-      bctx.stroke(); bctx.restore();
-    });
+      for (let y = 0; y < FH; y++) {
+        let p;
+        if (y < FHZ) p = col[y];
+        else {
+          const m = col[Math.max(0, FHZ - 1 - Math.floor((y - FHZ) * FHZ / (FH - FHZ)))];
+          const k = .30 * (.82 + .36 * vn(x * .05, y * 1.3));
+          p = [mix(C["sea-deep"][0], m[0], k), mix(C["sea-deep"][1], m[1], k), mix(C["sea-deep"][2], m[2], k)];
+        }
+        const o = (y * FW + x) * 4; px[o] = p[0]; px[o + 1] = p[1]; px[o + 2] = p[2]; px[o + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+  })();
+  const stars = []; for (let i = 0; i < 420; i++) stars.push([h2(i, 1.3) * HOURS, h2(i, 4.7) * .9, .5 + h2(i, 9.1)]);
+
+  /* ---------- state ---------- */
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let hour = 14, cur = 14, vel = 0, unit = "C", raf = 0;
+  const $ = id => document.getElementById(id);
+  const field = $("field"), cv = $("sky"), ctx = cv.getContext("2d");
+  let W = 0, H = 0;
+
+  const deg = c => Math.round(unit === "F" ? c * 9 / 5 + 32 : c);
+  const hhmm = h => { const m = Math.round(h * 60); return String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  const phraseAt = t => {
+    const r = rainBin[Math.min(HOURS - 1, Math.floor(t))], c = cloudAt(t);
+    if (r >= 1) return "Rain";
+    if (r >= .1) return "Light rain";
+    if (c > .8) return "Overcast";
+    if (c > .5) return "Mostly cloudy";
+    if (c > .2) return "Partly cloudy";
+    return sunAlt(t) > 0 ? "Clear sky" : "Clear night";
+  };
+
+  /* ---------- day keys ---------- */
+  const daysEl = $("days");
+  DAYS.forEach((d, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "day"; b.id = "day-" + i;
+    b.innerHTML = `<span class="top"><b>${WD[d.date.getUTCDay()].slice(0, 3)}</b><span class="date">${d.date.getUTCDate()} ${MO[d.date.getUTCMonth()].slice(0, 3)}</span></span>` +
+      `<span class="hl"></span><span class="say">${d.say}</span>` +
+      `<span class="mm${d.rain ? " wet" : ""}">${d.rain.toFixed(1)} mm</span>`;
+    b.addEventListener("click", () => setHour(24 * i + hour % 24));
+    daysEl.appendChild(b); d.el = b;
+  });
+
+  /* ---------- readout ---------- */
+  const darken = (c, cap) => {
+    const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+    const L = .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]);
+    const k = L > cap ? Math.pow(cap / L, 1 / 2.2) : 1;
+    return `rgb(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)})`;
+  };
+  function barb(kmh, dir) {
+    let kn = Math.round(kmh / 1.852 / 5) * 5, y = -17, s = `<circle r="2.2"/>`;
+    if (kn >= 5) {
+      s += `<path d="M0 0V-17"/>`;
+      if (kn < 10) y += 3.5;
+      for (; kn >= 10; kn -= 10, y += 3.5) s += `<path d="M0 ${y}l8 -3.5"/>`;
+      if (kn >= 5) s += `<path d="M0 ${y}l4 -1.75"/>`;
+    }
+    return `<g transform="rotate(${dir})">${s}</g>`;
   }
-  var sun = { x: 0, v: 0, raf: 0 };
-  function drawFrame() {
-    var dpr = canvas.width / geo.W;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(back, 0, 0);
+  function paint() {
+    const i = Math.floor(hour / 24), d = DAYS[i], t = hour, e = sunAlt(t), c = cloudAt(t), w = windAt(t), tc = tempAt(t);
+    $("when").textContent = `${WD[d.date.getUTCDay()]} ${d.date.getUTCDate()} ${MO[d.date.getUTCMonth()]}, ${hhmm(hour % 24)}`;
+    const temp = $("temp");
+    temp.innerHTML = `${deg(tc)}<sup>°${unit}</sup>`;
+    temp.style.setProperty("--w", Math.round(mix(240, 800, clamp((tc - tMin) / (tMax - tMin), 0, 1))));
+    temp.style.setProperty("--wd", Math.round(mix(100, 76, clamp((w - 8) / 30, 0, 1))));
+    $("phrase").textContent = phraseAt(t);
+    $("barb").innerHTML = barb(w, d.dir);
+    $("wind").textContent = `${Math.round(w)} km/h from ${PTS[Math.round(d.dir / 22.5) % 16]}`;
+    $("cloud").textContent = `${Math.round(c * 100)} % cover`;
+    $("rain").textContent = `${rainBin[hour].toFixed(1)} mm in the hour`;
+    $("alt").textContent = `${Math.abs(Math.round(e))}° ${e >= 0 ? "above" : "below"} horizon`;
+    $("rise").textContent = hhmm(d.rise); $("set").textContent = hhmm(d.set);
+    $("range").textContent = `${deg(d.lo)}° to ${deg(d.hi)}°`;
+    DAYS.forEach((x, k) => {
+      x.el.setAttribute("aria-pressed", k === i);
+      x.el.querySelector(".hl").innerHTML = `${deg(x.hi)}°<i>${deg(x.lo)}°</i>`;
+    });
+    const [z, hor] = skyPair(e), ct = cloudTone(e, hor, rainAt(t));
+    const root = document.documentElement.style;
+    root.setProperty("--hour-top", darken(mix3(z, ct, c * .8), .075));
+    root.setProperty("--hour-low", darken(mix3(mix3(z, hor, .6), ct, c * .8), .085));
+    field.setAttribute("aria-valuenow", hour);
+    field.setAttribute("aria-valuetext", `${$("when").textContent}, ${deg(tc)} degrees ${unit === "F" ? "Fahrenheit" : "Celsius"}, ${phraseAt(t).toLowerCase()}`);
+  }
+
+  /* ---------- drawing ---------- */
+  function draw() {
+    if (!W) return;
+    const hz = Math.round(H * HZ), lowH = H - hz, dayW = W / 7, hw = W / HOURS;
+    const X = t => t * hw, yAlt = e => hz - e / 90 * (hz - 18);
+    const sel = Math.floor(hour / 24);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(fieldCv, 0, 0, W, H);
+
+    /* stars, where it is night and clear */
+    for (const [t, v, s] of stars) {
+      const a = (1 - sstep(-9, -2, sunAlt(t))) * Math.pow(1 - cloudAt(t), 2) * (1 - v * .7);
+      if (a < .05) continue;
+      ctx.fillStyle = rgba(C.ink, a * .9); ctx.fillRect(X(t), v * hz, s, s);
+    }
+    /* rain under the cloud, slanted by the wind */
+    ctx.lineWidth = 1;
+    for (let h = 0; h < HOURS; h++) {
+      const r = rainBin[h]; if (r < .05) continue;
+      const n = Math.min(10, Math.ceil(r * 7)), lean = 4 + windAt(h) * .28;
+      ctx.strokeStyle = rgba(C.rain, .2 + Math.min(.4, r * .3));
+      ctx.beginPath();
+      for (let k = 0; k < n; k++) {
+        const x = X(h + h2(h, k)), y0 = hz * (.3 + .35 * h2(k, h + .5)), len = hz * (.1 + .14 * h2(h + 2, k));
+        ctx.moveTo(x, y0); ctx.lineTo(x - lean * len / 60, y0 + len);
+      }
+      ctx.stroke();
+    }
+    /* the days not chosen step back */
+    ctx.fillStyle = rgba(C.ground, .34);
+    ctx.fillRect(0, 0, sel * dayW, H); ctx.fillRect((sel + 1) * dayW, 0, W - (sel + 1) * dayW, H);
+
+    /* midnights, horizon, six-hour ticks */
+    ctx.fillStyle = rgba(C.ink, .16);
+    for (let i = 1; i < 7; i++) ctx.fillRect(Math.round(i * dayW), 0, 1, H);
+    ctx.fillStyle = rgba(C.ink, .3); ctx.fillRect(0, hz, W, 1);
+    ctx.font = `10px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let h = 6; h < HOURS; h += 6) {
+      if (h % 24 === 0) continue;
+      ctx.fillStyle = rgba(C.ink, .5); ctx.fillRect(Math.round(X(h)), hz, 1, 5);
+      if (dayW >= 120) { ctx.fillStyle = rgba(C.ink, .82); ctx.fillText(String(h % 24).padStart(2, "0"), X(h), hz + 8); }
+    }
+    /* sun arcs at true altitude, with the altitude scale on the right edge */
+    ctx.setLineDash([2, 5]); ctx.strokeStyle = rgba(C.sun, .55); ctx.beginPath();
+    DAYS.forEach((d, i) => {
+      let pen = false;
+      for (let h = d.rise; h <= d.set + .001; h += .25) {
+        const t = 24 * i + Math.min(h, d.set), y = yAlt(Math.max(0, sunAlt(t)));
+        pen ? ctx.lineTo(X(t), y) : ctx.moveTo(X(t), y); pen = true;
+      }
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    [30, 60].forEach(a => {
+      ctx.fillStyle = rgba(C.ink, .7); ctx.fillRect(W - 8, Math.round(yAlt(a)), 8, 1);
+      ctx.fillStyle = rgba(C.ink, .92); ctx.fillText(a + "° altitude", W - 12, yAlt(a));
+    });
+
+    /* rain bars on a real scale */
+    const rainH = lowH * .26;
+    ctx.fillStyle = rgba(C.rain, .88);
+    for (let h = 0; h < HOURS; h++) {
+      const r = rainBin[h]; if (r < .02) continue;
+      const bh = Math.max(1, r / rainTop * rainH);
+      ctx.fillRect(X(h) + .5, H - bh, Math.max(1, hw - 1), bh);
+    }
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = rgba(C.ink, .5); ctx.fillRect(0, Math.round(H - rainH), 8, 1);
+    ctx.fillStyle = rgba(C.ink, .82); ctx.fillText(`${rainTop} mm/h`, 12, H - rainH);
+
+    /* temperature trace, coloured by its own value */
+    const tTop = hz + Math.max(34, lowH * .17), tH = lowH * .32;
+    const yT = v => tTop + (1 - (v - tMin) / (tMax - tMin)) * tH;
+    ctx.lineWidth = 2.5; ctx.lineCap = "round";
+    for (let x = 0; x < W; x += 3) {
+      const t0 = x / hw, t1 = Math.min(HOURS, (x + 3) / hw), v = tempAt(t0);
+      ctx.strokeStyle = rgba(mix3(C.cold, C.warm, (v - tMin) / (tMax - tMin)), 1);
+      ctx.beginPath(); ctx.moveTo(x, yT(v)); ctx.lineTo(x + 3, yT(tempAt(t1))); ctx.stroke();
+    }
+    ctx.font = `11px ${MONO}`; ctx.textAlign = "center";
+    DAYS.forEach((d, i) => {
+      [[24 * i + 15, d.hi, -17, C.warm], [24 * i + 7.5, d.lo, 13, C.cold]].forEach(([t, v, dy, col]) => {
+        ctx.fillStyle = rgba(col, 1); ctx.beginPath(); ctx.arc(X(t), yT(v), 3, 0, 7); ctx.fill();
+        ctx.fillStyle = rgba(C.ink, .95); ctx.fillText(deg(v) + "°", X(t), yT(v) + dy);
+      });
+    });
+
+    /* the sun at the chosen hour, and its path on the water */
+    const x = X(cur), e = sunAlt(cur), clear = 1 - .8 * cloudAt(cur);
+    if (e > -.8) {
+      const y = yAlt(Math.max(0, e)), R = Math.max(40, H * .13);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, rgba(C.sun, .95 * clear)); g.addColorStop(.12, rgba(C.sun, .6 * clear));
+      g.addColorStop(.4, rgba(C.warm, .16 * clear)); g.addColorStop(1, rgba(C.warm, 0));
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hz); ctx.clip();
+      ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+      ctx.fillStyle = rgba(C.sun, 1); ctx.beginPath(); ctx.arc(x, y, Math.max(6, H * .013), 0, 7); ctx.fill();
+      ctx.restore();
+      for (let k = 0; k < 26; k++) {
+        const f = k / 26, yy = hz + 3 + f * (lowH - 6), ww = (5 + 26 * f) * (.4 + h2(k, 2.2));
+        ctx.fillStyle = rgba(C.sun, (.55 - .45 * f) * clear * (.5 + .5 * h2(k, 5.1)));
+        ctx.fillRect(x - ww / 2 + (h2(k, 8.8) - .5) * 10 * f, yy, ww, 1.5);
+      }
+    }
+    /* cursor */
+    ctx.fillStyle = rgba(C.ink, .85); ctx.fillRect(Math.round(x), 0, 1, H);
+    const tv = tempAt(cur);
+    ctx.fillStyle = rgba(C.ground, 1); ctx.beginPath(); ctx.arc(x, yT(tv), 6, 0, 7); ctx.fill();
+    ctx.strokeStyle = rgba(C.ink, 1); ctx.lineWidth = 2; ctx.stroke();
+    const label = hhmm(hour % 24), tw = 52, tx = clamp(x - tw / 2, 4, W - tw - 4);
+    ctx.fillStyle = rgba(C.ink, 1); ctx.fillRect(tx, 8, tw, 22);
+    ctx.fillStyle = rgba(C.ground, 1); ctx.font = `500 12px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(label, tx + tw / 2, 19.5);
+  }
+
+  /* ---------- motion: the cursor has weight ---------- */
+  function tick() {
+    raf = 0;
+    vel = (vel + (hour - cur) * .2) * .62; cur += vel;
+    if (Math.abs(hour - cur) < .02 && Math.abs(vel) < .02) { cur = hour; vel = 0; draw(); return; }
+    draw(); raf = requestAnimationFrame(tick);
+  }
+  function setHour(h, direct) {
+    hour = clamp(Math.round(h), 0, HOURS - 1);
+    paint();
+    if (reduce.matches || direct) { cur = hour; vel = 0; draw(); }
+    else if (!raf) raf = requestAnimationFrame(tick);
+  }
+
+  /* ---------- input ---------- */
+  const fromX = ev => { const r = field.getBoundingClientRect(); return (ev.clientX - r.left) / r.width * HOURS - .5; };
+  let drag = false;
+  field.addEventListener("pointerdown", ev => { drag = true; try { field.setPointerCapture(ev.pointerId); } catch (e) {} setHour(fromX(ev)); });
+  field.addEventListener("pointermove", ev => { if (drag || ev.pointerType === "mouse") setHour(fromX(ev), true); });
+  ["pointerup", "pointercancel"].forEach(n => field.addEventListener(n, () => { drag = false; }));
+  field.addEventListener("keydown", ev => {
+    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: -24, PageDown: 24 }[ev.key];
+    if (step) setHour(hour + step);
+    else if (ev.key === "Home") setHour(0);
+    else if (ev.key === "End") setHour(HOURS - 1);
+    else return;
+    ev.preventDefault();
+  });
+  document.querySelectorAll('input[name="unit"]').forEach(r => r.addEventListener("change", () => { unit = r.value; paint(); draw(); }));
+
+  function size() {
+    const r = field.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var x = sun.x, y = geo.wy + geo.sunY, c = cloudAt(x);
-    var R = Math.max(160, geo.colW * 1.5);
-    var g = ctx.createRadialGradient(x, y, 0, x, y, R);
-    g.addColorStop(0, rgba(tok["--sun"], (tok.glow * (1 - 0.75 * c)).toFixed(3)));
-    g.addColorStop(1, rgba(tok["--sun"], 0));
-    ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
-    var r = Math.min(20, geo.colW * 0.22);
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = rgba(tok["--sun"], (1 - 0.7 * c).toFixed(3)); ctx.fill();
+    draw();
   }
-  function sunTarget() { return geo.wx + cx(state.sel); }
-  function moveSun(jump) {
-    cancelAnimationFrame(sun.raf);
-    if (jump || reduce.matches) { sun.x = sunTarget(); sun.v = 0; drawFrame(); return; }
-    (function tick() {
-      var t = sunTarget();
-      sun.v = (sun.v + (t - sun.x) * 0.09) * 0.8;
-      sun.x += sun.v;
-      if (Math.abs(t - sun.x) < 0.3 && Math.abs(sun.v) < 0.3) { sun.x = t; sun.v = 0; drawFrame(); return; }
-      drawFrame();
-      sun.raf = requestAnimationFrame(tick);
-    })();
-  }
-
-  /* readout */
-  var shown = null, countRaf = 0;
-  function setBig(v) {
-    var r = Math.round(v);
-    $("big").innerHTML = (r < 0 ? "−" + Math.abs(r) : r) + "<sup>" + tUnit() + "</sup>";
-  }
-  function countTo(target, jump) {
-    cancelAnimationFrame(countRaf);
-    if (jump || reduce.matches || shown === null) { shown = target; setBig(target); return; }
-    var from = shown, t0 = performance.now();
-    (function step(now) {
-      var t = Math.min(1, (now - t0) / 280), e = 1 - Math.pow(1 - t, 3);
-      shown = from + (target - from) * e; setBig(shown);
-      if (t < 1) countRaf = requestAnimationFrame(step); else shown = target;
-    })(t0);
-  }
-  function renderReadout(jump) {
-    var d = days[state.sel];
-    countTo(temp(d.hi), jump);
-    $("big").style.setProperty("--wght", String(Math.round(300 + d.okta / 8 * 500)));
-    var rw = rainWord(d);
-    $("headline").textContent = d.dowLong + ", " + d.date + ". " + skyWord(d) + (rw ? ", " + rw : "") + ".";
-    var calm = Math.round(d.kn / 5) * 5 < 5;
-    $("sentence").textContent =
-      "High " + fmtT(d.hi) + tUnit() + ", low " + fmtT(d.lo) + tUnit() + ". " +
-      (d.mm > 0 ? fmtRain(d.mm) + " expected, " + d.prob + "% chance. " : "Dry, " + d.prob + "% chance of rain. ") +
-      (calm ? "Nearly calm." : windWord(d.kn) + " from the " + compass(d.dir, true) + ".");
-    $("f-hi").innerHTML = fmtT(d.hi) + " <small>" + tUnit() + "</small>";
-    $("f-lo").innerHTML = fmtT(d.lo) + " <small>" + tUnit() + "</small>";
-    $("f-pr").innerHTML = fmtRain(d.mm) + " <small>" + d.prob + "%</small>";
-    $("f-wi").innerHTML = fmtWind(d.kn) + " <small>" + d.kn + " kn " + compass(d.dir) + "</small>";
-    $("f-cl").innerHTML = d.okta + "/8 <small>" + d.hum + "% RH</small>";
-  }
-  function renderCols() {
-    days.forEach(function (d) {
-      d.el.querySelector(".rain").textContent = fmtRain(d.mm);
-      d.el.querySelector(".wind").textContent = fmtWind(d.kn);
-    });
-  }
-  function select(i) {
-    state.sel = i;
-    pane.style.setProperty("--sel", String(i));
-    renderReadout(false);
-    drawRibbon();
-    moveSun(false);
-  }
-  function renderAll(jump) {
-    pane.style.setProperty("--sel", String(state.sel));
-    renderCols();
-    renderReadout(jump);
-    measure();
-    drawRibbon();
-    readTokens();
-    drawStatic();
-    moveSun(true);
-  }
-
-  renderAll(true);
-  if (window.ResizeObserver) new ResizeObserver(function () { renderAll(true); }).observe(app);
-  else window.addEventListener("resize", function () { renderAll(true); });
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { renderAll(true); });
-  new MutationObserver(function () { renderAll(true); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderAll(true); });
+  if (window.ResizeObserver) new ResizeObserver(size).observe(field); else window.addEventListener("resize", size);
+  paint(); size();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
 })();
 </script>
 </body>

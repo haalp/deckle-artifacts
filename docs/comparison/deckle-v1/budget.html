@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>November Pace Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@100..900&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+  Language: PACE BOARD
+  Material  painted slabs on a matt board, one slab per budget
+  Light     from the top left; the board and the day flag cast hard shadows
+  Geometry  zero radius, seams between slabs, no borders
+  Type      condensed signage capitals, weight driven by money left
+  Colour    grey-green ground, deep green paint, vermilion only where spending outruns the days
+  Motion    slabs fill on a spring as the day line is dragged
+  Layout    the board's area is the month's take-home pay. Slab height is a budget,
+            fill width is the share spent, the vertical line is the day.
+*/
+:root {
+  --ground: #e4e8e1;
+  --ink: #12241f;
+  --muted: #45564f;
+  --rule: #b4beb5;
+  --seam: #e4e8e1;
+  --tint: #cdd5cb;
+  --hatch: #bcc6bb;
+  --paint: #173a33;
+  --on-paint: #eef2ea;
+  --over: #f2552c;
+  --on-over: #1a0f0a;
+  --weekend: #cdd5cb;
+  --shadow: #9aa69c;
+  --focus: #0b5fd6;
+  --display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  --body: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0e1513;
+    --ink: #e3ebe5;
+    --muted: #9bb0a6;
+    --rule: #33423c;
+    --seam: #0e1513;
+    --tint: #1b2723;
+    --hatch: #26352f;
+    --paint: #cfe3d8;
+    --on-paint: #0e1513;
+    --over: #ff6f42;
+    --on-over: #1a0f0a;
+    --weekend: #1b2723;
+    --shadow: #050807;
+    --focus: #7db4ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0e1513;
+  --ink: #e3ebe5;
+  --muted: #9bb0a6;
+  --rule: #33423c;
+  --seam: #0e1513;
+  --tint: #1b2723;
+  --hatch: #26352f;
+  --paint: #cfe3d8;
+  --on-paint: #0e1513;
+  --over: #ff6f42;
+  --on-over: #1a0f0a;
+  --weekend: #1b2723;
+  --shadow: #050807;
+  --focus: #7db4ff;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 0.875rem/1.4 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 23rem minmax(0, 1fr);
+  gap: 2.25rem;
+  padding: 1.75rem;
+}
+
+/* ---------- left column ---------- */
+.side { min-height: 0; display: flex; flex-direction: column; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.head h1 { font: 800 1.5rem/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
+.sample { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--rule); padding: 0.15rem 0.45rem; white-space: nowrap; }
+
+.left { margin-top: 1.5rem; }
+.left-label { font-weight: 600; }
+.left-num {
+  font-family: var(--display);
+  font-size: clamp(5.5rem, 10.5vw, 9.5rem);
+  line-height: 0.86;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  white-space: nowrap;
+  margin: 0.35rem 0 0.5rem -0.03em;
+}
+.left-num small { font-size: 0.34em; font-weight: inherit; letter-spacing: 0; margin-left: 0.06em; }
+.perday { font-size: 1rem; }
+.perday b { font-weight: 600; }
+
+.facts { margin-top: 1.25rem; border-top: 1px solid var(--rule); }
+.facts div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--rule); }
+.facts dt { color: var(--muted); }
+.facts dd { text-align: right; }
+.verdict { margin-top: 0.9rem; min-height: 2.8em; }
+.verdict i { display: inline-block; width: 0.7em; height: 0.7em; background: var(--over); margin-right: 0.45em; }
+
+.pay { margin-top: 1rem; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+.pay h2 { font: 800 1.2rem/1.1 var(--display); padding-bottom: 0.5rem; border-bottom: 2px solid var(--ink); display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.pay h2 span:last-child { font: 400 0.8rem/1.2 var(--body); color: var(--muted); text-align: right; }
+.pay-list { list-style: none; padding: 0; min-height: 0; flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+.pay-list li { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; gap: 0.6rem; padding: 0.4rem 0.25rem 0.4rem 0; border-bottom: 1px solid var(--rule); }
+.pay-list .d { color: var(--muted); }
+.pay-list .a { text-align: right; }
+.pay-list .none { display: block; color: var(--muted); }
+
+/* ---------- board ---------- */
+.stage { min-height: 0; display: flex; flex-direction: column; }
+.frame { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.days { display: flex; height: 2.6rem; flex: none; touch-action: none; cursor: ew-resize; user-select: none; }
+.days span { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.3rem; font-size: 0.7rem; color: var(--muted); border-right: 1px solid var(--rule); }
+.days span:first-child { border-left: 1px solid var(--rule); }
+.days .we { background: var(--weekend); }
+.days .on { color: var(--ink); font-weight: 600; }
+
+.bands {
+  position: relative; flex: 1; min-height: 0;
+  display: flex; flex-direction: column; gap: 3px;
+  background: var(--seam);
+  box-shadow: 10px 12px 0 var(--shadow);
+}
+.bands::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4; opacity: 0.16; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.band {
+  position: relative; flex: 1 1 0; min-height: 0; overflow: hidden;
+  border: 0; padding: 0; background: none; cursor: pointer; text-align: left; display: block; width: 100%;
+  --f: 0%; --p: 0%;
+}
+.lay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0 1rem; white-space: nowrap; overflow: hidden;
+}
+.lay.base { color: var(--ink); background: repeating-linear-gradient(135deg, transparent 0 7px, var(--hatch) 7px 8px), var(--tint); }
+.lay.spent { color: var(--on-paint); background: var(--paint); clip-path: inset(0 calc(100% - var(--f)) 0 0); }
+.lay.over { color: var(--on-over); background: var(--over); clip-path: inset(0 calc(100% - var(--f)) 0 var(--p)); }
+.band:not(.ahead) .lay.over { display: none; }
+.nm { font-family: var(--display); font-weight: 800; text-transform: uppercase; line-height: 1; }
+.rt { display: flex; align-items: baseline; gap: 0.9em; line-height: 1; }
+.st { opacity: 0.85; }
+.am b { font-weight: 600; }
+.band.bust .lay .st { background: var(--over); color: var(--on-over); opacity: 1; padding: 0.2em 0.45em; font-weight: 600; }
+.band[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--on-paint), inset 0 0 0 5px var(--ink);
+}
+.band:hover .lay.base { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--rule) 7px 8px), var(--tint); }
+.band:active .lay { padding-top: 2px; }
+.band:focus-visible { z-index: 5; outline-offset: -3px; }
+
+.dayline { position: absolute; top: 0; bottom: 0; left: 0; width: 0; z-index: 6; pointer-events: none; }
+.dayline::before { content: ""; position: absolute; top: 0; bottom: -6px; left: -1.5px; width: 3px; background: var(--ink); box-shadow: 3px 0 0 var(--seam); }
+.flag {
+  position: absolute; top: -0.35rem; left: 0; transform: translateX(-100%);
+  background: var(--ink); color: var(--ground);
+  font: 800 1.1rem/1 var(--display);
+  padding: 0.4rem 0.6rem; white-space: nowrap;
+  box-shadow: 4px 5px 0 var(--shadow);
+}
+.flag.flip { transform: none; }
+#day { position: absolute; top: 0; left: 0; width: 100%; height: 2.6rem; opacity: 0; pointer-events: none; margin: 0; }
+#day:focus-visible ~ .dayline .flag { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.foot { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap; padding-top: 1.1rem; color: var(--muted); font-size: 0.8rem; }
+.key { display: flex; gap: 1.2rem; flex-wrap: wrap; list-style: none; padding: 0; }
+.key i { display: inline-block; width: 1.5em; height: 0.8em; margin-right: 0.45em; vertical-align: -0.05em; }
+.key .k1 { background: var(--paint); }
+.key .k2 { background: var(--over); }
+.key .k3 { background: repeating-linear-gradient(135deg, transparent 0 3px, var(--hatch) 3px 4px), var(--tint); }
+kbd { font: inherit; border: 1px solid var(--rule); padding: 0 0.3em; color: var(--ink); }
+
+@media (max-width: 960px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: minmax(0, 1fr); padding: 1.25rem 1rem 2rem; gap: 1.75rem; }
+  .frame { flex: none; height: 40rem; }
+  .pay-list { overflow: visible; }
+  .bands { box-shadow: 6px 8px 0 var(--shadow); }
+  .days span:not(.five) { font-size: 0; }
+  .st { display: none; }
+  .lay { padding: 0 0.6rem; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="side" aria-label="Month summary">
+    <header class="head">
+      <h1>Pace board</h1>
+      <span class="sample">Sample data · November</span>
+    </header>
+
+    <div class="left" aria-live="off">
+      <p class="left-label">Left in flexible budgets</p>
+      <p class="left-num" id="leftNum">$679<small>.10</small></p>
+      <p class="perday" id="perDay"></p>
+    </div>
+
+    <dl class="facts">
+      <div><dt>Take-home pay, 1 Nov</dt><dd id="fPay"></dd></div>
+      <div><dt>Fixed costs paid</dt><dd id="fFixed"></dd></div>
+      <div><dt>Flexible spent</dt><dd id="fFlex"></dd></div>
+    </dl>
+    <p class="verdict" id="verdict"></p>
+
+    <section class="pay" aria-labelledby="payHead">
+      <h2 id="payHead"><span id="payName"></span><span id="payCount"></span></h2>
+      <ul class="pay-list" id="payList" tabindex="0" aria-label="Payments in the selected budget"></ul>
+    </section>
+  </section>
+
+  <section class="stage" aria-label="Budgets against the days of the month">
+    <div class="frame" id="frame">
+      <div class="days" id="days" aria-hidden="true"></div>
+      <input type="range" id="day" min="1" max="30" step="1" value="19" aria-label="Show the month as of the end of day">
+      <div class="bands" id="bands" role="group" aria-label="Budgets. Height is the budget, fill is the share spent."></div>
+      <div class="dayline" id="dayline" aria-hidden="true"><div class="flag" id="flag"></div></div>
+    </div>
+    <div class="foot">
+      <ul class="key">
+        <li><i class="k1"></i>Spent</li>
+        <li><i class="k2"></i>Spent faster than the days have passed</li>
+        <li><i class="k3"></i>Not spent yet</li>
+      </ul>
+      <p>Drag the day along the top, or focus it and press <kbd>←</kbd> <kbd>→</kbd>. <kbd>↑</kbd> <kbd>↓</kbd> move between budgets.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var DAYS = 30, INCOME = 4300;
+  var DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]; // 1 November 2026 is a Sunday
+  function dow(d) { return DOW[(d - 1) % 7]; }
+
+  // Sample data. Every figure here is made up for the demonstration.
+  var cats = [
+    { id: "rent", name: "Rent", budget: 1650, fixed: true, due: "the 1st" },
+    { id: "save", name: "Savings", budget: 600, fixed: true, due: "the 2nd" },
+    { id: "groc", name: "Groceries", budget: 560 },
+    { id: "bills", name: "Bills", budget: 310, fixed: true, due: "the 8th" },
+    { id: "fun", name: "Fun", budget: 300 },
+    { id: "eat", name: "Eating out", budget: 280 },
+    { id: "move", name: "Transport", budget: 240 },
+    { id: "buf", name: "Buffer", budget: 200 },
+    { id: "health", name: "Health", budget: 160 }
+  ];
+  var tx = [
+    [1, "rent", "Rent, standing order", 1650], [2, "save", "Transfer to savings", 600],
+    [8, "bills", "Mobile plan", 45], [12, "bills", "Home internet", 60], [18, "bills", "Electricity", 115], [22, "bills", "Water", 90],
+    [2, "groc", "Supermarket, weekly shop", 84.20], [5, "groc", "Greengrocer", 31.75], [8, "groc", "Supermarket, weekly shop", 92.40],
+    [11, "groc", "Bakery", 27.10], [13, "groc", "Supermarket, weekly shop", 66.35], [16, "groc", "Market stall", 58.90],
+    [19, "groc", "Corner shop", 24.60], [22, "groc", "Supermarket, weekly shop", 71.15], [25, "groc", "Greengrocer", 38.40], [28, "groc", "Supermarket, weekly shop", 53.25],
+    [3, "eat", "Lunch near work", 18.50], [6, "eat", "Dinner for two", 42.00], [9, "eat", "Coffee and pastry", 12.75], [10, "eat", "Birthday dinner", 56.30],
+    [14, "eat", "Takeaway", 23.40], [15, "eat", "Brunch", 38.90], [17, "eat", "Lunch near work", 14.25], [19, "eat", "Takeaway", 31.60],
+    [23, "eat", "Noodle bar", 27.80], [27, "eat", "Dinner with friends", 36.50],
+    [1, "move", "Monthly transit pass", 78.00], [7, "move", "Taxi home", 14.50], [12, "move", "Train day return", 22.30], [18, "move", "Bike repair", 16.80],
+    [21, "move", "Fuel, borrowed car", 41.00], [26, "move", "Taxi home", 18.20], [29, "move", "Train day return", 23.50],
+    [4, "health", "Pharmacy", 17.90], [16, "health", "Prescription", 24.00], [24, "health", "Dentist co-pay", 54.00],
+    [5, "fun", "Concert ticket", 45.00], [9, "fun", "Cinema", 16.00], [13, "fun", "Climbing wall, 5 visits", 62.50], [18, "fun", "Board game", 81.00],
+    [25, "fun", "Bookshop", 34.00], [29, "fun", "Museum and lunch", 49.00],
+    [10, "buf", "Birthday gift", 35.00], [17, "buf", "Phone case", 24.90], [20, "buf", "Plumber call-out share", 48.00], [27, "buf", "Parcel postage", 31.50]
+  ];
+
+  var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  var whole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  function $(id) { return document.getElementById(id); }
+  function spentBy(id, d) { var s = 0; tx.forEach(function (t) { if (t[1] === id && t[0] <= d) s += t[3]; }); return s; }
+
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var day = 19, selected = "eat";
+  var flexBudget = 0, fixedBudget = 0;
+  cats.forEach(function (c) { if (c.fixed) fixedBudget += c.budget; else flexBudget += c.budget; });
+
+  // ----- build the day scale
+  var daysEl = $("days");
+  for (var d = 1; d <= DAYS; d++) {
+    var s = document.createElement("span");
+    s.textContent = d;
+    var w = (d - 1) % 7;
+    if (w === 0 || w === 6) s.className = "we";
+    if (d === 1 || d % 5 === 0) s.classList.add("five");
+    daysEl.appendChild(s);
+  }
+
+  // ----- build the slabs
+  var bandsEl = $("bands");
+  cats.forEach(function (c) {
+    var share = c.budget / INCOME;
+    var nameSize = Math.max(13, Math.min(40, 14 + share * 70));
+    var amtSize = Math.max(12, Math.min(18, nameSize * 0.6));
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "band"; b.id = "band-" + c.id;
+    b.style.flexGrow = c.budget;
+    var inner = '<span class="nm" style="font-size:' + nameSize.toFixed(1) + 'px">' + c.name + '</span>' +
+      '<span class="rt" style="font-size:' + amtSize.toFixed(1) + 'px"><span class="st"></span><span class="am"><b></b> of ' + whole.format(c.budget) + '</span></span>';
+    b.innerHTML = '<span class="lay base">' + inner + '</span><span class="lay spent" aria-hidden="true">' + inner +
+      '</span><span class="lay over" aria-hidden="true">' + inner + '</span>';
+    b.addEventListener("click", function () { select(c.id); });
+    bandsEl.appendChild(b);
+    c.el = b; c.amts = b.querySelectorAll(".am b"); c.sts = b.querySelectorAll(".st");
+    c.x = spentBy(c.id, day); c.v = 0; c.target = c.x;
+  });
+  bandsEl.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    var i = cats.findIndex(function (c) { return c.el === document.activeElement; });
+    if (i < 0) return;
+    e.preventDefault();
+    var n = cats[Math.max(0, Math.min(cats.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
+    n.el.focus(); select(n.id);
+  });
+
+  // ----- state that does not animate: words, flags, the payment list
+  function describe() {
+    var ahead = [];
+    cats.forEach(function (c) {
+      var s = c.target, pace = c.budget * day / DAYS, text, label;
+      c.el.classList.remove("ahead", "bust");
+      if (c.fixed) {
+        if (s >= c.budget) text = "fixed, paid";
+        else if (s > 0) text = "fixed, " + money.format(c.budget - s) + " still due";
+        else text = "fixed, due " + c.due;
+      } else if (s > c.budget + 0.005) {
+        text = money.format(s - c.budget) + " over budget"; c.el.classList.add("bust", "ahead"); ahead.push(c.name);
+      } else if (s - pace > 0.5) {
+        text = money.format(s - pace) + " over pace"; c.el.classList.add("ahead"); ahead.push(c.name);
+      } else {
+        text = money.format(Math.max(0, pace - s)) + " under pace";
+      }
+      c.sts.forEach(function (n) { n.textContent = text; });
+      c.el.setAttribute("aria-pressed", c.id === selected ? "true" : "false");
+      c.el.setAttribute("aria-label", c.name + ", " + money.format(s) + " of " + whole.format(c.budget) + ", " + text);
+    });
+
+    var v = $("verdict");
+    if (!ahead.length) v.textContent = "Every flexible budget is at or under the pace of the days.";
+    else {
+      var names = ahead.length === 1 ? ahead[0] + " is" : ahead.slice(0, -1).join(", ") + " and " + ahead[ahead.length - 1] + " are";
+      v.innerHTML = "<i></i>" + names + " ahead of the days.";
+    }
+
+    var c = cats.find(function (k) { return k.id === selected; });
+    var rows = tx.filter(function (t) { return t[1] === selected && t[0] <= day; }).sort(function (a, b) { return b[0] - a[0]; });
+    $("payName").textContent = c.name;
+    $("payCount").textContent = rows.length + (rows.length === 1 ? " payment" : " payments") + " to day " + day;
+    $("payList").innerHTML = rows.length ? rows.map(function (t) {
+      return '<li><span class="d">' + dow(t[0]) + " " + t[0] + '</span><span>' + t[2] + '</span><span class="a">' + money.format(t[3]) + "</span></li>";
+    }).join("") : '<li class="none">Nothing paid from ' + c.name + " by day " + day + ". Move the day forward to see payments appear.</li>";
+
+    $("flag").textContent = "End of " + dow(day) + " " + day;
+    $("flag").classList.toggle("flip", day < 6);
+    $("day").setAttribute("aria-valuetext", dow(day) + " " + day + " November");
+    Array.prototype.forEach.call(daysEl.children, function (n, i) { n.classList.toggle("on", i + 1 === day); });
+    $("fPay").textContent = money.format(INCOME);
+  }
+
+  // ----- everything that follows the springs
+  var line = { x: day / DAYS, v: 0 };
+  function paint() {
+    var flex = 0, fixed = 0;
+    cats.forEach(function (c) {
+      var f = Math.max(0, Math.min(1, c.x / c.budget));
+      c.el.style.setProperty("--f", (f * 100).toFixed(3) + "%");
+      c.el.style.setProperty("--p", (line.x * 100).toFixed(3) + "%");
+      var t = money.format(Math.max(0, c.x));
+      c.amts.forEach(function (n) { n.textContent = t; });
+      if (c.fixed) fixed += c.x; else flex += c.x;
+    });
+    $("dayline").style.left = (line.x * 100).toFixed(3) + "%";
+    var left = flexBudget - flex, shown = money.format(left), dot = shown.lastIndexOf(".");
+    var num = $("leftNum");
+    num.innerHTML = shown.slice(0, dot) + "<small>" + shown.slice(dot) + "</small>";
+    // the numeral carries less weight as there is less money to carry
+    num.style.fontVariationSettings = '"wght" ' + Math.round(200 + 700 * Math.max(0, Math.min(1, left / flexBudget)));
+    var rest = DAYS - day;
+    $("perDay").innerHTML = rest > 0
+      ? "<b>" + money.format(Math.max(0, left) / rest) + "</b> a day for the " + rest + (rest === 1 ? " day" : " days") + " that remain"
+      : "Month closed with <b>" + shown + "</b> unspent";
+    $("fFixed").textContent = money.format(fixed) + " of " + whole.format(fixedBudget);
+    $("fFlex").textContent = money.format(flex) + " of " + whole.format(flexBudget);
+  }
+
+  var raf = 0;
+  function step() {
+    var moving = false;
+    cats.forEach(function (c) {
+      c.v = (c.v + (c.target - c.x) * 0.16) * 0.7; c.x += c.v;
+      if (Math.abs(c.target - c.x) < 0.02 && Math.abs(c.v) < 0.02) { c.x = c.target; c.v = 0; } else moving = true;
+    });
+    var lt = day / DAYS;
+    line.v = (line.v + (lt - line.x) * 0.3) * 0.55; line.x += line.v;
+    if (Math.abs(lt - line.x) < 0.0003 && Math.abs(line.v) < 0.0003) { line.x = lt; line.v = 0; } else moving = true;
+    paint();
+    raf = moving ? requestAnimationFrame(step) : 0;
+  }
+  function settle() {
+    cats.forEach(function (c) { c.target = spentBy(c.id, day); });
+    describe();
+    if (reduce.matches) {
+      cats.forEach(function (c) { c.x = c.target; c.v = 0; });
+      line.x = day / DAYS; line.v = 0; paint();
+    } else if (!raf) raf = requestAnimationFrame(step);
+  }
+  function setDay(d) {
+    d = Math.max(1, Math.min(DAYS, Math.round(d)));
+    if (d === day) return;
+    day = d; $("day").value = d; settle();
+  }
+  function select(id) { selected = id; describe(); }
+
+  // ----- the day control: a real range input for the keyboard, the scale for the pointer
+  $("day").addEventListener("input", function (e) { setDay(+e.target.value); });
+  function dayAt(e) {
+    var r = daysEl.getBoundingClientRect();
+    return Math.ceil((e.clientX - r.left) / r.width * DAYS);
+  }
+  daysEl.addEventListener("pointerdown", function (e) {
+    daysEl.setPointerCapture(e.pointerId); setDay(dayAt(e)); $("day").focus({ preventScroll: true });
+  });
+  daysEl.addEventListener("pointermove", function (e) { if (daysEl.hasPointerCapture(e.pointerId)) setDay(dayAt(e)); });
+
+  describe(); paint();
+})();
+</script>
+</body>
+</html>

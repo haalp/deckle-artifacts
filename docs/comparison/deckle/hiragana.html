@@ -1,777 +1,527 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hiragana Station Signs</title>
+<title>Hiragana Line</title>
+<!-- material: a backlit acrylic station sign in a steel frame, hung on rods in front of a tiled platform wall; the face is brightest where the tubes sit and shades toward its lower edge
+     light:    the sign itself emits; a soft hot spot on the acrylic follows the pointer, and the line band and the wall's spill change colour with the row of the kana on show
+     bold:     the whole window is one station sign, with a single kana set about a third of the window tall
+     at rest:  the sign is lit on あ, the route board shows every stop, the tactile strip shows how far you have ridden -->
+<!-- concept: a station name sign. Sign = card. Name in hiragana = prompt. Romaji under the band = answer.
+     Neighbouring stations = previous and next card. Band colour = consonant row. Route board = the gojuon chart and progress. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&family=Zen+Kaku+Gothic+New:wght@500;900&display=swap" rel="stylesheet">
 <style>
 :root {
-  /* Language: platform signage.
-     Material  enamelled steel nameboard hung on a tiled platform wall
-     Light     platform lamps overhead by day; at night the board is a lightbox and emits
-     Geometry  hard rectangles, 4px radius, one thick line-colour band, ring-shaped stops
-     Type      heavy gothic kana huge, small grotesk capitals for labels
-     Colour    wall grey, enamel white, ink; the only colour is the line colour of the row
-     Motion    the name slides in like a train pulling up; the map marker travels to the stop
-     Layout    one nameboard on the wall (the card), the gojuon chart beside it as a line map.
-     Mapping   station name = the kana asked / romaji line = the answer you write /
-               line colour and code = consonant row and vowel number /
-               neighbouring stations = neighbours in gojuon order / line map = progress */
-  --wall: #d7dad4;
-  --wall-joint: #c5c9c2;
-  --ink: #1a2025;
-  --ink-soft: #465057;
-  --sign: #fbfbf7;
-  --sign-edge: #ffffff;
-  --sign-ink: #14181c;
-  --sign-soft: #515c65;
-  --sign-rule: #cfd3cc;
-  --sign-glow: rgba(246, 245, 238, 0);
-  --sign-focus: #0b5fd1;
-  --post: #838b90;
-  --board: #eef0eb;
-  --board-edge: #ffffff;
-  --rule: #b4bab3;
-  --key: #14181c;
-  --key-ink: #fbfbf7;
-  --focus: #0b5fd1;
-  --good: #17643a;
-  --bad: #a3271a;
-  --shadow: rgba(24, 32, 36, 0.3);
-  --grain: 0.07;
-
-  /* line colours: one per row of the chart (data, not chrome) */
-  --line-a: #d8352a;
-  --line-ka: #e5702a;
-  --line-sa: #c49a00;
-  --line-ta: #56992d;
-  --line-na: #12897b;
-  --line-ha: #1f8fce;
-  --line-ma: #2f55b8;
-  --line-ya: #7d4fb3;
-  --line-ra: #c43f8c;
-  --line-wa: #8a5a3c;
-  --line-n: #6b7278;
-
-  --kana: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
-  --latin: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --r: 4px;
+  /* Language: station wayfinding. Lit acrylic, steel frame, flat line colours, heavy gothic kana.
+     Layout: one sign fills the stage; the route board hangs beside it; a tactile strip runs along the platform edge. */
+  --wall: #d8d5ca;
+  --grout: #c4c0b3;
+  --ink: #1b1d1f;
+  --muted: #45494d;
+  --sign: #f1f0ea;
+  --sign-hot: #ffffff;
+  --sign-shade: #e2e0d6;
+  --sign-ink: #15171a;
+  --sign-muted: #555a60;
+  --sign-focus: #0b57d0;
+  --frame: #2a2d31;
+  --frame-hi: #6a7077;
+  --board: #eceae3;
+  --board-ink: #1b1d1f;
+  --stop: #ffffff;
+  --rule: #a5a195;
+  --spill: transparent;
+  --shadow: rgba(30, 28, 20, .3);
+  --platform: #37393c;
+  --tactile: #f0c000;
+  --tactile-dot: #b98f00;
+  --focus: #0b57d0;
+  --good: #1c6b3c;
+  --miss: #a3261c;
+  /* line colours: one for each row of the chart (data, not chrome) */
+  --l0: #d2362b; --l1: #e07a17; --l2: #c59a00; --l3: #5f9d26; --l4: #1b8759; --l5: #1291ae;
+  --l6: #2460c4; --l7: #6a4fb0; --l8: #b03a8c; --l9: #8a5a3c; --l10: #5c6670;
+  --kana-font: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", "Meiryo", sans-serif;
+  --body-font: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --r: 3px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --wall: #13171a;
-    --wall-joint: #1c2226;
-    --ink: #e7eae6;
-    --ink-soft: #a5afb4;
-    --sign: #f6f5ee;
-    --sign-edge: #ffffff;
-    --sign-glow: rgba(246, 245, 238, 0.17);
-    --post: #333b40;
-    --board: #1b2125;
-    --board-edge: #2a3237;
-    --rule: #3c464b;
-    --key: #f6f5ee;
-    --key-ink: #14181c;
-    --focus: #7db7ff;
-    --good: #17643a;
-    --bad: #a3271a;
-    --shadow: rgba(0, 0, 0, 0.65);
-    --grain: 0.12;
-    --line-ma: #5b82e6;
-    --line-ya: #a37be0;
-    --line-wa: #b98a68;
-    --line-n: #98a1a7;
+    --wall: #17191c; --grout: #0f1113; --ink: #e9e7e0; --muted: #adb0ab;
+    --frame: #08090a; --frame-hi: #3c4046;
+    --board: #1f2226; --board-ink: #e9e7e0; --stop: #121417; --rule: #454a50;
+    --spill: rgba(255, 248, 225, .17); --shadow: rgba(0, 0, 0, .65);
+    --platform: #0b0c0d; --tactile: #e2b400; --tactile-dot: #8f7200;
+    --focus: #8ab4ff; --good: #7ed6a2; --miss: #ff9a8f;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --wall: #13171a;
-  --wall-joint: #1c2226;
-  --ink: #e7eae6;
-  --ink-soft: #a5afb4;
-  --sign: #f6f5ee;
-  --sign-edge: #ffffff;
-  --sign-glow: rgba(246, 245, 238, 0.17);
-  --post: #333b40;
-  --board: #1b2125;
-  --board-edge: #2a3237;
-  --rule: #3c464b;
-  --key: #f6f5ee;
-  --key-ink: #14181c;
-  --focus: #7db7ff;
-  --good: #17643a;
-  --bad: #a3271a;
-  --shadow: rgba(0, 0, 0, 0.65);
-  --grain: 0.12;
-  --line-ma: #5b82e6;
-  --line-ya: #a37be0;
-  --line-wa: #b98a68;
-  --line-n: #98a1a7;
+  --wall: #17191c; --grout: #0f1113; --ink: #e9e7e0; --muted: #adb0ab;
+  --frame: #08090a; --frame-hi: #3c4046;
+  --board: #1f2226; --board-ink: #e9e7e0; --stop: #121417; --rule: #454a50;
+  --spill: rgba(255, 248, 225, .17); --shadow: rgba(0, 0, 0, .65);
+  --platform: #0b0c0d; --tactile: #e2b400; --tactile-dot: #8f7200;
+  --focus: #8ab4ff; --good: #7ed6a2; --miss: #ff9a8f;
   color-scheme: dark;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
+* { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
   background-color: var(--wall);
-  /* wall tiles, running bond is not needed: straight joints, low contrast */
   background-image:
-    linear-gradient(var(--wall-joint) 1px, transparent 1px),
-    linear-gradient(90deg, var(--wall-joint) 1px, transparent 1px);
-  background-size: 7.5rem 3.75rem;
+    radial-gradient(60% 55% at 38% 50%, var(--spill), transparent 70%),
+    linear-gradient(var(--grout) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grout) 1px, transparent 1px);
+  background-size: auto, 9rem 4.5rem, 9rem 4.5rem;
   color: var(--ink);
-  font-family: var(--latin);
+  font-family: var(--body-font);
   font-size: 1rem;
   line-height: 1.4;
 }
-body::before {
-  content: "";
-  position: fixed; inset: 0;
-  pointer-events: none;
-  opacity: var(--grain);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .4 0 0 0 0 .4 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
-  z-index: 0;
+body::before { /* grain on the wall */
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .1; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 button, input { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .app {
-  position: relative; z-index: 1;
-  height: 100%;
+  position: relative; height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 23rem;
-  gap: 2rem;
-  padding: 1.5rem 2rem;
-}
-
-/* ---------- stage: the nameboard ---------- */
-.stage {
-  min-width: 0; min-height: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-  gap: 0.75rem;
-}
-.head { display: flex; align-items: baseline; gap: 0.9rem; flex-wrap: wrap; }
-h1 { margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: 0.02em; }
-h1 span { font-family: var(--kana); font-weight: 900; margin-right: 0.5rem; }
-.head p { margin: 0; font-size: 0.8125rem; color: var(--ink-soft); }
-
-.signcell {
-  container-type: size;
-  min-height: 0;
-  display: grid; place-items: center;
-  overflow: hidden;
-  padding: 0;
-}
-.sign {
-  --line: var(--line-a);
-  --focus: var(--sign-focus);
-  position: relative;
-  width: min(100cqw - 2rem, (100cqh - 3.5rem) * 1.6);
-  aspect-ratio: 16 / 10;
-  margin-top: 1.5rem;
-  container-type: size;
-  background: var(--sign);
-  color: var(--sign-ink);
-  border-radius: var(--r);
-  border-top: 2px solid var(--sign-edge);
-  box-shadow:
-    0 0 5rem 0.5rem var(--sign-glow),
-    0 1.1rem 1.6rem -0.5rem var(--shadow),
-    0 2px 0 var(--sign-rule);
-}
-/* the two posts the board hangs from */
-.sign::before, .sign::after {
-  content: "";
-  position: absolute; bottom: 100%;
-  width: 0.7rem; height: 40rem;
-  background: linear-gradient(90deg, var(--post), var(--wall-joint) 45%, var(--post));
-}
-.sign::before { left: 14%; }
-.sign::after { right: 14%; }
-
-.face {
-  position: absolute; inset: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) 8cqh 28cqh;
-}
-.name {
-  position: relative;
-  overflow: hidden;
-  display: grid; place-items: center;
-}
-.glyph {
-  grid-area: 1 / 1;
-  font-family: var(--kana);
-  font-weight: 900;
-  font-size: 52cqh;
-  line-height: 1;
-  will-change: transform;
-}
-.code {
-  position: absolute; left: 4cqh; top: 4cqh;
-  width: 15cqh; height: 15cqh;
-  min-width: 3.2rem; min-height: 3.2rem;
-  border: max(4px, 1.5cqh) solid var(--line);
-  border-radius: var(--r);
-  display: grid; grid-template-rows: auto auto; place-content: center; place-items: center;
-  font-weight: 800;
-  background: var(--sign);
-  line-height: 1;
-}
-.code b { font-family: var(--kana); font-weight: 900; font-size: max(0.85rem, 4.2cqh); }
-.code i { font-style: normal; font-size: max(1.1rem, 6cqh); font-variant-numeric: tabular-nums; }
-.codekey {
-  position: absolute; left: 4cqh; top: calc(4cqh + max(3.2rem, 15cqh) + 0.4rem);
-  width: max(3.2rem, 15cqh);
-  margin: 0;
-  font-size: max(0.6875rem, 1.9cqh);
-  line-height: 1.25;
-  color: var(--sign-soft);
-  text-align: center;
-}
-.band { background: var(--line); }
-.foot {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  padding: 0 4cqh;
-  gap: 2cqh;
-}
-.nb { display: flex; align-items: center; gap: 1.6cqh; color: var(--sign-soft); min-width: 0; }
-.nb.next { justify-content: flex-end; }
-.nb .arrow {
-  width: 0; height: 0;
-  border-block: 1.6cqh solid transparent;
-}
-.nb.prev .arrow { border-right: 2.4cqh solid var(--line); }
-.nb.next .arrow { border-left: 2.4cqh solid var(--line); }
-.nb .st { display: grid; justify-items: center; line-height: 1; }
-.nb .st b { font-family: var(--kana); font-weight: 500; font-size: max(1.3rem, 8cqh); color: var(--sign-ink); }
-.nb .st small {
-  margin-top: 1cqh;
-  font-size: max(0.6875rem, 2.5cqh); font-weight: 600; letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.nb[data-empty="1"] { visibility: hidden; }
-.sign[data-phase="ask"] .nb .st small { visibility: hidden; }
-
-.answer { display: grid; justify-items: center; gap: 1.8cqh; }
-.answer input:focus-visible { outline-offset: 1px; }
-.answer label {
-  font-size: max(0.75rem, 2.3cqh); font-weight: 600; color: var(--sign-soft);
-}
-.answer input {
-  width: 5.2ch;
-  padding: 0 0 0.3cqh;
-  border: 0;
-  border-bottom: max(3px, 0.8cqh) solid var(--sign-ink);
-  border-radius: 0;
-  background: transparent;
-  color: var(--sign-ink);
-  font-size: max(1.6rem, 10.5cqh);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  line-height: 1.05;
-  text-align: center;
-  text-transform: uppercase;
-}
-.answer input:hover { border-bottom-color: var(--line); }
-.answer input:read-only { border-bottom-color: transparent; }
-.sign[data-result="right"] .answer input { color: var(--good); }
-.sign[data-result="missed"] .answer input { color: var(--bad); }
-
-/* ---------- announcement and keys ---------- */
-.say {
-  margin: 0;
-  min-height: 1.5rem;
-  text-align: center;
-  font-size: 1rem; font-weight: 600;
-}
-.say b { font-weight: 800; }
-.keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 0.75rem; }
-.key {
-  display: inline-flex; align-items: center; gap: 0.6rem;
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border: 2px solid var(--key);
-  border-radius: var(--r);
-  background: transparent;
-  color: var(--ink);
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 2px 0 var(--key);
-}
-.key.primary { background: var(--key); color: var(--key-ink); box-shadow: 0 2px 0 var(--post); min-width: 10.5rem; justify-content: center; }
-.key:hover { background: var(--board); }
-.key.primary:hover { background: var(--ink-soft); border-color: var(--ink-soft); }
-.key:active { transform: translateY(2px); box-shadow: none; }
-.key:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; background: transparent; }
-.key kbd {
-  font: inherit; font-size: 0.6875rem; font-weight: 800;
-  padding: 0.1rem 0.35rem; border: 1px solid currentColor; border-radius: 2px;
-}
-.tally {
-  margin: 0 0 0 0.75rem;
-  font-size: 0.8125rem; color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
-}
-.tally b { color: var(--ink); font-weight: 800; }
-
-/* ---------- line map ---------- */
-.map {
-  min-width: 0; min-height: 0;
-  display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  background: var(--board);
-  border-radius: var(--r);
-  border-top: 2px solid var(--board-edge);
-  box-shadow: 0 0.9rem 1.4rem -0.6rem var(--shadow);
-  padding: 1.1rem 1.1rem 1rem;
+  column-gap: 2rem;
+  padding: 0 2rem;
 }
-.map h2 { margin: 0; font-size: 0.8125rem; font-weight: 800; color: var(--ink-soft); }
-.count { margin: 0.15rem 0 0.7rem; font-size: 0.8125rem; color: var(--ink-soft); }
-.count b { font-size: 1.6rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.lines {
-  position: relative;
-  display: grid;
-  grid-auto-rows: minmax(2.5rem, 3.3rem);
-  align-content: start;
-  border-top: 1px solid var(--rule);
-  padding-top: 0.35rem;
-}
-.line {
-  display: grid;
-  grid-template-columns: 4.9rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.5rem;
-}
-.svc {
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  height: 2rem; padding: 0 0.4rem;
-  border: 0; border-radius: var(--r);
-  background: transparent;
-  font-family: var(--kana); font-weight: 900; font-size: 0.9375rem;
-  cursor: pointer;
-}
-.svc:hover { background: var(--wall-joint); }
-.svc:active { transform: translateY(1px); }
-.svc .box {
-  width: 1rem; height: 1rem;
-  border: 2px solid var(--line);
-  border-radius: 2px;
-  display: grid; place-items: center;
-}
-.svc[aria-pressed="true"] .box { background: var(--line); }
-.svc[aria-pressed="true"] .box::after {
-  content: ""; width: 0.28rem; height: 0.55rem;
-  border: solid var(--board); border-width: 0 2px 2px 0;
-  transform: translateY(-1px) rotate(45deg);
-}
-.track {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: center; justify-items: center;
-}
-.track::before {
-  content: ""; position: absolute;
-  left: 10%; right: calc(90% - var(--end) * 20%);
-  top: 50%; height: 0.375rem; margin-top: -0.1875rem;
-  background: var(--line);
-  border-radius: 0.1875rem;
-}
-.line[data-off="1"] .track { opacity: 0.38; }
-.stop {
-  position: relative;
-  width: 2.1rem; height: 2.1rem;
-  border-radius: 50%;
-  padding: 0.25rem;
-  background: conic-gradient(var(--line) calc(var(--lv) * 120deg), var(--rule) 0);
-  box-shadow: 0 0 0 2px var(--board);
-}
-.stop span {
-  display: grid; place-items: center;
-  width: 100%; height: 100%;
-  border-radius: 50%;
-  background: var(--board);
-  font-family: var(--kana); font-weight: 900; font-size: 0.9375rem; line-height: 1;
-}
-.stop[data-lv="3"] span { background: var(--line); color: var(--board); }
-.train {
-  position: absolute; left: 0; top: 0;
-  width: 2.9rem; height: 2.9rem;
-  margin: -1.45rem 0 0 -1.45rem;
-  border: 3px solid var(--ink);
-  border-radius: 50%;
-  pointer-events: none;
-}
-.mapfoot { border-top: 1px solid var(--rule); padding-top: 0.7rem; display: grid; gap: 0.6rem; }
-.mapfoot p { margin: 0; font-size: 0.8125rem; color: var(--ink-soft); }
-.mapfoot .note { color: var(--ink); min-height: 1.15rem; font-weight: 600; }
-.clear {
-  justify-self: start;
-  min-height: 2rem; padding: 0 0.7rem;
-  border: 1px solid var(--ink-soft); border-radius: var(--r);
-  background: transparent; font-size: 0.8125rem; font-weight: 600; cursor: pointer;
-}
-.clear:hover { background: var(--wall-joint); }
-.clear:active { transform: translateY(1px); }
 
-.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* strip */
+.strip { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.5rem; padding: .9rem 0 .7rem; flex-wrap: wrap; }
+.strip h1 { font-size: 1rem; font-weight: 800; letter-spacing: .02em; margin: 0; }
+.strip h1 span { font-family: var(--kana-font); font-weight: 900; margin-right: .5rem; }
+.count { font-size: .8125rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: auto; }
+.seg { display: flex; border: 1.5px solid var(--ink); border-radius: var(--r); padding: 0; margin: 0; }
+.seg label { position: relative; font-size: .8125rem; font-weight: 600; padding: .3rem .75rem; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg label:has(input:checked) { background: var(--ink); color: var(--wall); }
+.seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.plain { background: none; border: 1.5px solid var(--rule); border-radius: var(--r); font-size: .8125rem; font-weight: 600; padding: .3rem .75rem; }
+.plain:hover { border-color: var(--ink); }
+.plain:active { transform: translateY(1px); }
+
+/* stage */
+.stage { min-height: 0; display: flex; flex-direction: column; padding-bottom: 1.1rem; }
+.hang { position: relative; flex: 1; min-height: 0; padding-top: 1.6rem; display: flex; }
+.hang::before, .hang::after { /* the rods the sign hangs from */
+  content: ""; position: absolute; top: 0; height: 1.7rem; width: .6rem;
+  background: linear-gradient(90deg, var(--frame), var(--frame-hi) 45%, var(--frame));
+}
+.hang::before { left: 16%; } .hang::after { right: 16%; }
+.sign {
+  --line: var(--l0); --mx: 32%; --my: 18%;
+  position: relative; flex: 1; min-height: 0;
+  padding: .55rem;
+  background: linear-gradient(180deg, var(--frame-hi), var(--frame) 9%, var(--frame) 92%, var(--frame-hi));
+  border-radius: calc(var(--r) * 2);
+  box-shadow: 0 1.6rem 2.4rem -0.8rem var(--shadow), 0 0 7rem var(--spill);
+}
+.face {
+  position: relative; height: 100%; overflow: hidden; border-radius: var(--r);
+  container-type: size;
+  color: var(--sign-ink);
+  background:
+    radial-gradient(42% 60% at var(--mx) var(--my), var(--sign-hot), transparent 72%),
+    linear-gradient(180deg, var(--sign-hot), var(--sign) 22%, var(--sign) 78%, var(--sign-shade));
+  display: grid; grid-template-rows: minmax(0, 1fr) auto auto;
+}
+.face :focus-visible { outline-color: var(--sign-focus); }
+.name { display: grid; place-items: center; transform: translateX(var(--x, 0px)); min-height: 0; }
+.kana {
+  font-family: var(--kana-font); font-weight: 900; line-height: 1;
+  font-size: min(58cqh, 34cqw);
+  margin-top: -.04em;
+}
+.band { /* the line: one colour for each row, pointing the way you are riding */
+  position: relative; height: 11cqh; min-height: 2rem; background: var(--line);
+  clip-path: polygon(0 0, calc(100% - 5.5cqh) 0, 100% 50%, calc(100% - 5.5cqh) 100%, 0 100%);
+  margin: 0 3cqw;
+}
+.band::after { /* this station's marker */
+  content: ""; position: absolute; left: 50%; top: 50%; width: 7cqh; height: 7cqh; min-width: 1.2rem; min-height: 1.2rem;
+  transform: translate(-50%, -50%); background: var(--sign-hot);
+}
+.below {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: center;
+  padding: 1.5cqh 4cqw 3cqh; transform: translateX(var(--x, 0px));
+}
+.nb { background: none; border: 0; padding: .3rem .5rem; border-radius: var(--r); display: flex; align-items: baseline; gap: .7rem; color: var(--sign-ink); }
+.nb.prev { justify-self: start; } .nb.next { justify-self: end; flex-direction: row-reverse; }
+.nb b { font-family: var(--kana-font); font-weight: 900; font-size: min(11cqh, 7cqw); line-height: 1.1; }
+.nb small { font-size: .75rem; font-weight: 600; color: var(--sign-muted); letter-spacing: .04em; }
+.nb:hover small { color: var(--sign-ink); text-decoration: underline; }
+.nb:active { transform: translateY(1px); }
+.answer { text-align: center; min-width: 0; }
+.reading { font-weight: 800; font-size: min(13cqh, 8cqw); line-height: 1; letter-spacing: .01em; min-height: 1em; }
+.reading.off { color: var(--rule); }
+.meta { font-size: .75rem; font-weight: 600; color: var(--sign-muted); margin-top: .35rem; min-height: 1.1rem; }
+.meta span { font-family: var(--kana-font); }
+
+/* console under the sign */
+.console { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .6rem; align-items: end; padding-top: 1.1rem; }
+.field label { display: block; font-size: .75rem; font-weight: 600; letter-spacing: .04em; margin-bottom: .25rem; }
+.field input {
+  width: 100%; height: 3rem; padding: 0 .9rem; font-size: 1.5rem; font-weight: 600;
+  background: var(--board); color: var(--board-ink); border: 2px solid var(--ink); border-radius: var(--r);
+}
+.act { height: 3rem; padding: 0 1.3rem; font-weight: 800; border-radius: var(--r); border: 2px solid var(--ink); }
+.act.primary { background: var(--ink); color: var(--wall); min-width: 8.5rem; }
+.act.second { background: transparent; }
+.act:hover { filter: contrast(1.25); }
+.act:active { transform: translateY(2px); }
+.act:disabled { opacity: .45; cursor: default; }
+.say { grid-column: 1 / -1; display: flex; gap: 1.5rem; justify-content: space-between; font-size: .8125rem; color: var(--muted); min-height: 1.2rem; flex-wrap: wrap; }
+.say strong { color: var(--ink); font-weight: 600; }
+.say strong.right { color: var(--good); } .say strong.wrong { color: var(--miss); }
+kbd { font: inherit; font-weight: 600; border: 1px solid var(--rule); border-radius: var(--r); padding: 0 .3rem; }
+
+/* route board */
+.board {
+  align-self: start; margin-bottom: 1.1rem;
+  background: var(--board); color: var(--board-ink);
+  border: .35rem solid var(--frame); border-radius: calc(var(--r) * 2);
+  box-shadow: 0 1rem 1.6rem -0.7rem var(--shadow);
+  padding: .8rem .9rem .7rem;
+}
+.board h2 { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 .5rem; display: flex; justify-content: space-between; }
+.board h2 span { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.lines { list-style: none; margin: 0; padding: 0; }
+.line { --line: var(--l0); display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); align-items: center; height: 2.75rem; }
+.line > button {
+  justify-self: start; font-family: var(--kana-font); font-weight: 900; font-size: .875rem;
+  background: var(--line); color: var(--sign-hot); border: 2px solid var(--line); border-radius: var(--r); padding: .1rem .4rem; min-width: 3rem;
+  text-shadow: 0 0 2px rgba(0, 0, 0, .55);
+}
+.line > button[aria-pressed="false"] { background: transparent; color: var(--board-ink); text-shadow: none; border-style: dashed; }
+.line > button:active { transform: translateY(1px); }
+.track { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; }
+.track::before { content: ""; position: absolute; left: 4%; right: 4%; top: 50%; height: .4rem; margin-top: -.2rem; background: var(--line); border-radius: .2rem; }
+.line.off .track { opacity: .35; }
+.stopb {
+  position: relative; width: 2.1rem; height: 2.1rem; border-radius: 50%; padding: 0;
+  background: var(--stop); color: var(--board-ink); border: 3px solid var(--line);
+  font-family: var(--kana-font); font-weight: 900; font-size: 1rem; line-height: 1;
+}
+.stopb.known { background: color-mix(in srgb, var(--line) 45%, var(--stop)); }
+.stopb.missed { border-style: dotted; }
+.stopb.here { outline: 3px solid var(--board-ink); outline-offset: 2px; }
+.stopb.here:focus-visible { outline-color: var(--focus); }
+.stopb:hover:not(:disabled) { transform: scale(1.12); }
+.stopb:disabled { cursor: default; }
+.legend { display: flex; gap: 1rem; margin: .5rem 0 0; padding: .55rem 0 0; border-top: 1px solid var(--rule); font-size: .75rem; color: var(--muted); flex-wrap: wrap; }
+.legend i { --line: var(--l10); display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; border: 2.5px solid var(--line); background: var(--stop); vertical-align: -.15rem; margin-right: .3rem; }
+.legend i.known { background: color-mix(in srgb, var(--line) 45%, var(--stop)); }
+.legend i.missed { border-style: dotted; }
+
+/* tactile strip at the platform edge: yellow as far as you have ridden */
+.edge { grid-column: 1 / -1; margin: 0 -2rem; height: 1.5rem; background: var(--platform); border-top: 2px solid var(--frame); }
+.edge i {
+  display: block; height: 100%; width: calc(var(--done, 0) * 100%); min-width: .4rem;
+  background-color: var(--tactile);
+  background-image: radial-gradient(circle, var(--tactile-dot) 0 .2rem, transparent .22rem);
+  background-size: .75rem .75rem; background-position: center;
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .key, .svc, .clear { transition: transform 90ms ease-out, background-color 120ms ease-out; }
-  .train { transition: transform 300ms cubic-bezier(0.3, 0.7, 0.2, 1); }
-  .track, .stop { transition: opacity 160ms ease-out; }
+  .act, .plain, .nb, .line > button { transition: transform .09s; }
+  .stopb { transition: transform .12s, background-color .25s; }
+  .band, .line > button { transition: background-color .28s; }
+  .reading { transition: color .16s; }
+  .edge i { transition: width .3s; }
 }
 
 @media (max-width: 960px) {
-  html, body { height: auto; }
-  .app { height: auto; grid-template-columns: minmax(0, 1fr); padding: 1rem; gap: 1.5rem; }
-  .stage { grid-template-rows: auto auto auto auto; }
-  .signcell { container-type: inline-size; overflow: visible; padding-bottom: 1.2rem; }
-  .sign { width: 100cqw; aspect-ratio: 5 / 6; margin-top: 0.5rem; }
-  .sign::before, .sign::after { height: 0.5rem; }
-  .face { grid-template-rows: minmax(0, 1fr) 5cqh 27cqh; }
-  .glyph { font-size: 44cqh; }
-  .tally { margin-left: 0; flex-basis: 100%; text-align: center; }
-  .lines { grid-auto-rows: 3rem; }
+  html, body, .app { height: auto; }
+  .app { display: block; padding: 0 1rem; }
+  .hang { height: 23rem; flex: none; }
+  .console { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .field { grid-column: 1 / -1; }
+  .board { margin-top: .5rem; }
+  .edge { margin: 0 -1rem; }
+  .nb small { display: none; }
 }
 </style>
 </head>
 <body>
 <div class="app">
-  <main class="stage">
-    <header class="head">
-      <h1><span lang="ja">ひらがな</span>Hiragana station signs</h1>
-      <p>Each kana is a stop. Write its reading on the board to move on.</p>
-    </header>
+  <header class="strip">
+    <h1><span lang="ja">ひらがな線</span>Hiragana Line</h1>
+    <p class="count" id="count"></p>
+    <fieldset class="seg">
+      <legend class="sr">Order of stops</legend>
+      <label><input type="radio" name="order" id="order-line" value="line" checked>Chart order</label>
+      <label><input type="radio" name="order" id="order-shuffle" value="shuffle">Shuffled</label>
+    </fieldset>
+    <button class="plain" id="reset" type="button">Clear progress</button>
+  </header>
 
-    <div class="signcell">
-      <form class="sign" id="sign" data-phase="ask" autocomplete="off" novalidate>
-        <div class="face">
-          <div class="name">
-            <div class="glyph" id="glyph" lang="ja" aria-live="polite">あ</div>
-            <div class="code" aria-hidden="true"><b id="codeRow" lang="ja">あ</b><i id="codeNum">1</i></div>
-            <p class="codekey" id="codeKey">row あ, stop 1</p>
-          </div>
-          <div class="band"></div>
-          <div class="foot">
-            <div class="nb prev" id="prev">
-              <span class="arrow"></span>
-              <span class="st"><b lang="ja"></b><small></small></span>
-            </div>
+  <main class="stage">
+    <div class="hang">
+      <div class="sign" id="sign">
+        <div class="face" id="face">
+          <div class="name"><div class="kana" id="kana" lang="ja"></div></div>
+          <div class="band" id="band"></div>
+          <div class="below">
+            <button class="nb prev" id="prev" type="button"><b lang="ja" id="prev-kana"></b><small>&larr; previous</small></button>
             <div class="answer">
-              <label for="reading">Reading in rōmaji</label>
-              <input id="reading" name="reading" type="text" inputmode="text" maxlength="4"
-                     autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off">
+              <div class="reading" id="reading"></div>
+              <div class="meta" id="meta"></div>
             </div>
-            <div class="nb next" id="next">
-              <span class="st"><b lang="ja"></b><small></small></span>
-              <span class="arrow"></span>
-            </div>
+            <button class="nb next" id="next" type="button"><b lang="ja" id="next-kana"></b><small>next &rarr;</small></button>
           </div>
         </div>
-      </form>
+      </div>
     </div>
-
-    <p class="say" id="say" role="status">Type the reading, then press Enter.</p>
-
-    <div class="keys">
-      <button class="key primary" id="go" type="submit" form="sign"><span id="goLabel">Check reading</span><kbd>Enter</kbd></button>
-      <button class="key" id="show" type="button">Show reading</button>
-      <button class="key" id="hear" type="button" disabled>Hear it</button>
-      <p class="tally">This visit: <b id="tRight">0</b> right, <b id="tMissed">0</b> missed</p>
-    </div>
+    <form class="console" id="form" autocomplete="off">
+      <div class="field">
+        <label for="answer">Reading in romaji</label>
+        <input id="answer" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="4">
+      </div>
+      <button class="act second" id="show" type="button">Show reading</button>
+      <button class="act primary" id="check" type="submit">Check</button>
+      <div class="say">
+        <strong id="say" role="status" aria-live="polite"></strong>
+        <span><kbd>Enter</kbd> checks, or shows the reading if the field is empty. <kbd>&larr;</kbd> <kbd>&rarr;</kbd> change stop.</span>
+      </div>
+    </form>
   </main>
 
-  <aside class="map" aria-label="Line map of the kana chart">
-    <div>
-      <h2>Gojūon line map</h2>
-      <p class="count"><b id="done">0</b> of 46 stops complete</p>
-    </div>
-    <div class="lines" id="lines"><div class="train" id="train" aria-hidden="true"></div></div>
-    <div class="mapfoot">
-      <p>A stop's ring fills by a third each time you read it right. Three in a row completes it, and a miss empties it. Tick a row to put it in the drill.</p>
-      <p class="note" id="note" role="status"></p>
-      <button class="clear" id="clear" type="button">Clear progress</button>
-    </div>
+  <aside class="board" aria-label="Route board">
+    <h2>Route board <span>46 kana, 11 rows</span></h2>
+    <ul class="lines" id="lines"></ul>
+    <p class="legend"><span><i></i>not yet</span><span><i class="known"></i>known</span><span><i class="missed"></i>revisit</span></p>
   </aside>
+
+  <div class="edge" id="edge" role="progressbar" aria-label="Kana known in the rows you are riding" aria-valuemin="0"><i></i></div>
 </div>
 
 <script>
 (function () {
-  "use strict";
-
-  // The gojuon chart. null marks a column the row has no kana for: the line passes without stopping.
+  // The 46 basic hiragana in gojuon order. Each entry: kana, Hepburn reading, column (0-4 for a i u e o), other accepted spellings.
   var ROWS = [
-    { id: "a",  stops: [["あ","a"],["い","i"],["う","u"],["え","e"],["お","o"]] },
-    { id: "ka", stops: [["か","ka"],["き","ki"],["く","ku"],["け","ke"],["こ","ko"]] },
-    { id: "sa", stops: [["さ","sa"],["し","shi",["si"]],["す","su"],["せ","se"],["そ","so"]] },
-    { id: "ta", stops: [["た","ta"],["ち","chi",["ti"]],["つ","tsu",["tu"]],["て","te"],["と","to"]] },
-    { id: "na", stops: [["な","na"],["に","ni"],["ぬ","nu"],["ね","ne"],["の","no"]] },
-    { id: "ha", stops: [["は","ha"],["ひ","hi"],["ふ","fu",["hu"]],["へ","he"],["ほ","ho"]] },
-    { id: "ma", stops: [["ま","ma"],["み","mi"],["む","mu"],["め","me"],["も","mo"]] },
-    { id: "ya", stops: [["や","ya"],null,["ゆ","yu"],null,["よ","yo"]] },
-    { id: "ra", stops: [["ら","ra"],["り","ri"],["る","ru"],["れ","re"],["ろ","ro"]] },
-    { id: "wa", stops: [["わ","wa"],null,null,null,["を","wo",["o"]]] },
-    { id: "n",  stops: [["ん","n",["nn"]],null,null,null,null] }
+    ["あ", "vowels",  [["あ","a",0],["い","i",1],["う","u",2],["え","e",3],["お","o",4]]],
+    ["か", "k row",   [["か","ka",0],["き","ki",1],["く","ku",2],["け","ke",3],["こ","ko",4]]],
+    ["さ", "s row",   [["さ","sa",0],["し","shi",1,["si"]],["す","su",2],["せ","se",3],["そ","so",4]]],
+    ["た", "t row",   [["た","ta",0],["ち","chi",1,["ti"]],["つ","tsu",2,["tu"]],["て","te",3],["と","to",4]]],
+    ["な", "n row",   [["な","na",0],["に","ni",1],["ぬ","nu",2],["ね","ne",3],["の","no",4]]],
+    ["は", "h row",   [["は","ha",0],["ひ","hi",1],["ふ","fu",2,["hu"]],["へ","he",3],["ほ","ho",4]]],
+    ["ま", "m row",   [["ま","ma",0],["み","mi",1],["む","mu",2],["め","me",3],["も","mo",4]]],
+    ["や", "y row",   [["や","ya",0],["ゆ","yu",2],["よ","yo",4]]],
+    ["ら", "r row",   [["ら","ra",0],["り","ri",1],["る","ru",2],["れ","re",3],["ろ","ro",4]]],
+    ["わ", "w row",   [["わ","wa",0],["を","wo",4,["o"]]]],
+    ["ん", "final n", [["ん","n",0,["nn"]]]]
   ];
-  var NOTES = { "を": "Written wo, said o. It marks the object of a verb.", "ん": "The only kana with no vowel." };
-
-  var KANA = [];
+  var KANA = {}, ALL = [];
   ROWS.forEach(function (row, ri) {
-    row.head = row.stops[0][0];
-    row.stops.forEach(function (s, ci) {
-      if (s) KANA.push({ k: s[0], r: s[1], alt: s[2] || [], row: ri, col: ci });
+    row[2].forEach(function (k, i) {
+      KANA[k[0]] = { k: k[0], r: k[1], col: k[2], alt: k[3] || [], row: ri, n: i + 1, of: row[2].length };
+      ALL.push(k[0]);
     });
   });
 
-  var STORE = "hiragana-station-signs";
-  var level = {};                       // kana -> 0..3 right in a row
-  var service = { a: true, ka: true, sa: true };
-  var cur = 0, phase = "ask", right = 0, missed = 0;
-
-  function load() {
-    try {
-      var raw = window.localStorage.getItem(STORE);
-      if (!raw) return;
-      var d = JSON.parse(raw);
-      if (d && typeof d.level === "object" && d.level) {
-        KANA.forEach(function (c) { var v = d.level[c.k]; if (v >= 1 && v <= 3) level[c.k] = Math.floor(v); });
-      }
-      if (d && typeof d.service === "object" && d.service) {
-        var s = {};
-        ROWS.forEach(function (r) { if (d.service[r.id]) s[r.id] = true; });
-        if (Object.keys(s).length) service = s;
-      }
-    } catch (e) { /* storage is a convenience only */ }
-  }
+  var KEY = "hiragana-line";
+  var st = { status: {}, on: ROWS.map(function () { return true; }), order: "line", deck: [], cur: "あ", shown: false, result: "" };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved) {
+      if (saved.status) ALL.forEach(function (k) { if (saved.status[k] === "known" || saved.status[k] === "missed") st.status[k] = saved.status[k]; });
+      if (Array.isArray(saved.on) && saved.on.length === ROWS.length && saved.on.some(Boolean)) st.on = saved.on.map(Boolean);
+      if (saved.order === "shuffle") st.order = "shuffle";
+    }
+  } catch (e) {}
   function save() {
-    try { window.localStorage.setItem(STORE, JSON.stringify({ level: level, service: service })); }
-    catch (e) { /* keep going from memory */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ status: st.status, on: st.on, order: st.order })); } catch (e) {}
   }
 
   var $ = function (id) { return document.getElementById(id); };
-  var sign = $("sign"), glyph = $("glyph"), input = $("reading"), say = $("say");
-  var go = $("go"), goLabel = $("goLabel"), show = $("show"), hear = $("hear");
-  var lines = $("lines"), train = $("train"), note = $("note"), clearBtn = $("clear");
-  var stopEls = {}, lineEls = {};
-  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var face = $("face"), sign = $("sign"), input = $("answer"), say = $("say");
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var timer = 0;
 
-  // ----- line map -----
+  function buildDeck() {
+    var d = ALL.filter(function (k) { return st.on[KANA[k].row]; });
+    if (st.order === "shuffle") {
+      for (var i = d.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1)), t = d[i]; d[i] = d[j]; d[j] = t;
+      }
+    }
+    st.deck = d;
+    if (d.indexOf(st.cur) < 0) st.cur = d[0];
+  }
+  // The neighbouring station: the nearest stop in that direction that is not known yet.
+  function neighbour(dir) {
+    var d = st.deck, n = d.length, i = d.indexOf(st.cur);
+    for (var s = 1; s < n; s++) {
+      var k = d[((i + dir * s) % n + n) % n];
+      if (st.status[k] !== "known") return k;
+    }
+    return d[((i + dir) % n + n) % n];
+  }
+
+  // Board
+  var stopEls = {}, lineEls = [];
   ROWS.forEach(function (row, ri) {
-    var line = document.createElement("div");
-    line.className = "line";
-    line.style.setProperty("--line", "var(--line-" + row.id + ")");
-    var last = 0;
-    row.stops.forEach(function (s, ci) { if (s) last = ci; });
-
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "svc"; b.id = "svc-" + row.id;
-    b.setAttribute("aria-label", "Row " + row.head + " in the drill");
-    b.innerHTML = '<span class="box"></span><span lang="ja">' + row.head + "行</span>";
-    b.addEventListener("click", function () { toggle(row.id); });
-
-    var track = document.createElement("div");
-    track.className = "track";
-    track.style.setProperty("--end", last);
-    row.stops.forEach(function (s) {
-      var el = document.createElement("span");
-      if (s) {
-        el.className = "stop";
-        el.innerHTML = '<span lang="ja">' + s[0] + "</span>";
-        stopEls[s[0]] = el;
-      }
-      track.appendChild(el);
+    var li = document.createElement("li");
+    li.className = "line"; li.style.setProperty("--line", "var(--l" + ri + ")");
+    var tog = document.createElement("button");
+    tog.type = "button"; tog.lang = "ja"; tog.textContent = row[0] + "行";
+    tog.setAttribute("aria-label", row[1] + ", in the deck");
+    tog.addEventListener("click", function () {
+      if (st.on[ri] && st.on.filter(Boolean).length === 1) { tell("Keep at least one row in the deck.", ""); return; }
+      st.on[ri] = !st.on[ri];
+      var was = st.cur; buildDeck();
+      if (was !== st.cur) { st.shown = false; st.result = ""; input.value = ""; }
+      save(); render();
     });
-    line.appendChild(b); line.appendChild(track);
-    lines.appendChild(line);
-    lineEls[row.id] = { line: line, btn: b };
+    var track = document.createElement("div"); track.className = "track";
+    var slots = [null, null, null, null, null];
+    row[2].forEach(function (k) { slots[k[2]] = k[0]; });
+    slots.forEach(function (k) {
+      if (!k) { track.appendChild(document.createElement("span")); return; }
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "stopb"; b.lang = "ja"; b.textContent = k;
+      b.addEventListener("click", function () { jump(k, 0); });
+      stopEls[k] = b; track.appendChild(b);
+    });
+    li.appendChild(tog); li.appendChild(track);
+    $("lines").appendChild(li); lineEls.push({ li: li, tog: tog });
   });
 
-  function paintMap() {
-    var done = 0;
-    KANA.forEach(function (c) {
-      var lv = level[c.k] || 0, el = stopEls[c.k];
-      if (lv === 3) done++;
-      el.style.setProperty("--lv", lv);
-      el.dataset.lv = lv;
-      el.setAttribute("role", "img");
-      el.setAttribute("aria-label", c.k + ", " + lv + " of 3");
+  function tell(text, cls) { say.textContent = text; say.className = cls; }
+
+  function render() {
+    var c = KANA[st.cur];
+    $("kana").textContent = c.k;
+    sign.style.setProperty("--line", "var(--l" + c.row + ")");
+    $("prev-kana").textContent = neighbour(-1);
+    $("next-kana").textContent = neighbour(1);
+    $("prev").setAttribute("aria-label", "Previous stop");
+    $("next").setAttribute("aria-label", "Next stop");
+    var reading = $("reading"), meta = $("meta");
+    if (st.shown) {
+      reading.textContent = c.r; reading.className = "reading";
+      meta.innerHTML = "";
+      var s = document.createElement("span"); s.lang = "ja"; s.textContent = ROWS[c.row][0] + "行";
+      meta.appendChild(s);
+      meta.appendChild(document.createTextNode(" (" + ROWS[c.row][1] + "), stop " + c.n + " of " + c.of));
+    } else {
+      reading.textContent = "– –"; reading.className = "reading off";
+      meta.textContent = "";
+    }
+    $("check").textContent = st.shown ? "Next stop" : "Check";
+    $("show").disabled = st.shown;
+
+    var known = 0, missed = 0;
+    st.deck.forEach(function (k) { if (st.status[k] === "known") known++; else if (st.status[k] === "missed") missed++; });
+    $("count").textContent = known + " of " + st.deck.length + " known, " + missed + " to revisit";
+    var edge = $("edge");
+    edge.style.setProperty("--done", known / st.deck.length);
+    edge.setAttribute("aria-valuemax", st.deck.length); edge.setAttribute("aria-valuenow", known);
+
+    ALL.forEach(function (k) {
+      var b = stopEls[k], s = st.status[k] || "", on = st.on[KANA[k].row];
+      b.className = "stopb" + (s ? " " + s : "") + (k === st.cur ? " here" : "");
+      b.disabled = !on;
+      b.setAttribute("aria-label", k + ", " + (s === "known" ? "known" : s === "missed" ? "to revisit" : "not yet") + (k === st.cur ? ", on the sign" : ""));
     });
-    $("done").textContent = done;
-    ROWS.forEach(function (r) {
-      var on = !!service[r.id];
-      lineEls[r.id].btn.setAttribute("aria-pressed", on ? "true" : "false");
-      lineEls[r.id].line.dataset.off = on ? "0" : "1";
+    lineEls.forEach(function (l, ri) {
+      l.li.classList.toggle("off", !st.on[ri]);
+      l.tog.setAttribute("aria-pressed", st.on[ri] ? "true" : "false");
+      l.tog.setAttribute("aria-label", ROWS[ri][1] + (st.on[ri] ? ", in the deck" : ", left out"));
     });
-  }
-  function placeTrain() {
-    var el = stopEls[KANA[cur].k];
-    var a = el.getBoundingClientRect(), b = lines.getBoundingClientRect();
-    train.style.transform = "translate(" + (a.left - b.left + a.width / 2) + "px," + (a.top - b.top + a.height / 2) + "px)";
-  }
-  function toggle(id) {
-    if (service[id] && Object.keys(service).length === 1) {
-      note.textContent = "Keep at least one row in the drill.";
-      return;
-    }
-    if (service[id]) delete service[id]; else service[id] = true;
-    var n = KANA.filter(function (c) { return service[ROWS[c.row].id]; }).length;
-    note.textContent = n + " kana in the drill.";
-    save(); paintMap();
+    $("order-line").checked = st.order === "line";
+    $("order-shuffle").checked = st.order === "shuffle";
   }
 
-  var armed = 0;
-  clearBtn.addEventListener("click", function () {
-    if (!armed) {
-      clearBtn.textContent = "Press again to clear every ring";
-      armed = window.setTimeout(function () { armed = 0; clearBtn.textContent = "Clear progress"; }, 4000);
-      return;
-    }
-    window.clearTimeout(armed); armed = 0;
-    clearBtn.textContent = "Clear progress";
-    level = {}; save(); paintMap();
-    note.textContent = "Progress cleared.";
-  });
-
-  // ----- the board -----
-  function pick() {
-    var pool = [];
-    KANA.forEach(function (c, i) { if (service[ROWS[c.row].id] && i !== cur) pool.push(i); });
-    if (!pool.length) return cur;
-    var weights = [8, 4, 2, 1], total = 0;
-    pool.forEach(function (i) { total += weights[level[KANA[i].k] || 0]; });
-    var t = Math.random() * total;
-    for (var j = 0; j < pool.length; j++) {
-      t -= weights[level[KANA[pool[j]].k] || 0];
-      if (t <= 0) return pool[j];
-    }
-    return pool[pool.length - 1];
-  }
-
-  function neighbour(el, c) {
-    el.dataset.empty = c ? "0" : "1";
-    el.querySelector("b").textContent = c ? c.k : "";
-    el.querySelector("small").textContent = c ? c.r : "";
-  }
-
-  function ask(slide) {
-    var c = KANA[cur], row = ROWS[c.row];
-    phase = "ask";
-    sign.dataset.phase = "ask";
-    delete sign.dataset.result;
-    sign.style.setProperty("--line", "var(--line-" + row.id + ")");
-    $("codeRow").textContent = row.head;
-    $("codeNum").textContent = c.col + 1;
-    $("codeKey").textContent = "row " + row.head + ", stop " + (c.col + 1);
-    neighbour($("prev"), KANA[cur - 1]);
-    neighbour($("next"), KANA[cur + 1]);
-    input.readOnly = false; input.value = "";
-    goLabel.textContent = "Check reading";
-    show.disabled = false; hear.disabled = true;
-    say.textContent = "Type the reading, then press Enter.";
-    if (slide) arrive(c.k); else glyph.textContent = c.k;
-    placeTrain();
-  }
-
-  // Signature motion: the old name leaves to the left while the new one pulls in from the right and settles.
-  var raf = 0, ghost = null;
-  function arrive(k) {
-    window.cancelAnimationFrame(raf);
-    if (ghost) { ghost.remove(); ghost = null; }
-    if (still.matches) { glyph.textContent = k; glyph.style.transform = ""; return; }
-    ghost = glyph.cloneNode(true);
-    ghost.removeAttribute("id"); ghost.removeAttribute("aria-live"); ghost.setAttribute("aria-hidden", "true");
-    glyph.parentNode.insertBefore(ghost, glyph);
-    glyph.textContent = k;
-    var w = glyph.parentNode.clientWidth, x = 1, v = 0;
-    (function step() {
-      v = (v + (0 - x) * 0.085) * 0.74;
-      x += v;
-      if (Math.abs(x) < 0.0015 && Math.abs(v) < 0.0015) {
-        glyph.style.transform = "";
-        if (ghost) { ghost.remove(); ghost = null; }
-        return;
-      }
-      glyph.style.transform = "translateX(" + (x * w) + "px)";
-      if (ghost) ghost.style.transform = "translateX(" + ((x - 1) * w) + "px)";
-      raf = window.requestAnimationFrame(step);
+  // Signature motion: the name and its neighbours travel along the fixed line band and settle on a spring.
+  var x = 0, v = 0, raf = 0;
+  function slide(dir) {
+    if (!dir || calm.matches) { x = 0; face.style.setProperty("--x", "0px"); return; }
+    x = dir * face.clientWidth * 0.45; v = 0;
+    cancelAnimationFrame(raf);
+    (function frame() {
+      v = (v + (0 - x) * 0.13) * 0.72; x += v;
+      if (Math.abs(x) < 0.4 && Math.abs(v) < 0.4) { x = 0; face.style.setProperty("--x", "0px"); return; }
+      face.style.setProperty("--x", x.toFixed(1) + "px");
+      raf = requestAnimationFrame(frame);
     })();
   }
 
-  function settle(ok, typed) {
-    var c = KANA[cur];
-    phase = "shown";
-    sign.dataset.phase = "shown";
-    sign.dataset.result = ok ? "right" : "missed";
-    if (ok) { level[c.k] = Math.min(3, (level[c.k] || 0) + 1); right++; }
-    else { level[c.k] = 0; missed++; }
-    input.value = c.r; input.readOnly = true;
-    goLabel.textContent = "Next stop";
-    show.disabled = true; hear.disabled = !canSpeak;
-    $("tRight").textContent = right; $("tMissed").textContent = missed;
+  function jump(k, dir) {
+    clearTimeout(timer);
+    st.cur = k; st.shown = false; st.result = ""; input.value = "";
+    tell("", "");
+    render(); slide(dir);
+  }
+  function go(dir) { jump(neighbour(dir), dir); }
 
-    say.textContent = "";
-    var lead = document.createElement("b");
-    lead.textContent = ok ? "Right. " : (typed ? "Missed. " : "Shown, counted as a miss. ");
-    say.appendChild(lead);
-    var rest = "";
-    if (ok) rest = c.k + " is " + c.r + (level[c.k] === 3 ? ". Stop complete." : ".");
-    else if (typed) rest = "You wrote " + typed + ". " + c.k + " is " + c.r + ".";
-    else rest = c.k + " is " + c.r + ".";
-    if (NOTES[c.k]) rest += " " + NOTES[c.k];
-    say.appendChild(document.createTextNode(rest));
-    save(); paintMap();
+  function reveal(typed) {
+    var c = KANA[st.cur];
+    st.shown = true;
+    if (typed && (typed === c.r || c.alt.indexOf(typed) >= 0)) {
+      st.status[c.k] = "known";
+      tell("Correct. " + c.k + " is " + c.r + ".", "right");
+      timer = setTimeout(function () { go(1); }, 900);
+    } else {
+      st.status[c.k] = "missed";
+      tell(typed ? c.k + " is " + c.r + ". You typed " + typed + ". It stays on the route to revisit."
+                 : c.k + " is " + c.r + ". It stays on the route to revisit.", "wrong");
+      input.value = "";
+    }
+    save(); render();
   }
 
-  sign.addEventListener("submit", function (e) {
+  $("form").addEventListener("submit", function (e) {
     e.preventDefault();
-    if (phase === "ask") {
-      var c = KANA[cur], typed = input.value.trim().toLowerCase();
-      if (!typed) settle(false, "");
-      else settle(typed === c.r || c.alt.indexOf(typed) !== -1, typed);
-    } else {
-      cur = pick();
-      ask(true);
-    }
-    input.focus({ preventScroll: true });
+    if (st.shown) { go(1); return; }
+    reveal(input.value.trim().toLowerCase());
   });
-  show.addEventListener("click", function () {
-    if (phase === "ask") settle(false, "");
-    input.focus({ preventScroll: true });
+  $("show").addEventListener("click", function () { if (!st.shown) reveal(""); input.focus(); });
+  $("prev").addEventListener("click", function () { go(-1); });
+  $("next").addEventListener("click", function () { go(1); });
+  $("reset").addEventListener("click", function () {
+    st.status = {}; save(); jump(st.deck[0], 0); tell("Progress cleared.", "");
+  });
+  ["order-line", "order-shuffle"].forEach(function (id) {
+    $(id).addEventListener("change", function (e) {
+      st.order = e.target.value; buildDeck(); save(); render();
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var t = e.target;
+    if (t === input ? input.value !== "" : (t !== document.body && !t.classList.contains("nb"))) return;
+    e.preventDefault(); go(e.key === "ArrowLeft" ? -1 : 1);
+  });
+  // The acrylic's hot spot follows the pointer.
+  sign.addEventListener("pointermove", function (e) {
+    var r = face.getBoundingClientRect();
+    face.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+    face.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
   });
 
-  var canSpeak = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
-  if (!canSpeak) hear.hidden = true;
-  hear.addEventListener("click", function () {
-    if (!canSpeak || phase !== "shown") return;
-    try {
-      var u = new window.SpeechSynthesisUtterance(KANA[cur].k === "を" ? "お" : KANA[cur].k);
-      u.lang = "ja-JP"; u.rate = 0.8;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(u);
-    } catch (e) { say.textContent = "This browser could not play the sound."; }
-    input.focus({ preventScroll: true });
-  });
-
-  window.addEventListener("resize", placeTrain);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeTrain);
-
-  load();
-  paintMap();
-  // open on the first in-service kana that is not complete yet
-  var first = -1;
-  KANA.forEach(function (c, i) { if (first < 0 && service[ROWS[c.row].id] && (level[c.k] || 0) < 3) first = i; });
-  cur = first < 0 ? 0 : first;
-  ask(false);
-  if (window.matchMedia("(min-width: 961px)").matches) input.focus({ preventScroll: true });
+  buildDeck();
+  if (st.status[st.cur] === "known") st.cur = neighbour(1);
+  render();
+  tell("Type how the kana on the sign is read.", "");
+  if (window.matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
 })();
 </script>
 </body>
