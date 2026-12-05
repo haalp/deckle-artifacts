@@ -31,7 +31,7 @@
     background: var(--grain), radial-gradient(120% 95% at 36% 22%, var(--table-3), var(--table) 48%, var(--table-2)); }
 
   /* The model */
-  .stage { position: relative; min-height: 0; overflow: clip; perspective: 1500px; perspective-origin: 50% 20%; cursor: grab; touch-action: none; outline: none; }
+  .stage { position: relative; min-height: 0; overflow: clip; perspective: 1500px; perspective-origin: 50% 20%; cursor: grab; touch-action: none; outline: none; user-select: none; -webkit-user-select: none; }
   .stage.turning { cursor: grabbing; }
   .stage:focus-visible { box-shadow: inset 0 0 0 3px var(--focus); }
   .world { position: absolute; left: 50%; top: 58%; width: 0; height: 0; transform-style: preserve-3d; --yaw: 0deg;
@@ -185,7 +185,7 @@
 
   // Signboard and the sun behind it
   const centre = put(0, 0, 0, '<div class="bill"><div class="item" style="transform:translate3d(0,-70px,0)"><div class="sun"></div></div></div><div class="bill"><div class="sign"><b id="left">0</b><span id="leftword">left today</span></div></div>');
-  shade(0, 6, 300, 90); track(centre, 0, 0);
+  shade(0, 0, 210, 210).style.opacity = 0.55; track(centre, 0, 0);
 
   // Tasks
   const SAMPLE = [['Water the basil', true], ['Reply to Noor', true], ['Book the dentist', false], ['Back up the laptop', true], ['Walk before lunch', true], ['Fix the bike light', false], ['Read chapter nine', true]];
