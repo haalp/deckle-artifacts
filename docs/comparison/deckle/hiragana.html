@@ -3,525 +3,706 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hiragana Line</title>
-<!-- material: a backlit acrylic station sign in a steel frame, hung on rods in front of a tiled platform wall; the face is brightest where the tubes sit and shades toward its lower edge
-     light:    the sign itself emits; a soft hot spot on the acrylic follows the pointer, and the line band and the wall's spill change colour with the row of the kana on show
-     bold:     the whole window is one station sign, with a single kana set about a third of the window tall
-     at rest:  the sign is lit on あ, the route board shows every stop, the tactile strip shows how far you have ridden -->
-<!-- concept: a station name sign. Sign = card. Name in hiragana = prompt. Romaji under the band = answer.
-     Neighbouring stations = previous and next card. Band colour = consonant row. Route board = the gojuon chart and progress. -->
+<title>Hiragana Lacquer Cards</title>
+<!-- material: black lacquer poured in the shape of one kana, a rounded bead raised off a pigmented lacquer field; gloss, a lit rim, a cast shadow
+     light:    one lamp above the upper left that follows the pointer; the glint slides along the strokes, the shadow swings away, the field brightens under it
+     bold:     the kana is as tall as the window and the whole window is flooded with the pigment of its vowel
+     at rest:  the bead is already lit and shadowed; the first card is waiting for its reading -->
+<!-- deckle-allow: theme-by-accident One lacquer world on purpose: the field is the vowel's pigment in every theme, so a single explicit colour-scheme is set -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&family=Zen+Kaku+Gothic+New:wght@500;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 :root {
-  /* Language: station wayfinding. Lit acrylic, steel frame, flat line colours, heavy gothic kana.
-     Layout: one sign fills the stage; the route board hangs beside it; a tactile strip runs along the platform edge. */
-  --wall: #d8d5ca;
-  --grout: #c4c0b3;
-  --ink: #1b1d1f;
-  --muted: #45494d;
-  --sign: #f1f0ea;
-  --sign-hot: #ffffff;
-  --sign-shade: #e2e0d6;
-  --sign-ink: #15171a;
-  --sign-muted: #555a60;
-  --sign-focus: #0b57d0;
-  --frame: #2a2d31;
-  --frame-hi: #6a7077;
-  --board: #eceae3;
-  --board-ink: #1b1d1f;
-  --stop: #ffffff;
-  --rule: #a5a195;
-  --spill: transparent;
-  --shadow: rgba(30, 28, 20, .3);
-  --platform: #37393c;
-  --tactile: #f0c000;
-  --tactile-dot: #b98f00;
-  --focus: #0b57d0;
-  --good: #1c6b3c;
-  --miss: #a3261c;
-  /* line colours: one for each row of the chart (data, not chrome) */
-  --l0: #d2362b; --l1: #e07a17; --l2: #c59a00; --l3: #5f9d26; --l4: #1b8759; --l5: #1291ae;
-  --l6: #2460c4; --l7: #6a4fb0; --l8: #b03a8c; --l9: #8a5a3c; --l10: #5c6670;
-  --kana-font: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", "Meiryo", sans-serif;
-  --body-font: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --r: 3px;
+  /* Language: poured lacquer. A pigment field edge to edge, one black bead of a glyph, one lamp.
+     Layout: the glyph owns the window; a single narrow column carries the fifty-sound chart and the answer.
+     The fifty-sound chart runs the traditional way: consonant rows right to left, vowels top to bottom. */
+  --pig-a: #ee5a36;   /* vermilion: every kana ending in a */
+  --pig-i: #e6ab2e;   /* orpiment yellow: i */
+  --pig-u: #74ab60;   /* leaf green: u */
+  --pig-e: #6199d0;   /* cobalt: e */
+  --pig-o: #d48aa4;   /* madder rose: o */
+  --pig-n: #cdc3ae;   /* bare ground: the lone n */
+  --field: #ee5a36;
+  --ink: #1a1210;     /* black lacquer */
+  --cream: #fff3e2;   /* highlight, and type on black */
+  --wash-1: rgba(255, 243, 226, 0.38);
+  --wash-2: rgba(255, 243, 226, 0.74);
+  --well: rgba(26, 18, 16, 0.13);
+  --hair: rgba(26, 18, 16, 0.42);
+  --glint: rgba(255, 246, 232, 0.36);
+  --shade: rgba(38, 10, 4, 0.30);
+  --drop: rgba(26, 10, 6, 0.38);
+  --r: 0.5rem;
+  --display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", system-ui, sans-serif;
+  --body: "Zen Maru Gothic", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --lx: 30%;
+  --ly: 18%;
   color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --wall: #17191c; --grout: #0f1113; --ink: #e9e7e0; --muted: #adb0ab;
-    --frame: #08090a; --frame-hi: #3c4046;
-    --board: #1f2226; --board-ink: #e9e7e0; --stop: #121417; --rule: #454a50;
-    --spill: rgba(255, 248, 225, .17); --shadow: rgba(0, 0, 0, .65);
-    --platform: #0b0c0d; --tactile: #e2b400; --tactile-dot: #8f7200;
-    --focus: #8ab4ff; --good: #7ed6a2; --miss: #ff9a8f;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --wall: #17191c; --grout: #0f1113; --ink: #e9e7e0; --muted: #adb0ab;
-  --frame: #08090a; --frame-hi: #3c4046;
-  --board: #1f2226; --board-ink: #e9e7e0; --stop: #121417; --rule: #454a50;
-  --spill: rgba(255, 248, 225, .17); --shadow: rgba(0, 0, 0, .65);
-  --platform: #0b0c0d; --tactile: #e2b400; --tactile-dot: #8f7200;
-  --focus: #8ab4ff; --good: #7ed6a2; --miss: #ff9a8f;
-  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
-  background-color: var(--wall);
-  background-image:
-    radial-gradient(60% 55% at 38% 50%, var(--spill), transparent 70%),
-    linear-gradient(var(--grout) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grout) 1px, transparent 1px);
-  background-size: auto, 9rem 4.5rem, 9rem 4.5rem;
+  background: var(--field);
   color: var(--ink);
-  font-family: var(--body-font);
+  font-family: var(--body);
+  font-weight: 500;
   font-size: 1rem;
   line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
 }
-body::before { /* grain on the wall */
-  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .1; mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.app {
-  position: relative; height: 100%;
+.stage {
+  position: relative;
+  height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 23rem;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  column-gap: 2rem;
-  padding: 0 2rem;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  background-color: var(--field);
+  overflow: hidden;
+  isolation: isolate;
 }
-
-/* strip */
-.strip { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.5rem; padding: .9rem 0 .7rem; flex-wrap: wrap; }
-.strip h1 { font-size: 1rem; font-weight: 800; letter-spacing: .02em; margin: 0; }
-.strip h1 span { font-family: var(--kana-font); font-weight: 900; margin-right: .5rem; }
-.count { font-size: .8125rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: auto; }
-.seg { display: flex; border: 1.5px solid var(--ink); border-radius: var(--r); padding: 0; margin: 0; }
-.seg label { position: relative; font-size: .8125rem; font-weight: 600; padding: .3rem .75rem; cursor: pointer; }
-.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.seg label:has(input:checked) { background: var(--ink); color: var(--wall); }
-.seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-.plain { background: none; border: 1.5px solid var(--rule); border-radius: var(--r); font-size: .8125rem; font-weight: 600; padding: .3rem .75rem; }
-.plain:hover { border-color: var(--ink); }
-.plain:active { transform: translateY(1px); }
-
-/* stage */
-.stage { min-height: 0; display: flex; flex-direction: column; padding-bottom: 1.1rem; }
-.hang { position: relative; flex: 1; min-height: 0; padding-top: 1.6rem; display: flex; }
-.hang::before, .hang::after { /* the rods the sign hangs from */
-  content: ""; position: absolute; top: 0; height: 1.7rem; width: .6rem;
-  background: linear-gradient(90deg, var(--frame), var(--frame-hi) 45%, var(--frame));
-}
-.hang::before { left: 16%; } .hang::after { right: 16%; }
-.sign {
-  --line: var(--l0); --mx: 32%; --my: 18%;
-  position: relative; flex: 1; min-height: 0;
-  padding: .55rem;
-  background: linear-gradient(180deg, var(--frame-hi), var(--frame) 9%, var(--frame) 92%, var(--frame-hi));
-  border-radius: calc(var(--r) * 2);
-  box-shadow: 0 1.6rem 2.4rem -0.8rem var(--shadow), 0 0 7rem var(--spill);
-}
-.face {
-  position: relative; height: 100%; overflow: hidden; border-radius: var(--r);
-  container-type: size;
-  color: var(--sign-ink);
+/* the lamp on the field, then the falloff away from it */
+.stage::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(42% 60% at var(--mx) var(--my), var(--sign-hot), transparent 72%),
-    linear-gradient(180deg, var(--sign-hot), var(--sign) 22%, var(--sign) 78%, var(--sign-shade));
-  display: grid; grid-template-rows: minmax(0, 1fr) auto auto;
+    radial-gradient(circle at var(--lx) var(--ly), var(--glint) 0, transparent 34%),
+    radial-gradient(130% 130% at var(--lx) var(--ly), transparent 42%, var(--shade) 100%);
 }
-.face :focus-visible { outline-color: var(--sign-focus); }
-.name { display: grid; place-items: center; transform: translateX(var(--x, 0px)); min-height: 0; }
-.kana {
-  font-family: var(--kana-font); font-weight: 900; line-height: 1;
-  font-size: min(58cqh, 34cqw);
-  margin-top: -.04em;
+/* grain of the lacquer */
+.stage::after {
+  content: "";
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  opacity: 0.16; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
 }
-.band { /* the line: one colour for each row, pointing the way you are riding */
-  position: relative; height: 11cqh; min-height: 2rem; background: var(--line);
-  clip-path: polygon(0 0, calc(100% - 5.5cqh) 0, 100% 50%, calc(100% - 5.5cqh) 100%, 0 100%);
-  margin: 0 3cqw;
-}
-.band::after { /* this station's marker */
-  content: ""; position: absolute; left: 50%; top: 50%; width: 7cqh; height: 7cqh; min-width: 1.2rem; min-height: 1.2rem;
-  transform: translate(-50%, -50%); background: var(--sign-hot);
-}
-.below {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: center;
-  padding: 1.5cqh 4cqw 3cqh; transform: translateX(var(--x, 0px));
-}
-.nb { background: none; border: 0; padding: .3rem .5rem; border-radius: var(--r); display: flex; align-items: baseline; gap: .7rem; color: var(--sign-ink); }
-.nb.prev { justify-self: start; } .nb.next { justify-self: end; flex-direction: row-reverse; }
-.nb b { font-family: var(--kana-font); font-weight: 900; font-size: min(11cqh, 7cqw); line-height: 1.1; }
-.nb small { font-size: .75rem; font-weight: 600; color: var(--sign-muted); letter-spacing: .04em; }
-.nb:hover small { color: var(--sign-ink); text-decoration: underline; }
-.nb:active { transform: translateY(1px); }
-.answer { text-align: center; min-width: 0; }
-.reading { font-weight: 800; font-size: min(13cqh, 8cqw); line-height: 1; letter-spacing: .01em; min-height: 1em; }
-.reading.off { color: var(--rule); }
-.meta { font-size: .75rem; font-weight: 600; color: var(--sign-muted); margin-top: .35rem; min-height: 1.1rem; }
-.meta span { font-family: var(--kana-font); }
 
-/* console under the sign */
-.console { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .6rem; align-items: end; padding-top: 1.1rem; }
-.field label { display: block; font-size: .75rem; font-weight: 600; letter-spacing: .04em; margin-bottom: .25rem; }
-.field input {
-  width: 100%; height: 3rem; padding: 0 .9rem; font-size: 1.5rem; font-weight: 600;
-  background: var(--board); color: var(--board-ink); border: 2px solid var(--ink); border-radius: var(--r);
+.masthead {
+  position: absolute; left: 2rem; top: 1.6rem; z-index: 2;
+  margin: 0; display: flex; align-items: baseline; gap: 0.7rem;
 }
-.act { height: 3rem; padding: 0 1.3rem; font-weight: 800; border-radius: var(--r); border: 2px solid var(--ink); }
-.act.primary { background: var(--ink); color: var(--wall); min-width: 8.5rem; }
-.act.second { background: transparent; }
-.act:hover { filter: contrast(1.25); }
-.act:active { transform: translateY(2px); }
-.act:disabled { opacity: .45; cursor: default; }
-.say { grid-column: 1 / -1; display: flex; gap: 1.5rem; justify-content: space-between; font-size: .8125rem; color: var(--muted); min-height: 1.2rem; flex-wrap: wrap; }
-.say strong { color: var(--ink); font-weight: 600; }
-.say strong.right { color: var(--good); } .say strong.wrong { color: var(--miss); }
-kbd { font: inherit; font-weight: 600; border: 1px solid var(--rule); border-radius: var(--r); padding: 0 .3rem; }
+.masthead h1 { margin: 0; font-size: 1.25rem; font-weight: 900; letter-spacing: 0.04em; }
+.masthead p { margin: 0; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
 
-/* route board */
-.board {
-  align-self: start; margin-bottom: 1.1rem;
-  background: var(--board); color: var(--board-ink);
-  border: .35rem solid var(--frame); border-radius: calc(var(--r) * 2);
-  box-shadow: 0 1rem 1.6rem -0.7rem var(--shadow);
-  padding: .8rem .9rem .7rem;
+.piece {
+  position: relative; min-width: 0; min-height: 0;
+  display: grid; place-items: center;
+  perspective: 1600px;
 }
-.board h2 { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 .5rem; display: flex; justify-content: space-between; }
-.board h2 span { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
-.lines { list-style: none; margin: 0; padding: 0; }
-.line { --line: var(--l0); display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); align-items: center; height: 2.75rem; }
-.line > button {
-  justify-self: start; font-family: var(--kana-font); font-weight: 900; font-size: .875rem;
-  background: var(--line); color: var(--sign-hot); border: 2px solid var(--line); border-radius: var(--r); padding: .1rem .4rem; min-width: 3rem;
-  text-shadow: 0 0 2px rgba(0, 0, 0, .55);
-}
-.line > button[aria-pressed="false"] { background: transparent; color: var(--board-ink); text-shadow: none; border-style: dashed; }
-.line > button:active { transform: translateY(1px); }
-.track { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; }
-.track::before { content: ""; position: absolute; left: 4%; right: 4%; top: 50%; height: .4rem; margin-top: -.2rem; background: var(--line); border-radius: .2rem; }
-.line.off .track { opacity: .35; }
-.stopb {
-  position: relative; width: 2.1rem; height: 2.1rem; border-radius: 50%; padding: 0;
-  background: var(--stop); color: var(--board-ink); border: 3px solid var(--line);
-  font-family: var(--kana-font); font-weight: 900; font-size: 1rem; line-height: 1;
-}
-.stopb.known { background: color-mix(in srgb, var(--line) 45%, var(--stop)); }
-.stopb.missed { border-style: dotted; }
-.stopb.here { outline: 3px solid var(--board-ink); outline-offset: 2px; }
-.stopb.here:focus-visible { outline-color: var(--focus); }
-.stopb:hover:not(:disabled) { transform: scale(1.12); }
-.stopb:disabled { cursor: default; }
-.legend { display: flex; gap: 1rem; margin: .5rem 0 0; padding: .55rem 0 0; border-top: 1px solid var(--rule); font-size: .75rem; color: var(--muted); flex-wrap: wrap; }
-.legend i { --line: var(--l10); display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; border: 2.5px solid var(--line); background: var(--stop); vertical-align: -.15rem; margin-right: .3rem; }
-.legend i.known { background: color-mix(in srgb, var(--line) 45%, var(--stop)); }
-.legend i.missed { border-style: dotted; }
+#bead { display: block; will-change: transform; }
 
-/* tactile strip at the platform edge: yellow as far as you have ridden */
-.edge { grid-column: 1 / -1; margin: 0 -2rem; height: 1.5rem; background: var(--platform); border-top: 2px solid var(--frame); }
-.edge i {
-  display: block; height: 100%; width: calc(var(--done, 0) * 100%); min-width: .4rem;
-  background-color: var(--tactile);
-  background-image: radial-gradient(circle, var(--tactile-dot) 0 .2rem, transparent .22rem);
-  background-size: .75rem .75rem; background-position: center;
+.side {
+  min-width: 0; min-height: 0;
+  padding: 1.6rem 2rem 1.6rem 0;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem;
 }
+.answer { order: 2; }
+.chartbox { order: 1; }
+
+.label {
+  display: block;
+  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
+  margin: 0 0 0.45rem;
+}
+
+/* ---- the fifty-sound chart ---- */
+.chart {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr)) 1.9rem;
+  gap: 3px;
+}
+.chart button, .chart span { aspect-ratio: 1; min-width: 0; }
+.cell, .row-toggle {
+  appearance: none; margin: 0; padding: 0;
+  display: grid; place-items: center;
+  border-radius: var(--r);
+  border: 1px solid var(--hair);
+  background: transparent; color: var(--ink);
+  font-family: var(--display); font-weight: 700; font-size: 0.9rem; line-height: 1;
+  cursor: pointer;
+}
+.cell[data-box="1"] { background: var(--wash-1); }
+.cell[data-box="2"] { background: var(--wash-2); }
+.cell[data-box="3"] { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+.cell[data-out="1"] { border-style: dashed; color: var(--hair); background: transparent; }
+.cell[aria-current="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cell:hover, .row-toggle:hover { border-color: var(--ink); }
+.cell:active, .row-toggle:active { transform: translateY(1px); }
+.row-toggle {
+  font-family: var(--mono); font-weight: 500; font-size: 0.72rem;
+  border-radius: 999px; aspect-ratio: auto; height: 1.25rem; margin-bottom: 3px;
+}
+.row-toggle[aria-pressed="true"] { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+.vowel {
+  display: grid; place-items: center; aspect-ratio: 1;
+  font-family: var(--mono); font-size: 0.72rem;
+  border-radius: 50%; border: 1px solid var(--hair);
+  transform: scale(0.82);
+}
+.tally {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin: 0.7rem 0 0;
+  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.text-btn {
+  white-space: nowrap;
+  appearance: none; background: none; border: 0; padding: 0.2rem 0; margin: 0;
+  font: inherit; color: var(--ink); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 0.2em;
+}
+.text-btn:hover { text-decoration-thickness: 2px; }
+
+/* ---- the answer ---- */
+.status { margin: 0 0 1.1rem; min-height: 3.9em; font-size: 1.5rem; line-height: 1.3; font-weight: 900; display: flex; flex-direction: column; justify-content: flex-end; text-wrap: balance; }
+.reading {
+  display: block; width: 100%;
+  font-family: var(--display); font-weight: 900; font-size: 3.5rem; line-height: 1.1; letter-spacing: -0.01em;
+  color: var(--ink); caret-color: var(--ink);
+  background: var(--well);
+  border: 0; border-radius: var(--r);
+  padding: 0.35rem 1rem 0.5rem;
+  box-shadow: inset 2px 3px 0 var(--drop), inset -1px -1px 0 var(--glint);
+}
+.buttons { display: flex; gap: 0.6rem; margin-top: 0.8rem; }
+.btn {
+  appearance: none; flex: 1 1 0; min-width: 0;
+  font-family: var(--body); font-weight: 700; font-size: 1rem;
+  padding: 0.7rem 0.6rem; border-radius: var(--r);
+  border: 2px solid var(--ink); background: transparent; color: var(--ink);
+  cursor: pointer;
+}
+.btn.primary {
+  background: var(--ink); color: var(--cream);
+  box-shadow: inset 1px 2px 0 var(--glint), 2px 4px 0 var(--drop);
+}
+.btn:hover { background: var(--well); }
+.btn.primary:hover { background: var(--ink); box-shadow: inset 1px 2px 0 var(--wash-2), 2px 4px 0 var(--drop); }
+.btn:active { transform: translate(1px, 2px); }
+.btn.primary:active { box-shadow: inset 1px 2px 0 var(--glint), 1px 2px 0 var(--drop); }
+.keys { margin: 0.8rem 0 0; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.02em; }
+kbd {
+  font: inherit; padding: 0.05rem 0.35rem; border: 1px solid var(--hair); border-radius: 0.3rem;
+}
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.chart :focus-visible { outline-offset: 2px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .act, .plain, .nb, .line > button { transition: transform .09s; }
-  .stopb { transition: transform .12s, background-color .25s; }
-  .band, .line > button { transition: background-color .28s; }
-  .reading { transition: color .16s; }
-  .edge i { transition: width .3s; }
+  .stage { transition: background-color 320ms ease-out; }
+  .cell, .row-toggle { transition: background-color 180ms ease-out, color 180ms ease-out; }
+  .btn { transition: transform 80ms ease-out, box-shadow 80ms ease-out; }
 }
 
 @media (max-width: 960px) {
-  html, body, .app { height: auto; }
-  .app { display: block; padding: 0 1rem; }
-  .hang { height: 23rem; flex: none; }
-  .console { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .field { grid-column: 1 / -1; }
-  .board { margin-top: .5rem; }
-  .edge { margin: 0 -1rem; }
-  .nb small { display: none; }
+  html, body { height: auto; }
+  .stage { height: auto; min-height: 100%; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .masthead { left: 1rem; top: 1rem; }
+  .piece { height: min(100vw, 30rem); }
+  .side { padding: 0 1rem 2rem; gap: 2rem; }
+  .answer { order: 1; }
+  .chartbox { order: 2; }
+  .cell { font-size: 1rem; }
+  .row-toggle { height: 1.6rem; }
 }
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="strip">
-    <h1><span lang="ja">ひらがな線</span>Hiragana Line</h1>
-    <p class="count" id="count"></p>
-    <fieldset class="seg">
-      <legend class="sr">Order of stops</legend>
-      <label><input type="radio" name="order" id="order-line" value="line" checked>Chart order</label>
-      <label><input type="radio" name="order" id="order-shuffle" value="shuffle">Shuffled</label>
-    </fieldset>
-    <button class="plain" id="reset" type="button">Clear progress</button>
+<main class="stage" id="stage">
+  <header class="masthead">
+    <h1 lang="ja">ひらがな</h1>
+    <p>Hiragana, 46 cards</p>
   </header>
 
-  <main class="stage">
-    <div class="hang">
-      <div class="sign" id="sign">
-        <div class="face" id="face">
-          <div class="name"><div class="kana" id="kana" lang="ja"></div></div>
-          <div class="band" id="band"></div>
-          <div class="below">
-            <button class="nb prev" id="prev" type="button"><b lang="ja" id="prev-kana"></b><small>&larr; previous</small></button>
-            <div class="answer">
-              <div class="reading" id="reading"></div>
-              <div class="meta" id="meta"></div>
-            </div>
-            <button class="nb next" id="next" type="button"><b lang="ja" id="next-kana"></b><small>next &rarr;</small></button>
-          </div>
-        </div>
+  <div class="piece" id="piece">
+    <canvas id="bead" role="img" aria-label="Card"></canvas>
+  </div>
+
+  <div class="side">
+    <form class="answer" id="answer" autocomplete="off">
+      <p class="status" id="status" aria-live="polite"></p>
+      <label class="label" for="reading">Reading in rōmaji</label>
+      <input class="reading" id="reading" type="text" inputmode="text" maxlength="4"
+             autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off">
+      <div class="buttons">
+        <button class="btn primary" id="go" type="submit">Check</button>
+        <button class="btn" id="turn" type="button">Turn over</button>
       </div>
-    </div>
-    <form class="console" id="form" autocomplete="off">
-      <div class="field">
-        <label for="answer">Reading in romaji</label>
-        <input id="answer" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="4">
-      </div>
-      <button class="act second" id="show" type="button">Show reading</button>
-      <button class="act primary" id="check" type="submit">Check</button>
-      <div class="say">
-        <strong id="say" role="status" aria-live="polite"></strong>
-        <span><kbd>Enter</kbd> checks, or shows the reading if the field is empty. <kbd>&larr;</kbd> <kbd>&rarr;</kbd> change stop.</span>
-      </div>
+      <p class="keys"><kbd>Enter</kbd> checks, <kbd>Space</kbd> turns the card. Pick any kana to jump.</p>
     </form>
-  </main>
 
-  <aside class="board" aria-label="Route board">
-    <h2>Route board <span>46 kana, 11 rows</span></h2>
-    <ul class="lines" id="lines"></ul>
-    <p class="legend"><span><i></i>not yet</span><span><i class="known"></i>known</span><span><i class="missed"></i>revisit</span></p>
-  </aside>
-
-  <div class="edge" id="edge" role="progressbar" aria-label="Kana known in the rows you are riding" aria-valuemin="0"><i></i></div>
-</div>
+    <section class="chartbox" aria-labelledby="chart-label">
+      <span class="label" id="chart-label">Fifty sounds, rows in the deck</span>
+      <div class="chart" id="chart"></div>
+      <p class="tally"><span id="tally" title="A kana counts as learned after 3 right in a row"></span><button class="text-btn" id="reset" type="button">Start over</button></p>
+    </section>
+  </div>
+</main>
 
 <script>
 (function () {
-  // The 46 basic hiragana in gojuon order. Each entry: kana, Hepburn reading, column (0-4 for a i u e o), other accepted spellings.
+  "use strict";
+
+  /* ---------- the deck: 46 basic hiragana ---------- */
+  // rows in dictionary order; the chart draws them right to left
   var ROWS = [
-    ["あ", "vowels",  [["あ","a",0],["い","i",1],["う","u",2],["え","e",3],["お","o",4]]],
-    ["か", "k row",   [["か","ka",0],["き","ki",1],["く","ku",2],["け","ke",3],["こ","ko",4]]],
-    ["さ", "s row",   [["さ","sa",0],["し","shi",1,["si"]],["す","su",2],["せ","se",3],["そ","so",4]]],
-    ["た", "t row",   [["た","ta",0],["ち","chi",1,["ti"]],["つ","tsu",2,["tu"]],["て","te",3],["と","to",4]]],
-    ["な", "n row",   [["な","na",0],["に","ni",1],["ぬ","nu",2],["ね","ne",3],["の","no",4]]],
-    ["は", "h row",   [["は","ha",0],["ひ","hi",1],["ふ","fu",2,["hu"]],["へ","he",3],["ほ","ho",4]]],
-    ["ま", "m row",   [["ま","ma",0],["み","mi",1],["む","mu",2],["め","me",3],["も","mo",4]]],
-    ["や", "y row",   [["や","ya",0],["ゆ","yu",2],["よ","yo",4]]],
-    ["ら", "r row",   [["ら","ra",0],["り","ri",1],["る","ru",2],["れ","re",3],["ろ","ro",4]]],
-    ["わ", "w row",   [["わ","wa",0],["を","wo",4,["o"]]]],
-    ["ん", "final n", [["ん","n",0,["nn"]]]]
+    { key: "", name: "vowel", kana: ["あ", "い", "う", "え", "お"] },
+    { key: "k", name: "k", kana: ["か", "き", "く", "け", "こ"] },
+    { key: "s", name: "s", kana: ["さ", "し", "す", "せ", "そ"] },
+    { key: "t", name: "t", kana: ["た", "ち", "つ", "て", "と"] },
+    { key: "n", name: "n", kana: ["な", "に", "ぬ", "ね", "の"] },
+    { key: "h", name: "h", kana: ["は", "ひ", "ふ", "へ", "ほ"] },
+    { key: "m", name: "m", kana: ["ま", "み", "む", "め", "も"] },
+    { key: "y", name: "y", kana: ["や", null, "ゆ", null, "よ"] },
+    { key: "r", name: "r", kana: ["ら", "り", "る", "れ", "ろ"] },
+    { key: "w", name: "w", kana: ["わ", null, null, null, "を"] },
+    { key: "n", name: "final n", kana: ["ん", null, null, null, null], lone: true }
   ];
-  var KANA = {}, ALL = [];
+  var VOWELS = ["a", "i", "u", "e", "o"];
+  var IRREGULAR = { "し": ["shi", "si"], "ち": ["chi", "ti"], "つ": ["tsu", "tu"], "ふ": ["fu", "hu"], "を": ["wo", "o"], "ん": ["n", "nn"] };
+  // the kanji whose cursive form each kana grew out of
+  var ORIGIN = {
+    "あ": "安", "い": "以", "う": "宇", "え": "衣", "お": "於", "か": "加", "き": "幾", "く": "久", "け": "計", "こ": "己",
+    "さ": "左", "し": "之", "す": "寸", "せ": "世", "そ": "曽", "た": "太", "ち": "知", "つ": "川", "て": "天", "と": "止",
+    "な": "奈", "に": "仁", "ぬ": "奴", "ね": "祢", "の": "乃", "は": "波", "ひ": "比", "ふ": "不", "へ": "部", "ほ": "保",
+    "ま": "末", "み": "美", "む": "武", "め": "女", "も": "毛", "や": "也", "ゆ": "由", "よ": "与",
+    "ら": "良", "り": "利", "る": "留", "れ": "礼", "ろ": "呂", "わ": "和", "を": "遠", "ん": "无"
+  };
+
+  var CARDS = [];
   ROWS.forEach(function (row, ri) {
-    row[2].forEach(function (k, i) {
-      KANA[k[0]] = { k: k[0], r: k[1], col: k[2], alt: k[3] || [], row: ri, n: i + 1, of: row[2].length };
-      ALL.push(k[0]);
+    row.kana.forEach(function (k, vi) {
+      if (!k) return;
+      var readings = IRREGULAR[k] || [row.key + VOWELS[vi]];
+      CARDS.push({ kana: k, row: ri, vowel: row.lone ? -1 : vi, readings: readings, reading: readings[0] });
     });
   });
 
-  var KEY = "hiragana-line";
-  var st = { status: {}, on: ROWS.map(function () { return true; }), order: "line", deck: [], cur: "あ", shown: false, result: "" };
+  /* ---------- state, with storage as a convenience only ---------- */
+  var KEY = "hiragana-lacquer-cards";
+  var box = CARDS.map(function () { return 0; });       // 0..3, right answers in a row
+  var inDeck = ROWS.map(function () { return true; });
+  var cur = 0, revealed = false, faceIsBack = false;
+
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (saved) {
-      if (saved.status) ALL.forEach(function (k) { if (saved.status[k] === "known" || saved.status[k] === "missed") st.status[k] = saved.status[k]; });
-      if (Array.isArray(saved.on) && saved.on.length === ROWS.length && saved.on.some(Boolean)) st.on = saved.on.map(Boolean);
-      if (saved.order === "shuffle") st.order = "shuffle";
+    if (saved && Array.isArray(saved.box) && saved.box.length === CARDS.length) {
+      box = saved.box.map(function (b) { return Math.max(0, Math.min(3, b | 0)); });
     }
-  } catch (e) {}
+    if (saved && Array.isArray(saved.rows) && saved.rows.length === ROWS.length && saved.rows.some(Boolean)) {
+      inDeck = saved.rows.map(Boolean);
+    }
+  } catch (e) { /* storage is optional */ }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ status: st.status, on: st.on, order: st.order })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ box: box, rows: inDeck })); } catch (e) { /* optional */ }
   }
 
-  var $ = function (id) { return document.getElementById(id); };
-  var face = $("face"), sign = $("sign"), input = $("answer"), say = $("say");
+  /* ---------- elements ---------- */
+  var root = document.documentElement;
+  var stage = document.getElementById("stage");
+  var piece = document.getElementById("piece");
+  var canvas = document.getElementById("bead");
+  var ctx = canvas.getContext("2d");
+  var statusEl = document.getElementById("status");
+  var input = document.getElementById("reading");
+  var form = document.getElementById("answer");
+  var goBtn = document.getElementById("go");
+  var turnBtn = document.getElementById("turn");
+  var chart = document.getElementById("chart");
+  var tallyEl = document.getElementById("tally");
+  var resetBtn = document.getElementById("reset");
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var timer = 0;
 
-  function buildDeck() {
-    var d = ALL.filter(function (k) { return st.on[KANA[k].row]; });
-    if (st.order === "shuffle") {
-      for (var i = d.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1)), t = d[i]; d[i] = d[j]; d[j] = t;
+  var css = getComputedStyle(root);
+  function token(name) { return css.getPropertyValue(name).trim(); }
+  function rgb(hex) {
+    var n = parseInt(hex.replace("#", ""), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  var PIG = ["a", "i", "u", "e", "o", "n"].map(function (v) { return rgb(token("--pig-" + v)); });
+  var INK = rgb(token("--ink"));
+  var CREAM = rgb(token("--cream"));
+  var DISPLAY = token("--display");
+  function pigIndex(card) { return card.vowel < 0 ? 5 : card.vowel; }
+  function pigName(card) { return card.vowel < 0 ? "n" : VOWELS[card.vowel]; }
+
+  /* ---------- the bead: text to height map to lit lacquer ---------- */
+  var N = 0;                 // canvas resolution, square
+  var A, NX, NY, NZ, SH;     // alpha, normals, shadow map
+  var out = null;
+  var face = { text: "あ", latin: false };
+  var field = PIG[0];
+  var light = { x: 0.3, y: 0.18, tx: 0.3, ty: 0.18 };
+  var scratch = document.createElement("canvas");
+  var sctx = scratch.getContext("2d", { willReadFrequently: true });
+
+  function boxBlur(src, n, r, passes) {
+    var a = src, b = new Float32Array(n * n), w = 2 * r + 1, t, x, y, i, sum, row;
+    for (var p = 0; p < passes; p++) {
+      for (y = 0; y < n; y++) {            // horizontal
+        row = y * n; sum = 0;
+        for (i = -r; i <= r; i++) sum += a[row + Math.min(n - 1, Math.max(0, i))];
+        for (x = 0; x < n; x++) {
+          b[row + x] = sum / w;
+          sum += a[row + Math.min(n - 1, x + r + 1)] - a[row + Math.max(0, x - r)];
+        }
+      }
+      for (x = 0; x < n; x++) {            // vertical
+        sum = 0;
+        for (i = -r; i <= r; i++) sum += b[Math.min(n - 1, Math.max(0, i)) * n + x];
+        for (y = 0; y < n; y++) {
+          a[y * n + x] = sum / w;
+          sum += b[Math.min(n - 1, y + r + 1) * n + x] - b[Math.max(0, y - r) * n + x];
+        }
       }
     }
-    st.deck = d;
-    if (d.indexOf(st.cur) < 0) st.cur = d[0];
-  }
-  // The neighbouring station: the nearest stop in that direction that is not known yet.
-  function neighbour(dir) {
-    var d = st.deck, n = d.length, i = d.indexOf(st.cur);
-    for (var s = 1; s < n; s++) {
-      var k = d[((i + dir * s) % n + n) % n];
-      if (st.status[k] !== "known") return k;
-    }
-    return d[((i + dir) % n + n) % n];
+    t = a; return t;
   }
 
-  // Board
-  var stopEls = {}, lineEls = [];
-  ROWS.forEach(function (row, ri) {
-    var li = document.createElement("li");
-    li.className = "line"; li.style.setProperty("--line", "var(--l" + ri + ")");
-    var tog = document.createElement("button");
-    tog.type = "button"; tog.lang = "ja"; tog.textContent = row[0] + "行";
-    tog.setAttribute("aria-label", row[1] + ", in the deck");
-    tog.addEventListener("click", function () {
-      if (st.on[ri] && st.on.filter(Boolean).length === 1) { tell("Keep at least one row in the deck.", ""); return; }
-      st.on[ri] = !st.on[ri];
-      var was = st.cur; buildDeck();
-      if (was !== st.cur) { st.shown = false; st.result = ""; input.value = ""; }
-      save(); render();
-    });
-    var track = document.createElement("div"); track.className = "track";
-    var slots = [null, null, null, null, null];
-    row[2].forEach(function (k) { slots[k[2]] = k[0]; });
-    slots.forEach(function (k) {
-      if (!k) { track.appendChild(document.createElement("span")); return; }
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "stopb"; b.lang = "ja"; b.textContent = k;
-      b.addEventListener("click", function () { jump(k, 0); });
-      stopEls[k] = b; track.appendChild(b);
-    });
-    li.appendChild(tog); li.appendChild(track);
-    $("lines").appendChild(li); lineEls.push({ li: li, tog: tog });
+  function buildMaps() {
+    if (!N) return;
+    scratch.width = N; scratch.height = N;
+    sctx.clearRect(0, 0, N, N);
+    sctx.fillStyle = "#fff";   // mask only, never shown
+    var size = face.latin ? N * 0.5 : N * 0.92;
+    sctx.font = "900 " + size + "px " + DISPLAY;
+    var m = sctx.measureText(face.text);
+    var wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    var tall = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    var shrink = Math.min((N * 0.88) / wide, (N * 0.86) / tall);
+    if (shrink < 1) {
+      size *= shrink;
+      sctx.font = "900 " + size + "px " + DISPLAY;
+      m = sctx.measureText(face.text);
+    }
+    var x0 = N / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
+    var y0 = N / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    sctx.fillText(face.text, x0, y0);
+
+    var px = sctx.getImageData(0, 0, N, N).data, len = N * N, i;
+    A = new Float32Array(len);
+    for (i = 0; i < len; i++) A[i] = px[i * 4 + 3] / 255;
+
+    // height: a blurred mask, reshaped into a round bead that meets the field steeply
+    var H = boxBlur(new Float32Array(A), N, Math.max(2, Math.round(N * 0.014)), 3);
+    for (i = 0; i < len; i++) {
+      // surface tension: sharp corners of the outline pull in and round off
+      A[i] *= Math.min(1, Math.max(0, (H[i] - 0.4) * 14));
+      var t = Math.min(1, Math.max(0, (H[i] - 0.47) * 2.1));
+      H[i] = Math.sqrt(1 - (1 - t) * (1 - t));
+    }
+    H = boxBlur(H, N, 1, 1);
+    var k = N * 0.034;
+    NX = new Float32Array(len); NY = new Float32Array(len); NZ = new Float32Array(len);
+    for (var y = 1; y < N - 1; y++) {
+      for (var x = 1; x < N - 1; x++) {
+        i = y * N + x;
+        if (A[i] <= 0.003) { NZ[i] = 1; continue; }
+        var gx = (H[i + 1] - H[i - 1]) * k, gy = (H[i + N] - H[i - N]) * k;
+        var inv = 1 / Math.sqrt(gx * gx + gy * gy + 1);
+        NX[i] = -gx * inv; NY[i] = -gy * inv; NZ[i] = inv;
+      }
+    }
+    SH = boxBlur(new Float32Array(A), N, Math.max(2, Math.round(N * 0.016)), 2);
+    out = ctx.createImageData(N, N);
+  }
+
+  function relight() {
+    if (!out) return;
+    var d = out.data, lx = light.x * N, ly = light.y * N, lz = N * 0.62;
+    // the shadow falls away from the lamp
+    var sox = Math.round(Math.max(-1, Math.min(1, (N / 2 - lx) / N)) * N * 0.05 + N * 0.008);
+    var soy = Math.round(Math.max(-1, Math.min(1, (N / 2 - ly) / N)) * N * 0.05 + N * 0.016);
+    var fr = field[0], fg = field[1], fb = field[2];
+    var sr = INK[0] * 0.8, sg = INK[1] * 0.45, sb = INK[2] * 0.4;
+    for (var y = 0; y < N; y++) {
+      var sy = y - soy;
+      for (var x = 0; x < N; x++) {
+        var i = y * N + x, o = i * 4, a = A[i];
+        var sx = x - sox;
+        var s = (sx >= 0 && sx < N && sy >= 0 && sy < N) ? SH[sy * N + sx] * 0.52 : 0;
+        if (a <= 0.003) {
+          if (s <= 0.004) { d[o + 3] = 0; continue; }
+          d[o] = sr; d[o + 1] = sg; d[o + 2] = sb; d[o + 3] = s * 255;
+          continue;
+        }
+        var nx = NX[i], ny = NY[i], nz = NZ[i];
+        var Lx = lx - x, Ly = ly - y, inv = 1 / Math.sqrt(Lx * Lx + Ly * Ly + lz * lz);
+        Lx *= inv; Ly *= inv; var Lz = lz * inv;
+        var ndl = nx * Lx + ny * Ly + nz * Lz; if (ndl < 0) ndl = 0;
+        var Hz = Lz + 1, hinv = 1 / Math.sqrt(Lx * Lx + Ly * Ly + Hz * Hz);
+        var ndh = (nx * Lx + ny * Ly + nz * Hz) * hinv; if (ndh < 0) ndh = 0;
+        var sheen = Math.pow(ndh, 24), spec = Math.pow(sheen, 12);
+        var fres = 1 - nz; fres = fres * Math.sqrt(fres);
+        var sky = -2 * nz * ny; sky = sky < 0.3 ? 0 : Math.min(1, (sky - 0.3) * 9) * (1 - Math.min(1, Math.max(0, (sky - 0.72) * 6)));   // the room above, mirrored
+        var lit = 0.5 + 0.5 * ndl, hi = spec + sheen * 0.1 + sky * 0.3;
+        var r = INK[0] * lit + fr * fres * 0.6 + CREAM[0] * hi;
+        var g = INK[1] * lit + fg * fres * 0.6 + CREAM[1] * hi;
+        var b = INK[2] * lit + fb * fres * 0.6 + CREAM[2] * hi;
+        var al = a + s * (1 - a), wa = a / al, ws = 1 - wa;
+        d[o] = r * wa + sr * ws; d[o + 1] = g * wa + sg * ws; d[o + 2] = b * wa + sb * ws; d[o + 3] = al * 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }
+
+  function setFace(next) {
+    face = next;
+    canvas.setAttribute("aria-label", next.latin ? "Back of the card: " + next.text : "Hiragana " + next.text);
+    buildMaps(); relight();
+  }
+
+  function fit() {
+    var box = piece.getBoundingClientRect();
+    var side = Math.floor(Math.min(box.width, box.height));
+    if (side < 40) return;
+    canvas.style.width = side + "px"; canvas.style.height = side + "px";
+    var n = Math.min(Math.round(side * Math.min(2, window.devicePixelRatio || 1)), 900);
+    if (n !== N) { N = n; canvas.width = N; canvas.height = N; buildMaps(); relight(); }
+  }
+
+  /* ---------- motion: the lamp follows, the bead turns over on a spring ---------- */
+  var flip = { x: 0, v: 0, on: false, swapped: true, next: null };
+  var tilt = { x: 0, y: 0 };
+  var raf = 0;
+
+  function turnTo(next) {
+    canvas.setAttribute("aria-label", next.latin ? "Back of the card: " + next.text : "Hiragana " + next.text);
+    if (calm.matches) { setFace(next); return; }
+    flip.next = next;
+    if (flip.on && flip.swapped) { flip.x -= 180; }   // already past edge-on: go round again
+    flip.on = true; flip.swapped = false;
+    kick();
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame() {
+    raf = 0;
+    var busy = false, redraw = false;
+    var dx = light.tx - light.x, dy = light.ty - light.y;
+    if (Math.abs(dx) + Math.abs(dy) > 0.002) {
+      light.x += dx * 0.2; light.y += dy * 0.2; busy = true; redraw = true;
+      tilt.y = (light.x - 0.5) * 5; tilt.x = (0.5 - light.y) * 4;
+    }
+    if (flip.on) {
+      flip.v = (flip.v + (180 - flip.x) * 0.075) * 0.8;
+      flip.x += flip.v;
+      if (!flip.swapped && flip.x >= 90) { flip.swapped = true; face = flip.next; setFace(face); redraw = false; }
+      if (Math.abs(180 - flip.x) < 0.3 && Math.abs(flip.v) < 0.3) { flip.on = false; flip.x = 0; flip.v = 0; }
+      else busy = true;
+    }
+    if (redraw) relight();
+    var shown = flip.on ? (flip.swapped ? flip.x - 180 : flip.x) : 0;
+    var lean = Math.max(-8, Math.min(8, tilt.y)), nod = Math.max(-6, Math.min(6, tilt.x));
+    canvas.style.transform = "rotateX(" + nod.toFixed(2) + "deg) rotateY(" + (shown + lean).toFixed(2) + "deg)";
+    if (busy) kick();
+  }
+
+  stage.addEventListener("pointermove", function (e) {
+    if (calm.matches || e.pointerType === "touch") return;
+    var c = canvas.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    light.tx = (e.clientX - c.left) / c.width;
+    light.ty = (e.clientY - c.top) / c.height;
+    root.style.setProperty("--lx", ((e.clientX - st.left) / st.width * 100).toFixed(1) + "%");
+    root.style.setProperty("--ly", ((e.clientY - st.top) / st.height * 100).toFixed(1) + "%");
+    kick();
+  });
+  stage.addEventListener("pointerleave", function () {
+    light.tx = 0.3; light.ty = 0.18;
+    root.style.setProperty("--lx", "30%"); root.style.setProperty("--ly", "18%");
+    kick();
   });
 
-  function tell(text, cls) { say.textContent = text; say.className = cls; }
+  /* ---------- the chart ---------- */
+  var cellOf = [];      // card index -> button
+  var gridAt = {};      // "col,row" -> button (row 0 is the toggles)
+  var toggles = [];
 
-  function render() {
-    var c = KANA[st.cur];
-    $("kana").textContent = c.k;
-    sign.style.setProperty("--line", "var(--l" + c.row + ")");
-    $("prev-kana").textContent = neighbour(-1);
-    $("next-kana").textContent = neighbour(1);
-    $("prev").setAttribute("aria-label", "Previous stop");
-    $("next").setAttribute("aria-label", "Next stop");
-    var reading = $("reading"), meta = $("meta");
-    if (st.shown) {
-      reading.textContent = c.r; reading.className = "reading";
-      meta.innerHTML = "";
-      var s = document.createElement("span"); s.lang = "ja"; s.textContent = ROWS[c.row][0] + "行";
-      meta.appendChild(s);
-      meta.appendChild(document.createTextNode(" (" + ROWS[c.row][1] + "), stop " + c.n + " of " + c.of));
-    } else {
-      reading.textContent = "– –"; reading.className = "reading off";
-      meta.textContent = "";
+  function buildChart() {
+    var c, r, ri, el;
+    for (c = 0; c < 11; c++) {
+      ri = 10 - c;
+      el = document.createElement("button");
+      el.type = "button"; el.className = "row-toggle";
+      el.textContent = ROWS[ri].key || "–";
+      el.dataset.row = ri; el.dataset.c = c; el.dataset.r = 0; el.tabIndex = -1;
+      el.setAttribute("aria-label", "The " + ROWS[ri].name + " row is in the deck");
+      chart.appendChild(el); toggles[ri] = el; gridAt[c + ",0"] = el;
     }
-    $("check").textContent = st.shown ? "Next stop" : "Check";
-    $("show").disabled = st.shown;
-
-    var known = 0, missed = 0;
-    st.deck.forEach(function (k) { if (st.status[k] === "known") known++; else if (st.status[k] === "missed") missed++; });
-    $("count").textContent = known + " of " + st.deck.length + " known, " + missed + " to revisit";
-    var edge = $("edge");
-    edge.style.setProperty("--done", known / st.deck.length);
-    edge.setAttribute("aria-valuemax", st.deck.length); edge.setAttribute("aria-valuenow", known);
-
-    ALL.forEach(function (k) {
-      var b = stopEls[k], s = st.status[k] || "", on = st.on[KANA[k].row];
-      b.className = "stopb" + (s ? " " + s : "") + (k === st.cur ? " here" : "");
-      b.disabled = !on;
-      b.setAttribute("aria-label", k + ", " + (s === "known" ? "known" : s === "missed" ? "to revisit" : "not yet") + (k === st.cur ? ", on the sign" : ""));
-    });
-    lineEls.forEach(function (l, ri) {
-      l.li.classList.toggle("off", !st.on[ri]);
-      l.tog.setAttribute("aria-pressed", st.on[ri] ? "true" : "false");
-      l.tog.setAttribute("aria-label", ROWS[ri][1] + (st.on[ri] ? ", in the deck" : ", left out"));
-    });
-    $("order-line").checked = st.order === "line";
-    $("order-shuffle").checked = st.order === "shuffle";
-  }
-
-  // Signature motion: the name and its neighbours travel along the fixed line band and settle on a spring.
-  var x = 0, v = 0, raf = 0;
-  function slide(dir) {
-    if (!dir || calm.matches) { x = 0; face.style.setProperty("--x", "0px"); return; }
-    x = dir * face.clientWidth * 0.45; v = 0;
-    cancelAnimationFrame(raf);
-    (function frame() {
-      v = (v + (0 - x) * 0.13) * 0.72; x += v;
-      if (Math.abs(x) < 0.4 && Math.abs(v) < 0.4) { x = 0; face.style.setProperty("--x", "0px"); return; }
-      face.style.setProperty("--x", x.toFixed(1) + "px");
-      raf = requestAnimationFrame(frame);
-    })();
-  }
-
-  function jump(k, dir) {
-    clearTimeout(timer);
-    st.cur = k; st.shown = false; st.result = ""; input.value = "";
-    tell("", "");
-    render(); slide(dir);
-  }
-  function go(dir) { jump(neighbour(dir), dir); }
-
-  function reveal(typed) {
-    var c = KANA[st.cur];
-    st.shown = true;
-    if (typed && (typed === c.r || c.alt.indexOf(typed) >= 0)) {
-      st.status[c.k] = "known";
-      tell("Correct. " + c.k + " is " + c.r + ".", "right");
-      timer = setTimeout(function () { go(1); }, 900);
-    } else {
-      st.status[c.k] = "missed";
-      tell(typed ? c.k + " is " + c.r + ". You typed " + typed + ". It stays on the route to revisit."
-                 : c.k + " is " + c.r + ". It stays on the route to revisit.", "wrong");
-      input.value = "";
+    chart.appendChild(document.createElement("span"));
+    for (r = 0; r < 5; r++) {
+      for (c = 0; c < 11; c++) {
+        ri = 10 - c;
+        var k = ROWS[ri].kana[r];
+        if (!k) { chart.appendChild(document.createElement("span")); continue; }
+        var idx = CARDS.findIndex(function (cd) { return cd.kana === k; });
+        el = document.createElement("button");
+        el.type = "button"; el.className = "cell"; el.lang = "ja";
+        el.textContent = k; el.dataset.card = idx; el.dataset.c = c; el.dataset.r = r + 1; el.tabIndex = -1;
+        chart.appendChild(el); cellOf[idx] = el; gridAt[c + "," + (r + 1)] = el;
+      }
+      el = document.createElement("span");
+      el.className = "vowel"; el.textContent = VOWELS[r];
+      el.style.background = "var(--pig-" + VOWELS[r] + ")";
+      el.title = "Kana ending in " + VOWELS[r];
+      chart.appendChild(el);
     }
-    save(); render();
   }
 
-  $("form").addEventListener("submit", function (e) {
+  function paintChart() {
+    var learned = 0;
+    CARDS.forEach(function (card, i) {
+      var el = cellOf[i];
+      el.dataset.box = box[i];
+      el.dataset.out = inDeck[card.row] ? "0" : "1";
+      if (i === cur) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current");
+      el.tabIndex = i === cur ? 0 : -1;
+      el.setAttribute("aria-label", card.kana + ", " + box[i] + " of 3 right in a row" + (inDeck[card.row] ? "" : ", not in the deck"));
+      if (box[i] === 3) learned++;
+    });
+    ROWS.forEach(function (row, ri) { toggles[ri].setAttribute("aria-pressed", inDeck[ri] ? "true" : "false"); });
+    tallyEl.textContent = learned + " of " + CARDS.length + " learned";
+  }
+
+  chart.addEventListener("click", function (e) {
+    var el = e.target.closest("button"); if (!el) return;
+    if (el.dataset.card !== undefined) {
+      var i = +el.dataset.card;
+      inDeck[CARDS[i].row] = true;
+      say("Type how " + CARDS[i].kana + " is read.");
+      show(i);
+    } else {
+      var ri = +el.dataset.row;
+      if (inDeck[ri] && inDeck.filter(Boolean).length === 1) { say("Keep one row in the deck."); return; }
+      inDeck[ri] = !inDeck[ri];
+      if (!inDeck[CARDS[cur].row]) { next(); say("Type how " + CARDS[cur].kana + " is read."); }
+      paintChart();
+    }
+    save();
+    if (e.detail > 0) input.focus({ preventScroll: true });   // pointer click: back to typing
+  });
+  chart.addEventListener("keydown", function (e) {
+    var step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    var el = e.target.closest("button");
+    if (!step || !el) return;
     e.preventDefault();
-    if (st.shown) { go(1); return; }
-    reveal(input.value.trim().toLowerCase());
-  });
-  $("show").addEventListener("click", function () { if (!st.shown) reveal(""); input.focus(); });
-  $("prev").addEventListener("click", function () { go(-1); });
-  $("next").addEventListener("click", function () { go(1); });
-  $("reset").addEventListener("click", function () {
-    st.status = {}; save(); jump(st.deck[0], 0); tell("Progress cleared.", "");
-  });
-  ["order-line", "order-shuffle"].forEach(function (id) {
-    $(id).addEventListener("change", function (e) {
-      st.order = e.target.value; buildDeck(); save(); render();
-    });
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    var t = e.target;
-    if (t === input ? input.value !== "" : (t !== document.body && !t.classList.contains("nb"))) return;
-    e.preventDefault(); go(e.key === "ArrowLeft" ? -1 : 1);
-  });
-  // The acrylic's hot spot follows the pointer.
-  sign.addEventListener("pointermove", function (e) {
-    var r = face.getBoundingClientRect();
-    face.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
-    face.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+    var c = +el.dataset.c, r = +el.dataset.r;
+    for (var n = 0; n < 11; n++) {
+      c += step[0]; r += step[1];
+      if (c < 0 || c > 10 || r < 0 || r > 5) return;
+      if (gridAt[c + "," + r]) { gridAt[c + "," + r].focus(); return; }
+    }
   });
 
-  buildDeck();
-  if (st.status[st.cur] === "known") st.cur = neighbour(1);
-  render();
-  tell("Type how the kana on the sign is read.", "");
-  if (window.matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
+  /* ---------- the drill ---------- */
+  function say(text) { statusEl.textContent = text; }
+
+  function show(i) {
+    cur = i; revealed = false; faceIsBack = false;
+    var card = CARDS[i];
+    field = PIG[pigIndex(card)];
+    root.style.setProperty("--field", "var(--pig-" + pigName(card) + ")");
+    turnTo({ text: card.kana, latin: false });
+    input.value = "";
+    goBtn.textContent = "Check";
+    turnBtn.textContent = "Turn over";
+    paintChart();
+  }
+
+  function next() {
+    var weights = [8, 4, 2, 1], pool = [], total = 0;
+    CARDS.forEach(function (card, i) {
+      if (i === cur || !inDeck[card.row]) return;
+      total += weights[box[i]]; pool.push([i, total]);
+    });
+    if (!pool.length) { show(cur); return; }
+    var pick = Math.random() * total, chosen = pool[pool.length - 1][0];
+    for (var p = 0; p < pool.length; p++) { if (pick < pool[p][1]) { chosen = pool[p][0]; break; } }
+    show(chosen);
+  }
+
+  function matches(value) { return CARDS[cur].readings.indexOf(value) !== -1; }
+
+  function right() {
+    var card = CARDS[cur];
+    box[cur] = Math.min(3, box[cur] + 1);
+    save();
+    say("Right. " + card.kana + " reads " + card.reading + ".");
+    next();
+  }
+
+  function reveal(message) {
+    var card = CARDS[cur];
+    if (!revealed) { box[cur] = 0; save(); }
+    revealed = true; faceIsBack = true;
+    turnTo({ text: card.reading, latin: true });
+    input.value = "";
+    goBtn.textContent = "Next card";
+    turnBtn.textContent = "Turn back";
+    say(message || (card.kana + " reads " + card.reading + ". It grew out of the kanji " + ORIGIN[card.kana] + "."));
+    paintChart();
+  }
+
+  function turnOver() {
+    var card = CARDS[cur];
+    if (!faceIsBack) { reveal(); return; }
+    faceIsBack = false;
+    turnTo({ text: card.kana, latin: false });
+    turnBtn.textContent = "Turn over";
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var card = CARDS[cur], v = input.value.trim().toLowerCase();
+    if (revealed) { next(); say("Type how " + CARDS[cur].kana + " is read."); }
+    else if (!v) say("Type the reading of " + card.kana + ", or press Space to turn it over.");
+    else if (matches(v)) right();
+    else reveal(card.kana + " reads " + card.reading + ", not " + v + ". Press Enter for the next card.");
+    input.focus({ preventScroll: true });
+  });
+  input.addEventListener("input", function () {
+    var v = input.value.trim().toLowerCase();
+    if (!revealed && v && matches(v)) {
+      // ん is n, but n also begins five other readings: wait for Enter on a bare n
+      if (v === "n" && CARDS[cur].kana !== "ん") return;
+      right();
+    }
+  });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === " " || e.code === "Space") { e.preventDefault(); turnOver(); }
+  });
+  turnBtn.addEventListener("click", function (e) {
+    turnOver();
+    if (e.detail > 0) input.focus({ preventScroll: true });
+  });
+  resetBtn.addEventListener("click", function () {
+    box = CARDS.map(function () { return 0; });
+    inDeck = ROWS.map(function () { return true; });
+    save();
+    say("Cleared. Type how あ is read.");
+    show(0);
+    input.focus({ preventScroll: true });
+  });
+
+  /* ---------- start ---------- */
+  buildChart();
+  var first = CARDS.findIndex(function (c) { return inDeck[c.row]; });
+  cur = first < 0 ? 0 : first;
+  var c0 = CARDS[cur];
+  field = PIG[pigIndex(c0)];
+  root.style.setProperty("--field", "var(--pig-" + pigName(c0) + ")");
+  face = { text: c0.kana, latin: false };
+  canvas.setAttribute("aria-label", "Hiragana " + c0.kana);
+  say("Type how " + c0.kana + " is read.");
+  paintChart();
+  fit();
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(piece); else window.addEventListener("resize", fit);
+  if (document.fonts && document.fonts.load) {
+    var all = CARDS.map(function (c) { return c.kana; }).join("") + "abcdefghijklmnopqrstuvwxyz";
+    document.fonts.load("900 64px " + DISPLAY, all).then(function () { buildMaps(); relight(); }, function () {});
+  }
+  if (window.matchMedia("(min-width: 961px)").matches) input.focus({ preventScroll: true });
 })();
 </script>
 </body>

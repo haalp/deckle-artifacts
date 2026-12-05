@@ -3,604 +3,608 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seven-Day Sky</title>
-<!-- material: the atmosphere itself, computed per pixel: sky graded by the sun's altitude, cloud as noise that thickens with cover, a sea that mirrors it darker, grain over all
-     light:    the sun, at its true altitude for this latitude and date; scrubbing moves it along its arc, floods the readout column with that hour's sky and lays glitter on the water
-     bold:     no icons and no cards: the window is one continuous strip of seven days and six nights of sky, and the numeral's weight is set by temperature, its width by wind
-     at rest:  the whole week is already lit, the sun stands on today's arc at 14:00, the readout column is the colour of that hour -->
-<!-- language: "Meteogram sky". Material air and water; light the sun only; geometry square, hairlines, no radius;
-     type one variable grotesque driven by data plus a mono for units; colour comes from the sky, ink is one warm white; motion a weighted cursor.
-     Its cliche: frosted cards over a blue blob with a sun emoji. Signature: the sun's true arc for the date, and a wind barb.
-     layout: readout column left, the week as one field right, day keys under the field as its time axis. -->
-<!-- one theme on purpose: the field is its own day and night, so the chrome stays a night ground in both host themes -->
+<title>Seven Day Sky</title>
+<!-- material: seven tall panes of glass with the sky behind them; cloud has grain, the frame casts a shadow on the glass, a sheen lies across it, rain and snow fall behind it
+     light:    the sky itself emits, computed for every hour of every day; the sheen on the glass follows the pointer, and an hour line travels with it
+     bold:     no icons and no cards: the whole window is 168 hours of sky, midnight at the top edge and midnight at the bottom, with one numeral as tall as the daylight
+     at rest:  rain and snow are already falling in the hours they are forecast, and the hour line sits on the real time of day -->
+<!-- deckle-allow: theme-by-accident One theme on purpose: the surface is a night wall around lit sky, set with an explicit dark colour scheme -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
-  color-scheme: dark;
-  /* chrome */
-  --ground: #070b14;
-  --plate: #0c1220;
-  --plate-on: #1a2438;
-  --ink: #f3efe6;
-  --ink-soft: #b9bdc6;
-  --rule: #2a3449;
-  /* sky material, by sun altitude (zenith, horizon) */
-  --night-z: #060918;  --night-h: #0d1328;
-  --dusk-z: #1c2a5e;   --dusk-h: #e27c52;
-  --low-z: #2f66b0;    --low-h: #f4bd8a;
-  --day-z: #1c62be;    --day-h: #9cc6e8;
-  --cloud-lit: #e8eaee; --cloud-night: #1e2230;
-  --sea-deep: #040a14;
-  /* traces */
-  --sun: #ffe9b0;
-  --warm: #ffb054;
-  --cold: #7fd0ff;
-  --rain: #8fd8f2;
-  /* readout column, set from the hour's sky by script */
-  --hour-top: #123f7c;
-  --hour-low: #2a4d70;
-  --display: "Bricolage Grotesque", "Arial Narrow", "Helvetica Neue", sans-serif;
+  /* Language: "Clerestory". Seven slot windows in a dark wall. Atmosphere and glass,
+     variable type whose weight is the cloud cover. Layout: one strip, then the panes edge to edge. */
+  --wall: #090c13;        /* the wall the panes are set in */
+  --wall-lip: #1c2230;    /* the frame's lit lip */
+  --ink: #eef1f4;         /* type on night sky */
+  --ink-dim: #a9b2c0;     /* secondary type */
+  --rule: #2a3142;        /* hairlines on the wall */
+  --ember: #ff9a5c;       /* the hour line: sunrise colour */
+  --glass-hi: rgba(255, 255, 255, 0.16);
+  --glass-shade: rgba(0, 0, 0, 0.42);
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI Variable", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
-  background: var(--ground);
+  background: var(--wall);
   color: var(--ink);
-  font-family: var(--display);
-  font-size: 1rem;
+  font-family: var(--mono);
+  font-size: 12px;
   line-height: 1.35;
-  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
 }
 .app {
   height: 100%;
+  min-height: 420px;
   display: grid;
-  grid-template-columns: 25rem minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-/* ---------- readout column: the sky at the chosen hour ---------- */
-.readout {
-  position: relative;
-  min-height: 0;
+/* the one strip */
+.strip {
   display: flex;
-  flex-direction: column;
-  padding: 1.75rem 2rem 1.5rem;
-  background: linear-gradient(to bottom, var(--hour-top), var(--hour-low));
-  border-right: 1px solid var(--rule);
-  overflow: hidden;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding: 11px 16px 10px;
+  border-bottom: 1px solid var(--rule);
 }
-.readout::before {
-  content: "";
-  position: absolute; inset: 0;
-  background: var(--grain);
-  opacity: .16;
-  mix-blend-mode: soft-light;
-  pointer-events: none;
+h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
-.readout > * { position: relative; }
-.place { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-h1 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
-.mono { font-family: var(--mono); font-size: .75rem; letter-spacing: .02em; color: var(--ink-soft); }
-.sample {
-  margin: .5rem 0 0;
-  font-family: var(--mono); font-size: .75rem; color: var(--ink);
-}
-.when { margin: 2.25rem 0 0; font-size: 1.125rem; font-weight: 500; }
-.temp {
-  margin: 0 0 0 -.06em;
-  font-size: 13.5rem;
-  line-height: .86;
-  letter-spacing: -.045em;
+.sample { color: var(--ink-dim); }
+.probe {
+  margin-left: auto;
   font-variant-numeric: tabular-nums;
-  font-variation-settings: "opsz" 96, "wght" var(--w, 500), "wdth" var(--wd, 100);
   white-space: nowrap;
 }
-.temp sup { font-size: .32em; vertical-align: top; position: relative; top: .25em; letter-spacing: 0; margin-left: .08em;
-  font-variation-settings: "opsz" 48, "wght" 400, "wdth" 100; }
-.phrase { margin: .9rem 0 0; font-size: 1.6rem; font-weight: 500; letter-spacing: -.01em; }
-.facts {
-  margin: 1.5rem 0 0; padding: 0;
-  display: grid; grid-template-columns: 6.5rem minmax(0, 1fr);
-  border-top: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+.probe b { color: var(--ember); font-weight: 500; }
+.units { display: flex; border: 1px solid var(--rule); border-radius: 3px; align-self: center; }
+.units button {
+  font: inherit;
+  color: var(--ink-dim);
+  background: transparent;
+  border: 0;
+  padding: 3px 9px;
+  cursor: pointer;
 }
-.facts dt, .facts dd {
-  margin: 0; padding: .42rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-  font-family: var(--mono); font-size: .8125rem;
+.units button:hover { color: var(--ink); }
+.units button:active { background: var(--rule); }
+.units button[aria-pressed="true"] { background: var(--ink); color: var(--wall); }
+
+/* the panes */
+.stage { position: relative; min-height: 0; touch-action: none; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.days { position: absolute; inset: 0; }
+.day {
+  position: absolute;
+  top: 0; left: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.day[aria-checked="true"] { cursor: default; }
+.day:focus-visible { outline: 2px solid var(--ember); outline-offset: -2px; }
+.units button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.head, .foot { position: absolute; left: 0; right: 0; padding: 0 12px; }
+.head { top: 12px; }
+.foot { bottom: 14px; }
+.wd { display: block; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+.dt { display: block; color: var(--ink-dim); }
+.hi {
+  display: block;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.facts dt { color: var(--ink-soft); }
-.facts dd { display: flex; align-items: center; gap: .5rem; justify-content: flex-end; text-align: right; }
-.barb { width: 2.5rem; height: 2.5rem; flex: none; overflow: visible; margin: -.7rem 0; }
-.barb * { stroke: var(--ink); stroke-width: 1.4; fill: none; stroke-linecap: round; }
-.barb circle { fill: var(--ink); stroke: none; }
-.foot { margin-top: auto; padding-top: 1.25rem; display: grid; gap: .75rem; }
-.units { display: inline-flex; border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); width: max-content; padding: 0; margin: 0; }
-.units legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.units input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.units label {
-  display: block; padding: .4rem .95rem; cursor: pointer;
-  font-family: var(--mono); font-size: .8125rem; color: var(--ink);
+.lo { display: block; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.more { display: none; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.more li:first-child { font-family: var(--display); font-size: 22px; font-weight: 500; line-height: 1.2; margin-bottom: 4px; }
+.more li + li { color: var(--ink-dim); }
+.big {
+  display: none;
+  position: absolute;
+  left: 0; right: 0;
+  text-align: center;
+  font-family: var(--display);
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 28px rgba(9, 12, 19, 0.35);
+  transform: translateY(-50%);
+  pointer-events: none;
 }
-.units label:hover { background: color-mix(in srgb, var(--ink) 14%, transparent); }
-.units input:checked + label { background: var(--ink); color: var(--ground); }
-.units input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 3px; }
-.units label:active { transform: translateY(1px); }
-.legend { margin: 0; font-family: var(--mono); font-size: .6875rem; line-height: 1.55; color: var(--ink-soft); }
-kbd { font: inherit; color: var(--ink); }
+.day[aria-checked="true"] .big { display: block; }
+.day[aria-checked="true"] .more { display: block; }
+.day[aria-checked="true"] .hi, .day[aria-checked="true"] .lo { display: none; }
+.day:not([aria-checked="true"]):hover .wd { color: var(--ember); }
+.day:active .head { transform: translateY(1px); }
 
-/* ---------- the week ---------- */
-.week { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.field { position: relative; min-height: 0; cursor: crosshair; touch-action: pan-y; background: var(--night-z); }
-.field canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.field::after {
-  content: ""; position: absolute; inset: 0;
-  background: var(--grain); opacity: .13; mix-blend-mode: soft-light; pointer-events: none;
+@media (max-width: 620px) {
+  .head, .foot { padding: 0 5px; }
+  .head { top: 8px; }
+  .wd { letter-spacing: 0; font-size: 11px; }
+  .dt { font-size: 10px; }
+  .day:not([aria-checked="true"]) .mo { display: none; }
+  .hi { font-size: 15px; }
+  .lo { font-size: 10px; }
+  .more { font-size: 10.5px; }
+  .more li:first-child { font-size: 17px; }
+  .probe { margin-left: 0; order: 3; width: 100%; }
+  .units { margin-left: auto; }
+  .day[aria-checked="true"] .head, .day[aria-checked="true"] .foot { padding: 0 9px; }
 }
-.field:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
-.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
-.day {
-  appearance: none; border: 0; border-left: 1px solid var(--rule); border-top: 3px solid transparent;
-  margin: 0; padding: .6rem .75rem .8rem; min-width: 0;
-  background: var(--plate); color: var(--ink);
-  font: inherit; text-align: left; cursor: pointer;
-  display: grid; gap: .1rem;
-}
-.day:first-child { border-left: 0; }
-.day:hover { background: color-mix(in srgb, var(--plate-on) 55%, var(--plate)); }
-.day:active { background: var(--plate-on); }
-.day[aria-pressed="true"] { background: var(--plate-on); border-top-color: var(--sun); }
-.day:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
-.day b { font-size: 1.125rem; font-weight: 600; }
-.day .date { font-family: var(--mono); font-size: .6875rem; color: var(--ink-soft); }
-.day .hl { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: .25rem; }
-.day .hl i { font-style: normal; font-weight: 300; color: var(--ink-soft); margin-left: .35em; }
-.day .say { font-size: .8125rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.day .mm { font-family: var(--mono); font-size: .6875rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.day .mm.wet { color: var(--rain); }
-.top { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem; }
-
 @media (prefers-reduced-motion: no-preference) {
-  .day, .units label { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
-}
-
-@media (max-width: 960px) {
-  html, body { height: auto; }
-  .app { height: auto; grid-template-columns: minmax(0, 1fr); }
-  .readout { border-right: 0; padding: 1.25rem 1rem 1.25rem; }
-  .when { margin-top: 1.25rem; }
-  .temp { font-size: 9.5rem; }
-  .foot { margin-top: 1.25rem; }
-  .field { height: 22rem; }
-  .day { padding: .5rem .3rem .6rem; }
-  .day b { font-size: .875rem; }
-  .day .date, .day .say { display: none; }
-  .day .hl { font-size: .9375rem; display: grid; }
-  .day .hl i { margin-left: 0; }
-  .day .mm { font-size: .625rem; }
+  .units button { transition: background-color 120ms, color 120ms; }
+  .wd { transition: color 120ms; }
 }
 </style>
 </head>
 <body>
-<main class="app">
-  <section class="readout" aria-label="Conditions at the chosen hour">
-    <div class="place">
-      <h1>Lisbon</h1>
-      <span class="mono">38.72° N, 9.14° W</span>
+<div class="app">
+  <header class="strip">
+    <h1>Seven days of sky</h1>
+    <span class="sample">Sample forecast, not live</span>
+    <output class="probe" id="probe" aria-live="off"></output>
+    <div class="units" role="group" aria-label="Temperature unit">
+      <button type="button" id="unit-c" aria-pressed="true">°C</button>
+      <button type="button" id="unit-f" aria-pressed="false">°F</button>
     </div>
-    <p class="sample">Sample forecast. Sun times are computed for the real date.</p>
-
-    <p class="when" id="when"></p>
-    <p class="temp" id="temp"></p>
-    <p class="phrase" id="phrase"></p>
-
-    <dl class="facts">
-      <dt>Wind</dt>
-      <dd><svg class="barb" id="barb" viewBox="-20 -20 40 40" role="img" aria-label="Wind barb"></svg><span id="wind"></span></dd>
-      <dt>Cloud</dt><dd id="cloud"></dd>
-      <dt>Rain</dt><dd id="rain"></dd>
-      <dt>Sun</dt><dd id="alt"></dd>
-      <dt>Sunrise</dt><dd id="rise"></dd>
-      <dt>Sunset</dt><dd id="set"></dd>
-      <dt>Day range</dt><dd id="range"></dd>
-    </dl>
-
-    <div class="foot">
-      <fieldset class="units">
-        <legend>Temperature unit</legend>
-        <input type="radio" name="unit" id="unit-c" value="C" checked><label for="unit-c">°C</label>
-        <input type="radio" name="unit" id="unit-f" value="F"><label for="unit-f">°F</label>
-      </fieldset>
-      <p class="legend">
-        Numeral: weight is temperature, width is wind.<br>
-        Barb: feather 10 kn, half 5 kn, staff upwind.<br>
-        Sky keys: <kbd>←</kbd> <kbd>→</kbd> hour, <kbd>PgUp</kbd> <kbd>PgDn</kbd> day, <kbd>Home</kbd> <kbd>End</kbd> week.
-      </p>
-    </div>
-  </section>
-
-  <section class="week" aria-label="Seven days">
-    <div class="field" id="field" role="slider" tabindex="0"
-         aria-label="Hour of the week" aria-valuemin="0" aria-valuemax="167" aria-valuenow="14">
-      <canvas id="sky" aria-hidden="true"></canvas>
-    </div>
-    <div class="days" id="days"></div>
-  </section>
-</main>
+  </header>
+  <main class="stage" id="stage">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="days" id="days" role="radiogroup" aria-label="Day. Left and right change the day, up and down move the hour"></div>
+  </main>
+</div>
 
 <script>
 (() => {
-  /* ---------- sample week (labelled as sample in the interface) ---------- */
-  const LAT = 38.72, LON = -9.14;
-  const DAYS = [
-    { hi: 16, lo: 10, cloud: .25, rain: 0,    peak: 12, wind: 14, dir: 340, say: "Mostly clear" },
-    { hi: 17, lo: 11, cloud: .10, rain: 0,    peak: 12, wind: 9,  dir: 20,  say: "Clear" },
-    { hi: 15, lo: 12, cloud: .70, rain: 1.2,  peak: 21, wind: 22, dir: 230, say: "Clouding over" },
-    { hi: 14, lo: 11, cloud: .95, rain: 14.5, peak: 11, wind: 38, dir: 240, say: "Rain and wind" },
-    { hi: 13, lo: 9,  cloud: .80, rain: 6.0,  peak: 16, wind: 30, dir: 290, say: "Showers" },
-    { hi: 13, lo: 7,  cloud: .35, rain: 0.2,  peak: 4,  wind: 18, dir: 330, say: "Clearing" },
-    { hi: 15, lo: 8,  cloud: .15, rain: 0,    peak: 12, wind: 11, dir: 10,  say: "Clear" }
+  "use strict";
+
+  /* ---------- sample data: seven December days at about 55° north ---------- */
+  // hi, lo in °C. cloud: cover 0..1 at 03, 09, 15, 21 h. wet: precipitation in mm for each 3 h block.
+  const SAMPLE = [
+    { hi: 4,  lo: 1,  cloud: [0.9, 1, 1, 0.9],        wet: [0, 0.2, 0.8, 1.4, 1.1, 0.6, 0.2, 0], wind: 7, dir: "SW" },
+    { hi: 2,  lo: -2, cloud: [0.8, 0.6, 0.35, 0.15],  wet: [0.3, 0.1, 0, 0, 0, 0, 0, 0],         wind: 5, dir: "W"  },
+    { hi: -1, lo: -6, cloud: [0.04, 0.05, 0.1, 0.05], wet: [0, 0, 0, 0, 0, 0, 0, 0],             wind: 2, dir: "N"  },
+    { hi: -2, lo: -7, cloud: [0.1, 0.3, 0.75, 1],     wet: [0, 0, 0, 0, 0, 0.2, 0.6, 0.9],       wind: 3, dir: "NE" },
+    { hi: 0,  lo: -3, cloud: [1, 1, 0.9, 0.8],        wet: [1.0, 1.2, 0.8, 0.5, 0.3, 0, 0, 0],   wind: 6, dir: "E"  },
+    { hi: 5,  lo: 0,  cloud: [0.7, 0.45, 0.6, 0.85],  wet: [0, 0, 0, 0, 0, 0.2, 0.5, 0.9],       wind: 8, dir: "S"  },
+    { hi: 7,  lo: 3,  cloud: [0.9, 0.8, 0.5, 0.3],    wet: [1.2, 0.9, 0.4, 0, 0, 0, 0, 0],       wind: 9, dir: "SW" }
   ];
-  const HOURS = 168;
-  const WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  const MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const PTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-
-  const mix = (a, b, t) => a + (b - a) * t;
-  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-  const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
-  const rad = Math.PI / 180;
-
-  /* ---------- real dates and real sun ---------- */
   const today = new Date();
-  const lastSun = (y, m) => { const d = new Date(Date.UTC(y, m + 1, 0)); return d.getUTCDate() - d.getUTCDay(); };
-  const lisbonOffset = d => {
-    const y = d.getUTCFullYear(), t = d.getTime() + 12 * 36e5;
-    return t >= Date.UTC(y, 2, lastSun(y, 2), 1) && t < Date.UTC(y, 9, lastSun(y, 9), 1) ? 1 : 0;
-  };
-  DAYS.forEach((d, i) => {
-    d.date = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + i));
-    const n = Math.round((d.date - Date.UTC(d.date.getUTCFullYear(), 0, 0)) / 864e5);
-    const B = 2 * Math.PI * (n - 81) / 364;
-    d.decl = -23.44 * Math.cos(2 * Math.PI * (n + 10) / 365) * rad;
-    d.shift = LON / 15 + (9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B)) / 60 - lisbonOffset(d.date);
-    const c = (Math.sin(-0.833 * rad) - Math.sin(LAT * rad) * Math.sin(d.decl)) / (Math.cos(LAT * rad) * Math.cos(d.decl));
-    const H0 = Math.acos(clamp(c, -1, 1)) / rad / 15;
-    d.rise = 12 - H0 - d.shift; d.set = 12 + H0 - d.shift;
+  const DAYS = SAMPLE.map((d, i) => {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+    return Object.assign({}, d, {
+      i, date,
+      rise: 8.43 + i * 0.017,   // sample sunrise, a minute later each day
+      set: 15.9 - i * 0.008     // sample sunset
+    });
   });
-  const sunAlt = t => {                         /* degrees, t in hours from the first midnight */
-    const i = clamp(Math.floor(t / 24), 0, 6), d = DAYS[i];
-    const H = 15 * (t - 24 * i + d.shift - 12) * rad;
-    return Math.asin(Math.sin(LAT * rad) * Math.sin(d.decl) + Math.cos(LAT * rad) * Math.cos(d.decl) * Math.cos(H)) / rad;
-  };
 
-  /* ---------- hourly series derived from the daily sample ---------- */
-  const ext = [[-9, DAYS[0].hi - 1]];
-  DAYS.forEach((d, i) => { ext.push([24 * i + 7.5, d.lo], [24 * i + 15, d.hi]); });
-  ext.push([HOURS + 7.5, DAYS[6].lo + 1]);
-  const tempAt = t => {
-    let k = 0; while (k < ext.length - 2 && t > ext[k + 1][0]) k++;
-    const [t0, v0] = ext[k], [t1, v1] = ext[k + 1];
-    return mix(v0, v1, (1 - Math.cos(Math.PI * clamp((t - t0) / (t1 - t0), 0, 1))) / 2);
-  };
-  const noonLerp = key => t => {
-    const u = clamp((t - 12) / 24, 0, 6), i = Math.min(5, Math.floor(u));
-    return mix(DAYS[i][key], DAYS[i + 1][key], sstep(0, 1, u - i));
-  };
-  const cloudAt = noonLerp("cloud"), windAt = noonLerp("wind");
-  const rainBin = new Float32Array(HOURS);
-  DAYS.forEach((d, i) => {
-    if (!d.rain) return;
-    let sum = 0; const g = [];
-    for (let h = 0; h < 24; h++) { g[h] = Math.exp(-((h + .5 - d.peak) ** 2) / 18); sum += g[h]; }
-    for (let h = 0; h < 24; h++) rainBin[24 * i + h] = d.rain * g[h] / sum;   /* bins sum to the daily total */
+  /* ---------- the model: every figure on screen comes from these ---------- */
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  function tempAt(d, h) {            // coldest at 06, warmest at 14
+    let p;
+    if (h >= 6 && h <= 14) p = (h - 6) / 8;
+    else if (h > 14) p = 1 - (h - 14) / 16;
+    else p = 1 - (h + 10) / 16;
+    return d.lo + (d.hi - d.lo) * (0.5 - 0.5 * Math.cos(Math.PI * p));
+  }
+  function cloudAt(d, h) {
+    const k = clamp((h - 3) / 6, 0, 3), a = Math.floor(k), b = Math.min(3, a + 1);
+    return lerp(d.cloud[a], d.cloud[b], k - a);
+  }
+  function wetAt(d, h) {             // mm per hour
+    return d.wet[clamp(Math.floor(h / 3), 0, 7)] / 3;
+  }
+  function elevAt(d, h) {            // 1 at solar noon, 0 at the horizon, -1 full night
+    if (h > d.rise && h < d.set) return Math.sin(Math.PI * (h - d.rise) / (d.set - d.rise));
+    const away = h <= d.rise ? d.rise - h : h - d.set;
+    return -clamp(away / 1.6, 0, 1);
+  }
+  function wordAt(d, h) {
+    const w = wetAt(d, h), c = cloudAt(d, h);
+    if (w > 0.02) return tempAt(d, h) <= 0.5 ? "snow" : "rain";
+    if (c > 0.7) return "overcast";
+    if (c > 0.3) return "broken cloud";
+    return "clear";
+  }
+  DAYS.forEach(d => {
+    d.total = d.wet.reduce((a, b) => a + b, 0);
+    d.meanCloud = d.cloud.reduce((a, b) => a + b, 0) / 4;
+    let snow = 0, rain = 0;
+    d.wet.forEach((mm, b) => { if (tempAt(d, b * 3 + 1.5) <= 0.5) snow += mm; else rain += mm; });
+    d.word = d.total > 0.5 ? (snow > rain ? "Snow" : "Rain")
+           : d.meanCloud > 0.7 ? "Overcast" : d.meanCloud > 0.3 ? "Broken cloud" : "Clear";
   });
-  const rainAt = t => {
-    const u = clamp(t - .5, 0, HOURS - 1), i = Math.min(HOURS - 2, Math.floor(u));
-    return mix(rainBin[i], rainBin[i + 1], u - i);
-  };
-  let tMin = 99, tMax = -99;
-  DAYS.forEach(d => { tMin = Math.min(tMin, d.lo); tMax = Math.max(tMax, d.hi); });
-  const rainTop = Math.max(1, Math.ceil(Math.max(...rainBin)));
 
-  /* ---------- tokens ---------- */
-  const css = getComputedStyle(document.documentElement);
-  const tok = name => { const h = css.getPropertyValue(name).trim().slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
-  const C = {};
-  ["ink", "ground", "night-z", "night-h", "dusk-z", "dusk-h", "low-z", "low-h", "day-z", "day-h",
-   "cloud-lit", "cloud-night", "sea-deep", "sun", "warm", "cold", "rain"].forEach(n => { C[n] = tok("--" + n); });
-  const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-  const MONO = css.getPropertyValue("--mono");
-  const STOPS = [[-12, C["night-z"], C["night-h"]], [-2, C["dusk-z"], C["dusk-h"]], [5, C["low-z"], C["low-h"]], [30, C["day-z"], C["day-h"]]];
-  const skyPair = e => {
-    if (e <= STOPS[0][0]) return [STOPS[0][1], STOPS[0][2]];
-    for (let i = 0; i < 3; i++) if (e <= STOPS[i + 1][0]) {
-      const t = (e - STOPS[i][0]) / (STOPS[i + 1][0] - STOPS[i][0]);
-      return [mix3(STOPS[i][1], STOPS[i + 1][1], t), mix3(STOPS[i][2], STOPS[i + 1][2], t)];
-    }
-    return [STOPS[3][1], STOPS[3][2]];
+  /* ---------- formatting ---------- */
+  let unit = "C";
+  const deg = c => {
+    const v = Math.round(unit === "C" ? c : c * 9 / 5 + 32);
+    return (v < 0 ? "−" + Math.abs(v) : String(v)) + "°";
   };
-  const cloudTone = (e, hor, r) => {
-    const day = sstep(-6, 8, e);
-    let c = mix3(C["cloud-night"], C["cloud-lit"], day);
-    c = mix3(c, hor, .38 * day * (1 - day) * 4);
-    const k = 1 - .45 * Math.min(1, r / 1.2);
-    return [c[0] * k, c[1] * k, c[2] * k];
+  const clock = h => {
+    const m = Math.round(h * 60) % 1440;
+    return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
   };
+  const WD = new Intl.DateTimeFormat("en", { weekday: "short" });
+  const WDL = new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long" });
+  const DM = new Intl.DateTimeFormat("en", { day: "numeric", month: "short" });
 
-  /* ---------- the field: computed once, per pixel ---------- */
-  const h2 = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
-  const vn = (x, y) => {
+  /* ---------- sky textures, one per day, computed per pixel ---------- */
+  function rng(seed) {
+    return () => {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  function noise(x, y) {
     const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
     const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-    return mix(mix(h2(xi, yi), h2(xi + 1, yi), u), mix(h2(xi, yi + 1), h2(xi + 1, yi + 1), u), v);
-  };
-  const fbm = (x, y) => { let a = .5, s = 0; for (let i = 0; i < 4; i++) { s += a * vn(x, y); x *= 2.03; y *= 2.03; a *= .5; } return s / .9375; };
-  const HZ = .64;                                   /* horizon, as a share of field height */
-  const FW = 840, FH = 250, FHZ = Math.round(FH * HZ);
-  const fieldCv = document.createElement("canvas"); fieldCv.width = FW; fieldCv.height = FH;
-  (() => {
-    const g = fieldCv.getContext("2d"), img = g.createImageData(FW, FH), px = img.data;
-    for (let x = 0; x < FW; x++) {
-      const t = x / FW * HOURS, e = sunAlt(t), c = cloudAt(t), r = rainAt(t);
-      const [z, hor] = skyPair(e), ct = cloudTone(e, hor, r), th = .80 - c * .62;
-      const col = [];
-      for (let y = 0; y < FHZ; y++) {
-        const v = y / FHZ, base = mix3(z, hor, Math.pow(v, 1.7));
-        const n = fbm(x * .021 + 3.1, y * .058 + 7.7);
-        const d = sstep(th - .16, th + .16, n) * sstep(0, .14, v) * (1 - .45 * sstep(.82, 1, v)) * .94;
-        const shade = .8 + .34 * vn(x * .09, y * .16);
-        col[y] = mix3(base, [ct[0] * shade, ct[1] * shade, ct[2] * shade], d);
+    return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v);
+  }
+  const fbm = (x, y) => noise(x, y) * 0.5 + noise(x * 2.1, y * 2.1) * 0.27 + noise(x * 4.3, y * 4.3) * 0.15 + noise(x * 8.7, y * 8.7) * 0.08;
+
+  // clear-sky colour by sun elevation
+  const CLEAR = [
+    [-1.0, [8, 11, 26]], [-0.55, [18, 24, 58]], [-0.22, [74, 56, 104]], [-0.06, [196, 104, 96]],
+    [0.04, [232, 140, 86]], [0.2, [214, 170, 142]], [0.45, [104, 156, 208]], [1.0, [54, 122, 196]]
+  ];
+  // cloud colour by sun elevation
+  const CLOUD = [
+    [-1.0, [20, 23, 32]], [-0.3, [36, 38, 52]], [-0.04, [104, 84, 92]], [0.12, [132, 122, 124]],
+    [0.45, [122, 132, 143]], [1.0, [130, 141, 152]]
+  ];
+  function ramp(stops, e) {
+    for (let i = 1; i < stops.length; i++) {
+      if (e <= stops[i][0]) {
+        const a = stops[i - 1], b = stops[i], t = clamp((e - a[0]) / (b[0] - a[0]), 0, 1);
+        return [lerp(a[1][0], b[1][0], t), lerp(a[1][1], b[1][1], t), lerp(a[1][2], b[1][2], t)];
       }
-      for (let y = 0; y < FH; y++) {
-        let p;
-        if (y < FHZ) p = col[y];
-        else {
-          const m = col[Math.max(0, FHZ - 1 - Math.floor((y - FHZ) * FHZ / (FH - FHZ)))];
-          const k = .30 * (.82 + .36 * vn(x * .05, y * 1.3));
-          p = [mix(C["sea-deep"][0], m[0], k), mix(C["sea-deep"][1], m[1], k), mix(C["sea-deep"][2], m[2], k)];
-        }
-        const o = (y * FW + x) * 4; px[o] = p[0]; px[o + 1] = p[1]; px[o + 2] = p[2]; px[o + 3] = 255;
+    }
+    return stops[stops.length - 1][1];
+  }
+  const TW = 120, TH = 300;
+  function paintSky(d) {
+    const c = document.createElement("canvas");
+    c.width = TW; c.height = TH;
+    const g = c.getContext("2d"), img = g.createImageData(TW, TH), px = img.data;
+    for (let y = 0; y < TH; y++) {
+      const h = 24 * (y + 0.5) / TH, e = elevAt(d, h);
+      const sky = ramp(CLEAR, e), cl = ramp(CLOUD, e);
+      const cover = cloudAt(d, h), dark = 1 - 0.3 * clamp(wetAt(d, h) * 2.5, 0, 1);
+      for (let x = 0; x < TW; x++) {
+        const n = fbm(x * 0.028 + d.i * 19.3, y * 0.05 + d.i * 7.1);
+        const a = smooth(0.78 - cover * 0.62, 1.02 - cover * 0.66, n + (cover > 0.97 ? 0.3 : 0));
+        const body = 0.82 + 0.36 * fbm(x * 0.07 + 40 + d.i, y * 0.11);   // thickness inside the cloud
+        const o = (y * TW + x) * 4;
+        px[o]     = lerp(sky[0], cl[0] * body * dark, a);
+        px[o + 1] = lerp(sky[1], cl[1] * body * dark, a);
+        px[o + 2] = lerp(sky[2], cl[2] * body * dark, a);
+        px[o + 3] = 255;
       }
     }
     g.putImageData(img, 0, 0);
-  })();
-  const stars = []; for (let i = 0; i < 420; i++) stars.push([h2(i, 1.3) * HOURS, h2(i, 4.7) * .9, .5 + h2(i, 9.1)]);
-
-  /* ---------- state ---------- */
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let hour = 14, cur = 14, vel = 0, unit = "C", raf = 0;
-  const $ = id => document.getElementById(id);
-  const field = $("field"), cv = $("sky"), ctx = cv.getContext("2d");
-  let W = 0, H = 0;
-
-  const deg = c => Math.round(unit === "F" ? c * 9 / 5 + 32 : c);
-  const hhmm = h => { const m = Math.round(h * 60); return String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
-  const phraseAt = t => {
-    const r = rainBin[Math.min(HOURS - 1, Math.floor(t))], c = cloudAt(t);
-    if (r >= 1) return "Rain";
-    if (r >= .1) return "Light rain";
-    if (c > .8) return "Overcast";
-    if (c > .5) return "Mostly cloudy";
-    if (c > .2) return "Partly cloudy";
-    return sunAlt(t) > 0 ? "Clear sky" : "Clear night";
-  };
-
-  /* ---------- day keys ---------- */
-  const daysEl = $("days");
-  DAYS.forEach((d, i) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "day"; b.id = "day-" + i;
-    b.innerHTML = `<span class="top"><b>${WD[d.date.getUTCDay()].slice(0, 3)}</b><span class="date">${d.date.getUTCDate()} ${MO[d.date.getUTCMonth()].slice(0, 3)}</span></span>` +
-      `<span class="hl"></span><span class="say">${d.say}</span>` +
-      `<span class="mm${d.rain ? " wet" : ""}">${d.rain.toFixed(1)} mm</span>`;
-    b.addEventListener("click", () => setHour(24 * i + hour % 24));
-    daysEl.appendChild(b); d.el = b;
+    return c;
+  }
+  DAYS.forEach(d => {
+    d.tex = paintSky(d);
+    const r = rng(1000 + d.i * 77);
+    d.stars = [];
+    for (let k = 0; k < 90; k++) {
+      const h = r() * 24, u = r(), m = 0.35 + r() * 0.65;
+      const vis = clamp((-elevAt(d, h) - 0.6) / 0.4, 0, 1) * (1 - smooth(0.15, 0.6, cloudAt(d, h)));
+      if (vis > 0.05) d.stars.push({ h, u, a: m * vis, s: m > 0.85 ? 1.6 : 1 });
+    }
+    d.drops = [];
+    d.wet.forEach((mm, b) => {
+      const n = Math.round(mm * 34);
+      for (let k = 0; k < n; k++) {
+        const h = b * 3 + r() * 3;
+        d.drops.push({ h, u: r(), ph: r(), sp: 0.55 + r() * 0.5, snow: tempAt(d, h) <= 0.5 });
+      }
+    });
   });
 
-  /* ---------- readout ---------- */
-  const darken = (c, cap) => {
-    const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
-    const L = .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]);
-    const k = L > cap ? Math.pow(cap / L, 1 / 2.2) : 1;
-    return `rgb(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)})`;
-  };
-  function barb(kmh, dir) {
-    let kn = Math.round(kmh / 1.852 / 5) * 5, y = -17, s = `<circle r="2.2"/>`;
-    if (kn >= 5) {
-      s += `<path d="M0 0V-17"/>`;
-      if (kn < 10) y += 3.5;
-      for (; kn >= 10; kn -= 10, y += 3.5) s += `<path d="M0 ${y}l8 -3.5"/>`;
-      if (kn >= 5) s += `<path d="M0 ${y}l4 -1.75"/>`;
-    }
-    return `<g transform="rotate(${dir})">${s}</g>`;
-  }
-  function paint() {
-    const i = Math.floor(hour / 24), d = DAYS[i], t = hour, e = sunAlt(t), c = cloudAt(t), w = windAt(t), tc = tempAt(t);
-    $("when").textContent = `${WD[d.date.getUTCDay()]} ${d.date.getUTCDate()} ${MO[d.date.getUTCMonth()]}, ${hhmm(hour % 24)}`;
-    const temp = $("temp");
-    temp.innerHTML = `${deg(tc)}<sup>°${unit}</sup>`;
-    temp.style.setProperty("--w", Math.round(mix(240, 800, clamp((tc - tMin) / (tMax - tMin), 0, 1))));
-    temp.style.setProperty("--wd", Math.round(mix(100, 76, clamp((w - 8) / 30, 0, 1))));
-    $("phrase").textContent = phraseAt(t);
-    $("barb").innerHTML = barb(w, d.dir);
-    $("wind").textContent = `${Math.round(w)} km/h from ${PTS[Math.round(d.dir / 22.5) % 16]}`;
-    $("cloud").textContent = `${Math.round(c * 100)} % cover`;
-    $("rain").textContent = `${rainBin[hour].toFixed(1)} mm in the hour`;
-    $("alt").textContent = `${Math.abs(Math.round(e))}° ${e >= 0 ? "above" : "below"} horizon`;
-    $("rise").textContent = hhmm(d.rise); $("set").textContent = hhmm(d.set);
-    $("range").textContent = `${deg(d.lo)}° to ${deg(d.hi)}°`;
-    DAYS.forEach((x, k) => {
-      x.el.setAttribute("aria-pressed", k === i);
-      x.el.querySelector(".hl").innerHTML = `${deg(x.hi)}°<i>${deg(x.lo)}°</i>`;
+  /* ---------- DOM ---------- */
+  const stage = document.getElementById("stage");
+  const canvas = document.getElementById("sky");
+  const ctx = canvas.getContext("2d");
+  const daysEl = document.getElementById("days");
+  const probeEl = document.getElementById("probe");
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue(n).trim();
+  const C = { wall: tok("--wall"), lip: tok("--wall-lip"), ink: tok("--ink"), dim: tok("--ink-dim"),
+              ember: tok("--ember"), hi: tok("--glass-hi"), shade: tok("--glass-shade"), mono: tok("--mono") };
+
+  const btns = DAYS.map(d => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "day";
+    b.id = "day-" + d.i;
+    b.setAttribute("role", "radio");
+    b.innerHTML =
+      '<span class="head"><span class="wd"></span><span class="dt"></span></span>' +
+      '<span class="big"></span>' +
+      '<span class="foot"><span class="hi"></span><span class="lo"></span><ul class="more"></ul></span>';
+    b.querySelector(".wd").textContent = d.i === 0 ? "Today" : WD.format(d.date);
+    b.querySelector(".dt").innerHTML = '<span class="mo">' + new Intl.DateTimeFormat("en", { month: "short" }).format(d.date) + " </span>" + d.date.getDate();
+    b.addEventListener("click", () => select(d.i));
+    daysEl.appendChild(b);
+    return b;
+  });
+
+  let sel = 0;
+  let probeHour = null;                 // null means the real time of day
+  const nowHour = () => { const n = new Date(); return n.getHours() + n.getMinutes() / 60; };
+  const hourShown = () => probeHour === null ? nowHour() : probeHour;
+
+  function fillText() {
+    DAYS.forEach((d, i) => {
+      const b = btns[i];
+      b.querySelector(".hi").textContent = deg(d.hi);
+      b.querySelector(".lo").textContent = deg(d.lo);
+      const big = b.querySelector(".big");
+      big.textContent = deg(d.hi);
+      big.style.fontVariationSettings = '"wght" ' + Math.round(220 + d.meanCloud * 560);  // heavier sky, heavier numeral
+      const wet = d.total > 0.05 ? d.total.toFixed(1) + " mm " + (d.word === "Snow" ? "as snow" : "of rain") : "dry all day";
+      b.querySelector(".more").innerHTML =
+        "<li>" + d.word + "</li><li>low " + deg(d.lo) + "</li><li>" + wet + "</li><li>wind " + d.wind + " m/s " + d.dir +
+        "</li><li>sun " + clock(d.rise) + " to " + clock(d.set) + "</li>";
+      b.setAttribute("aria-label", WDL.format(d.date) + ": " + d.word + ", high " + deg(d.hi) + ", low " + deg(d.lo) + ", " + wet + ". Sample data.");
     });
-    const [z, hor] = skyPair(e), ct = cloudTone(e, hor, rainAt(t));
-    const root = document.documentElement.style;
-    root.setProperty("--hour-top", darken(mix3(z, ct, c * .8), .075));
-    root.setProperty("--hour-low", darken(mix3(mix3(z, hor, .6), ct, c * .8), .085));
-    field.setAttribute("aria-valuenow", hour);
-    field.setAttribute("aria-valuetext", `${$("when").textContent}, ${deg(tc)} degrees ${unit === "F" ? "Fahrenheit" : "Celsius"}, ${phraseAt(t).toLowerCase()}`);
+  }
+  function fillProbe() {
+    const d = DAYS[sel], h = hourShown();
+    const w = wetAt(d, h);
+    probeEl.innerHTML = (d.i === 0 ? "Today" : WD.format(d.date)) + " <b>" + clock(h) + "</b>" +
+      (probeHour === null ? " now" : "") + " · " + deg(tempAt(d, h)) + " · " + wordAt(d, h) +
+      (w > 0.02 ? " " + w.toFixed(1) + " mm/h" : "") + " · cloud " + Math.round(cloudAt(d, h) * 100) + "%";
+  }
+
+  /* ---------- layout: pane widths ride a spring ---------- */
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let W = 0, H = 0, dpr = 1, gutter = 46, gap = 10, padB = 10, padT = 10;
+  const wt = DAYS.map((_, i) => i === 0 ? 3.2 : 1), vel = DAYS.map(() => 0);
+  const rects = DAYS.map(() => ({ x: 0, w: 0 }));
+  let light = 0.3, lightTo = 0.3, moving = true, dirty = true;
+  const selWeight = () => W < 620 ? 4.6 : 3.2;
+
+  function measure() {
+    const r = stage.getBoundingClientRect();
+    W = Math.max(280, r.width); H = Math.max(200, r.height);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    const small = W < 620;
+    gutter = small ? 36 : 46; gap = small ? 4 : 10; padT = small ? 6 : 10; padB = small ? 6 : 10;
+    moving = true; dirty = true;
+    sizeBig();
+    place();
+    draw(performance.now());   // a resize clears the canvas: repaint in the same task
+  }
+  function sizeBig() {
+    const span = W - gutter - gap * 7, total = 6 + selWeight();
+    const w = span * selWeight() / total, d = DAYS[sel];
+    const paneH = H - padT - padB;
+    const dayH = (d.set - d.rise) / 24 * paneH;
+    const big = btns[sel].querySelector(".big");
+    const chars = big.textContent.length;
+    const size = Math.min(w / (chars * 0.5 + 0.1), dayH * 1.08);
+    big.style.fontSize = size.toFixed(0) + "px";
+    big.style.top = (padT + (d.rise + d.set) / 48 * paneH).toFixed(0) + "px";
+  }
+  function place() {
+    const span = W - gutter - gap * 7;
+    const total = wt.reduce((a, b) => a + b, 0);
+    let x = gutter;
+    for (let i = 0; i < 7; i++) {
+      const w = span * wt[i] / total;
+      rects[i].x = x; rects[i].w = w;
+      const s = btns[i].style;
+      s.transform = "translateX(" + x.toFixed(1) + "px)";
+      s.width = w.toFixed(1) + "px";
+      s.top = padT + "px"; s.height = (H - padT - padB) + "px";
+      x += w + gap;
+    }
+  }
+  function step() {
+    let live = false;
+    for (let i = 0; i < 7; i++) {
+      const target = i === sel ? selWeight() : 1;
+      if (reduce.matches) { wt[i] = target; vel[i] = 0; continue; }
+      vel[i] = (vel[i] + (target - wt[i]) * 0.085) * 0.74;
+      wt[i] += vel[i];
+      if (Math.abs(vel[i]) > 0.0005 || Math.abs(target - wt[i]) > 0.001) live = true; else wt[i] = target;
+    }
+    light = reduce.matches ? lightTo : light + (lightTo - light) * 0.08;
+    return live;
   }
 
   /* ---------- drawing ---------- */
-  function draw() {
-    if (!W) return;
-    const hz = Math.round(H * HZ), lowH = H - hz, dayW = W / 7, hw = W / HOURS;
-    const X = t => t * hw, yAlt = e => hz - e / 90 * (hz - 18);
-    const sel = Math.floor(hour / 24);
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(fieldCv, 0, 0, W, H);
+  function pane(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function draw(t) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = C.wall;
+    ctx.fillRect(0, 0, W, H);
+    const top = padT, ph = H - padT - padB, yOf = h => top + h / 24 * ph;
+    const selW = (W - gutter - gap * 7) * selWeight() / (6 + selWeight());
+    const still = reduce.matches;
 
-    /* stars, where it is night and clear */
-    for (const [t, v, s] of stars) {
-      const a = (1 - sstep(-9, -2, sunAlt(t))) * Math.pow(1 - cloudAt(t), 2) * (1 - v * .7);
-      if (a < .05) continue;
-      ctx.fillStyle = rgba(C.ink, a * .9); ctx.fillRect(X(t), v * hz, s, s);
-    }
-    /* rain under the cloud, slanted by the wind */
-    ctx.lineWidth = 1;
-    for (let h = 0; h < HOURS; h++) {
-      const r = rainBin[h]; if (r < .05) continue;
-      const n = Math.min(10, Math.ceil(r * 7)), lean = 4 + windAt(h) * .28;
-      ctx.strokeStyle = rgba(C.rain, .2 + Math.min(.4, r * .3));
-      ctx.beginPath();
-      for (let k = 0; k < n; k++) {
-        const x = X(h + h2(h, k)), y0 = hz * (.3 + .35 * h2(k, h + .5)), len = hz * (.1 + .14 * h2(h + 2, k));
-        ctx.moveTo(x, y0); ctx.lineTo(x - lean * len / 60, y0 + len);
+    for (let i = 0; i < 7; i++) {
+      const d = DAYS[i], { x, w } = rects[i];
+      ctx.save();
+      pane(x, top, w, ph, 3);
+      ctx.clip();
+      // the sky: a wider pane shows more of it, never a stretched copy
+      const sw = TW * clamp(w / selW, 0.05, 1);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(d.tex, (TW - sw) / 2, 0, sw, TH, x, top, w, ph);
+
+      // stars, where the night is clear
+      ctx.fillStyle = C.ink;
+      for (const s of d.stars) {
+        ctx.globalAlpha = s.a * 0.85;
+        ctx.fillRect(x + s.u * selW % w, yOf(s.h), s.s, s.s);
       }
+      // rain and snow, in the hours they fall
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+      const hourPx = ph / 24;
+      for (const p of d.drops) {
+        const f = still ? p.ph : (t * 0.00035 * p.sp * (p.snow ? 0.32 : 1) + p.ph) % 1;
+        const px = x + (p.u * selW) % w, py = yOf(p.h) + (f - 0.5) * hourPx * 1.6;
+        ctx.globalAlpha = Math.sin(Math.PI * f) * (p.snow ? 0.8 : 0.42) * smooth(top + 34, top + 70, py) * (i === sel ? smooth(top + ph - 96, top + ph - 130, py) : smooth(top + ph - 36, top + ph - 66, py));
+        if (p.snow) {
+          const sway = still ? 0 : Math.sin(t * 0.0012 + p.ph * 40) * 3;
+          ctx.fillRect(px + sway, py, 1.8, 1.8);
+        } else {
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 2.5, py + 11); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // glass: a sheen that turns toward the pointer
+      const lx = light * W;
+      const sheen = ctx.createLinearGradient(lx - 300, top, lx + 300, top + 420);
+      sheen.addColorStop(0, "rgba(255,255,255,0)");
+      sheen.addColorStop(0.5, C.hi);
+      sheen.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = sheen;
+      ctx.fillRect(x, top, w, ph);
+      // the frame's shadow falls on the glass from the upper left
+      const sh = ctx.createLinearGradient(x, 0, x + 9, 0);
+      sh.addColorStop(0, C.shade); sh.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sh; ctx.fillRect(x, top, 9, ph);
+      const st = ctx.createLinearGradient(0, top, 0, top + 9);
+      st.addColorStop(0, C.shade); st.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = st; ctx.fillRect(x, top, w, 9);
+      ctx.restore();
+      // the lit lip of the frame, lower right
+      ctx.strokeStyle = C.lip; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + w + 0.5, top + 3); ctx.lineTo(x + w + 0.5, top + ph + 0.5); ctx.lineTo(x + 3, top + ph + 0.5);
       ctx.stroke();
     }
-    /* the days not chosen step back */
-    ctx.fillStyle = rgba(C.ground, .34);
-    ctx.fillRect(0, 0, sel * dayW, H); ctx.fillRect((sel + 1) * dayW, 0, W - (sel + 1) * dayW, H);
 
-    /* midnights, horizon, six-hour ticks */
-    ctx.fillStyle = rgba(C.ink, .16);
-    for (let i = 1; i < 7; i++) ctx.fillRect(Math.round(i * dayW), 0, 1, H);
-    ctx.fillStyle = rgba(C.ink, .3); ctx.fillRect(0, hz, W, 1);
-    ctx.font = `10px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
-    for (let h = 6; h < HOURS; h += 6) {
-      if (h % 24 === 0) continue;
-      ctx.fillStyle = rgba(C.ink, .5); ctx.fillRect(Math.round(X(h)), hz, 1, 5);
-      if (dayW >= 120) { ctx.fillStyle = rgba(C.ink, .82); ctx.fillText(String(h % 24).padStart(2, "0"), X(h), hz + 8); }
-    }
-    /* sun arcs at true altitude, with the altitude scale on the right edge */
-    ctx.setLineDash([2, 5]); ctx.strokeStyle = rgba(C.sun, .55); ctx.beginPath();
-    DAYS.forEach((d, i) => {
-      let pen = false;
-      for (let h = d.rise; h <= d.set + .001; h += .25) {
-        const t = 24 * i + Math.min(h, d.set), y = yAlt(Math.max(0, sunAlt(t)));
-        pen ? ctx.lineTo(X(t), y) : ctx.moveTo(X(t), y); pen = true;
-      }
-    });
-    ctx.stroke(); ctx.setLineDash([]);
+    // hour scale on the wall
+    ctx.font = "500 10px " + C.mono;
     ctx.textAlign = "right"; ctx.textBaseline = "middle";
-    [30, 60].forEach(a => {
-      ctx.fillStyle = rgba(C.ink, .7); ctx.fillRect(W - 8, Math.round(yAlt(a)), 8, 1);
-      ctx.fillStyle = rgba(C.ink, .92); ctx.fillText(a + "° altitude", W - 12, yAlt(a));
-    });
-
-    /* rain bars on a real scale */
-    const rainH = lowH * .26;
-    ctx.fillStyle = rgba(C.rain, .88);
-    for (let h = 0; h < HOURS; h++) {
-      const r = rainBin[h]; if (r < .02) continue;
-      const bh = Math.max(1, r / rainTop * rainH);
-      ctx.fillRect(X(h) + .5, H - bh, Math.max(1, hw - 1), bh);
-    }
-    ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    ctx.fillStyle = rgba(C.ink, .5); ctx.fillRect(0, Math.round(H - rainH), 8, 1);
-    ctx.fillStyle = rgba(C.ink, .82); ctx.fillText(`${rainTop} mm/h`, 12, H - rainH);
-
-    /* temperature trace, coloured by its own value */
-    const tTop = hz + Math.max(34, lowH * .17), tH = lowH * .32;
-    const yT = v => tTop + (1 - (v - tMin) / (tMax - tMin)) * tH;
-    ctx.lineWidth = 2.5; ctx.lineCap = "round";
-    for (let x = 0; x < W; x += 3) {
-      const t0 = x / hw, t1 = Math.min(HOURS, (x + 3) / hw), v = tempAt(t0);
-      ctx.strokeStyle = rgba(mix3(C.cold, C.warm, (v - tMin) / (tMax - tMin)), 1);
-      ctx.beginPath(); ctx.moveTo(x, yT(v)); ctx.lineTo(x + 3, yT(tempAt(t1))); ctx.stroke();
-    }
-    ctx.font = `11px ${MONO}`; ctx.textAlign = "center";
-    DAYS.forEach((d, i) => {
-      [[24 * i + 15, d.hi, -17, C.warm], [24 * i + 7.5, d.lo, 13, C.cold]].forEach(([t, v, dy, col]) => {
-        ctx.fillStyle = rgba(col, 1); ctx.beginPath(); ctx.arc(X(t), yT(v), 3, 0, 7); ctx.fill();
-        ctx.fillStyle = rgba(C.ink, .95); ctx.fillText(deg(v) + "°", X(t), yT(v) + dy);
-      });
-    });
-
-    /* the sun at the chosen hour, and its path on the water */
-    const x = X(cur), e = sunAlt(cur), clear = 1 - .8 * cloudAt(cur);
-    if (e > -.8) {
-      const y = yAlt(Math.max(0, e)), R = Math.max(40, H * .13);
-      const g = ctx.createRadialGradient(x, y, 0, x, y, R);
-      g.addColorStop(0, rgba(C.sun, .95 * clear)); g.addColorStop(.12, rgba(C.sun, .6 * clear));
-      g.addColorStop(.4, rgba(C.warm, .16 * clear)); g.addColorStop(1, rgba(C.warm, 0));
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hz); ctx.clip();
-      ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
-      ctx.fillStyle = rgba(C.sun, 1); ctx.beginPath(); ctx.arc(x, y, Math.max(6, H * .013), 0, 7); ctx.fill();
-      ctx.restore();
-      for (let k = 0; k < 26; k++) {
-        const f = k / 26, yy = hz + 3 + f * (lowH - 6), ww = (5 + 26 * f) * (.4 + h2(k, 2.2));
-        ctx.fillStyle = rgba(C.sun, (.55 - .45 * f) * clear * (.5 + .5 * h2(k, 5.1)));
-        ctx.fillRect(x - ww / 2 + (h2(k, 8.8) - .5) * 10 * f, yy, ww, 1.5);
+    for (let h = 0; h <= 24; h += 3) {
+      const y = Math.round(yOf(h)) + 0.5, major = h % 6 === 0;
+      ctx.strokeStyle = C.dim; ctx.globalAlpha = major ? 0.9 : 0.4;
+      ctx.beginPath(); ctx.moveTo(gutter - (major ? 9 : 5), y); ctx.lineTo(gutter - 3, y); ctx.stroke();
+      if (major) {
+        ctx.fillStyle = C.dim; ctx.globalAlpha = 1;
+        ctx.fillText(String(h).padStart(2, "0"), gutter - 12, clamp(y, top + 6, top + ph - 6));
       }
     }
-    /* cursor */
-    ctx.fillStyle = rgba(C.ink, .85); ctx.fillRect(Math.round(x), 0, 1, H);
-    const tv = tempAt(cur);
-    ctx.fillStyle = rgba(C.ground, 1); ctx.beginPath(); ctx.arc(x, yT(tv), 6, 0, 7); ctx.fill();
-    ctx.strokeStyle = rgba(C.ink, 1); ctx.lineWidth = 2; ctx.stroke();
-    const label = hhmm(hour % 24), tw = 52, tx = clamp(x - tw / 2, 4, W - tw - 4);
-    ctx.fillStyle = rgba(C.ink, 1); ctx.fillRect(tx, 8, tw, 22);
-    ctx.fillStyle = rgba(C.ground, 1); ctx.font = `500 12px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(label, tx + tw / 2, 19.5);
+    ctx.globalAlpha = 1;
+
+    // the hour line
+    const hh = hourShown(), y = Math.round(yOf(hh)) + 0.5;
+    ctx.strokeStyle = C.ember; ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath(); ctx.moveTo(gutter - 3, y); ctx.lineTo(W - gap, y); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = C.wall;
+    ctx.fillRect(0, y - 8, gutter - 4, 16);
+    ctx.fillStyle = C.ember;
+    ctx.font = "500 " + (gutter < 40 ? 8.5 : 10) + "px " + C.mono;
+    ctx.fillText(clock(hh), gutter - (gutter < 40 ? 3 : 6), y);
   }
 
-  /* ---------- motion: the cursor has weight ---------- */
-  function tick() {
-    raf = 0;
-    vel = (vel + (hour - cur) * .2) * .62; cur += vel;
-    if (Math.abs(hour - cur) < .02 && Math.abs(vel) < .02) { cur = hour; vel = 0; draw(); return; }
-    draw(); raf = requestAnimationFrame(tick);
-  }
-  function setHour(h, direct) {
-    hour = clamp(Math.round(h), 0, HOURS - 1);
-    paint();
-    if (reduce.matches || direct) { cur = hour; vel = 0; draw(); }
-    else if (!raf) raf = requestAnimationFrame(tick);
+  /* ---------- loop ---------- */
+  let lastProbe = "";
+  function frame(t) {
+    const live = step();
+    if (live || moving) { place(); moving = live; }
+    if (!reduce.matches || dirty || live) { draw(t); dirty = false; }
+    const key = sel + unit + clock(hourShown()) + (probeHour === null);
+    if (key !== lastProbe) { lastProbe = key; fillProbe(); }
+    requestAnimationFrame(frame);
   }
 
   /* ---------- input ---------- */
-  const fromX = ev => { const r = field.getBoundingClientRect(); return (ev.clientX - r.left) / r.width * HOURS - .5; };
-  let drag = false;
-  field.addEventListener("pointerdown", ev => { drag = true; try { field.setPointerCapture(ev.pointerId); } catch (e) {} setHour(fromX(ev)); });
-  field.addEventListener("pointermove", ev => { if (drag || ev.pointerType === "mouse") setHour(fromX(ev), true); });
-  ["pointerup", "pointercancel"].forEach(n => field.addEventListener(n, () => { drag = false; }));
-  field.addEventListener("keydown", ev => {
-    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: -24, PageDown: 24 }[ev.key];
-    if (step) setHour(hour + step);
-    else if (ev.key === "Home") setHour(0);
-    else if (ev.key === "End") setHour(HOURS - 1);
-    else return;
-    ev.preventDefault();
-  });
-  document.querySelectorAll('input[name="unit"]').forEach(r => r.addEventListener("change", () => { unit = r.value; paint(); draw(); }));
-
-  function size() {
-    const r = field.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = r.width; H = r.height;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw();
+  function select(i, focus) {
+    sel = clamp(i, 0, 6);
+    btns.forEach((b, k) => {
+      b.setAttribute("aria-checked", k === sel ? "true" : "false");
+      b.tabIndex = k === sel ? 0 : -1;
+    });
+    if (focus) btns[sel].focus();
+    sizeBig(); moving = true; dirty = true;
   }
-  if (window.ResizeObserver) new ResizeObserver(size).observe(field); else window.addEventListener("resize", size);
-  paint(); size();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  daysEl.addEventListener("keydown", e => {
+    const k = e.key;
+    if (k === "ArrowRight") select(sel + 1, true);
+    else if (k === "ArrowLeft") select(sel - 1, true);
+    else if (k === "Home") select(0, true);
+    else if (k === "End") select(6, true);
+    else if (k === "ArrowDown") probeHour = clamp(Math.round(hourShown()) + (probeHour === null ? 0 : 1), 0, 24);
+    else if (k === "ArrowUp") probeHour = clamp(Math.round(hourShown()) - 1, 0, 24);
+    else if (k === "Escape") probeHour = null;
+    else return;
+    e.preventDefault(); dirty = true;
+  });
+  stage.addEventListener("pointermove", e => {
+    const r = stage.getBoundingClientRect();
+    probeHour = clamp((e.clientY - r.top - padT) / (H - padT - padB) * 24, 0, 24);
+    lightTo = (e.clientX - r.left) / W;
+    dirty = true;
+  });
+  stage.addEventListener("pointerleave", () => { probeHour = null; dirty = true; });
+
+  const uc = document.getElementById("unit-c"), uf = document.getElementById("unit-f");
+  function setUnit(u) {
+    unit = u;
+    uc.setAttribute("aria-pressed", String(u === "C"));
+    uf.setAttribute("aria-pressed", String(u === "F"));
+    fillText(); sizeBig(); dirty = true;
+  }
+  uc.addEventListener("click", () => setUnit("C"));
+  uf.addEventListener("click", () => setUnit("F"));
+
+  /* ---------- start ---------- */
+  fillText();
+  measure();
+  select(0);
+  place();
+  if ("ResizeObserver" in window) new ResizeObserver(measure).observe(stage);
+  else window.addEventListener("resize", measure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sizeBig(); dirty = true; });
+  setInterval(() => { dirty = true; }, 30000);   // keep the hour line on the real time
+  requestAnimationFrame(frame);
 })();
 </script>
 </body>

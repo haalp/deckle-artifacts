@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split the Bill</title>
+<!-- material: thick slabs of poured, coloured resin lying on a tabletop. Bevelled top edge, an inner rim that shows thickness,
+               a gloss that sits on the surface, and a paler frosted layer on top of each slab for the tip.
+     light:    one lamp over the upper left of the table. It follows the pointer: the gloss travels across the slabs
+               and their shadows lean and lengthen away from it.
+     bold:     the bill itself is the whole window, poured out in colour and cut into one slab per friend, each
+               carrying its amount in numerals as wide as the slab allows.
+     at rest:  the lamp is already on over the first slab, and the sample bill is already cut four ways. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Language: poured resin on a tabletop.
+   Material  cast resin slabs, glossy, 1 cm thick; a matt table under them
+   Light     one lamp, upper left, follows the pointer; nothing emits
+   Geometry  one radius; slabs meet at seams, chrome is hairline chips
+   Type      a wide grotesk whose width follows the slab; small mono for labels and units
+   Colour    a neutral table; all colour belongs to the friends (data), none to the chrome
+   Motion    slabs are heavy: they settle on a spring when the cut changes
+   Layout    strip of controls, the bill as a stage cut into slabs, a dollar ruler under it */
+:root {
+  --table: #e2e6e3;
+  --table-2: #d3d9d5;
+  --chip: #f4f6f4;
+  --ink: #141a18;
+  --muted: #47524d;
+  --rule: #aab4ae;
+  --shadow: rgba(30, 44, 38, .42);
+  --on-slab: #17120f;
+  --on-slab-soft: rgba(23, 18, 15, .78);
+  --gloss: rgba(255, 255, 255, .55);
+  --frost: #ffffff;
+  --bad: #a3231a;
+  --slab-1: #ff6f4a;
+  --slab-2: #ffc531;
+  --slab-3: #55d9a6;
+  --slab-4: #6cbaff;
+  --slab-5: #ff97c8;
+  --slab-6: #bde24f;
+  --slab-7: #ffae78;
+  --slab-8: #58d7df;
+  --display: "Bricolage Grotesque", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --table: #131816; --table-2: #0d1110; --chip: #1e2522; --ink: #eef2ee; --muted: #a6b1ab;
+    --rule: #3b4640; --shadow: rgba(0, 0, 0, .7); --bad: #ff8d80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --table: #131816; --table-2: #0d1110; --chip: #1e2522; --ink: #eef2ee; --muted: #a6b1ab;
+  --rule: #3b4640; --shadow: rgba(0, 0, 0, .7); --bad: #ff8d80;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--table);
+  color: var(--ink);
+  font: 400 13px/1.35 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background:
+    radial-gradient(120% 90% at 18% 0%, transparent 40%, var(--table-2) 100%);
+  position: relative;
+}
+/* matt grain of the tabletop */
+.app::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .16; z-index: 5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .app::after { mix-blend-mode: screen; opacity: .1; } }
+:root[data-theme="dark"] .app::after { mix-blend-mode: screen; opacity: .1; }
+
+/* ---------- strip ---------- */
+.strip {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 26px;
+  padding: 16px 24px 14px;
+}
+h1 {
+  font: 700 22px/1 var(--display); font-variation-settings: "wdth" 80; letter-spacing: -.01em;
+  margin: 0 8px 9px 0; text-wrap: balance;
+}
+.field { border: 0; margin: 0; padding: 0; min-width: 0; }
+.lab, legend.lab { display: block; padding: 0; margin: 0 0 5px; font-size: 11px; color: var(--muted); letter-spacing: .02em; }
+.box {
+  display: flex; align-items: center; height: 40px;
+  background: var(--chip); border: 1px solid var(--rule); border-radius: var(--r);
+}
+.box:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.box input { border: 0; background: none; outline: none; min-width: 0; }
+.money { padding: 0 12px; gap: 4px; font: 700 22px/1 var(--display); font-variant-numeric: tabular-nums; }
+.money input { width: 6.2ch; font: inherit; }
+.money .unit { color: var(--muted); font-weight: 500; }
+.err { margin: 5px 0 0; font-size: 11px; color: var(--bad); max-width: 22rem; }
+
+.tiprow { display: flex; gap: 8px; }
+.seg { padding: 3px; gap: 2px; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg label {
+  display: grid; place-items: center; min-width: 46px; height: 32px; padding: 0 8px;
+  border-radius: calc(var(--r) - 4px); cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.seg label:hover { background: var(--table-2); }
+.seg input:checked + label { background: var(--ink); color: var(--table); font-weight: 600; }
+.seg input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pct { padding: 0 10px 0 4px; }
+.pct input { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; padding: 0 2px 0 6px; appearance: textfield; -moz-appearance: textfield; }
+.pct input::-webkit-inner-spin-button, .pct input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pct .unit { color: var(--muted); }
+
+.count { padding: 3px; gap: 2px; }
+.count output { min-width: 2.4ch; text-align: center; font: 700 20px/1 var(--display); font-variant-numeric: tabular-nums; }
+.btn {
+  height: 40px; padding: 0 16px; cursor: pointer;
+  background: var(--chip); border: 1px solid var(--rule); border-radius: var(--r);
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:active:not(:disabled) { transform: translateY(1px); background: var(--table-2); }
+.btn:disabled { color: var(--muted); border-style: dashed; cursor: default; opacity: .75; }
+.btn.sq { width: 32px; height: 32px; padding: 0; border-radius: calc(var(--r) - 4px); border-color: transparent; font-size: 18px; line-height: 1; }
+.btn.sq:hover:not(:disabled) { background: var(--table-2); border-color: transparent; }
+.btn.primary { background: var(--ink); color: var(--table); border-color: var(--ink); font-weight: 600; }
+.btn.primary:active { background: var(--muted); }
+
+.switch { display: flex; align-items: center; gap: 10px; height: 40px; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track {
+  flex: none; width: 40px; height: 24px; border-radius: 12px; border: 1px solid var(--rule); background: var(--chip); position: relative;
+}
+.switch .track::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted);
+}
+.switch input:checked + .track { background: var(--ink); border-color: var(--ink); }
+.switch input:checked + .track::after { transform: translateX(16px); background: var(--table); }
+.switch input:focus-visible + .track { outline: 2px solid var(--ink); outline-offset: 2px; }
+.push { margin-left: auto; }
+
+/* ---------- stage ---------- */
+.stage {
+  min-height: 0; padding: 6px 12px 0 19px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 112px; grid-template-rows: minmax(0, 1fr) 34px;
+  --lx: 260px; --ly: 70px; --sx: 10px; --sy: 18px; --tipf: .1667;
+}
+.cut { position: relative; min-width: 0; min-height: 0; }
+.slabs { display: flex; height: 100%; }
+.slab {
+  flex: 1 1 0; min-width: 0; min-height: 0; padding: 0 5px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.piece {
+  position: relative; min-width: 0; min-height: 0; overflow: hidden;
+  border-radius: var(--r); background: var(--c); color: var(--on-slab);
+  box-shadow:
+    inset 0 2px 0 var(--gloss),
+    inset 2px 0 0 rgba(255, 255, 255, .28),
+    inset 0 -16px 26px -10px rgba(0, 0, 0, .26),
+    inset -8px 0 16px -10px rgba(0, 0, 0, .2),
+    0 1px 0 rgba(0, 0, 0, .3),
+    var(--sx) var(--sy) 26px -8px var(--shadow);
+}
+/* the lamp's gloss, placed in stage coordinates so it runs across every slab as one light */
+.piece::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background:
+    radial-gradient(460px circle at calc(var(--lx) - var(--ox, 0px)) calc(var(--ly) - var(--oy, 0px)), rgba(255, 255, 255, .62), rgba(255, 255, 255, .16) 38%, rgba(255, 255, 255, 0) 68%),
+    linear-gradient(168deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 34%, rgba(0, 0, 0, .1));
+}
+/* inner rim: the thickness of the casting */
+.piece::after {
+  content: ""; position: absolute; inset: 6px; border-radius: calc(var(--r) - 5px); pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, .3); border-right-color: rgba(0, 0, 0, .08); border-bottom-color: rgba(0, 0, 0, .1);
+}
+.cap {
+  flex: 0 0 calc(var(--tipf) * 100% - 6px);
+  background-color: color-mix(in srgb, var(--c) 42%, var(--frost));
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .42) 0 5px, rgba(255, 255, 255, 0) 5px 11px);
+  display: flex; align-items: flex-end; padding: 0 16px 9px;
+}
+.cap span { position: relative; z-index: 1; font-size: 11.5px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cap.thin span { display: none; }
+.cap.gone { display: none; }
+.body { flex: 1 1 0; display: flex; flex-direction: column; padding: 14px 16px 16px; }
+.body > * { position: relative; z-index: 1; }
+.head { display: flex; align-items: center; gap: 4px; }
+.name {
+  flex: 1; min-width: 0; width: 100%; height: 32px; padding: 0 6px; margin-left: -6px;
+  background: none; border: 1px solid transparent; border-radius: 8px;
+  font: 700 20px/1 var(--display); font-variation-settings: "wdth" 85; color: var(--on-slab); text-overflow: ellipsis;
+}
+.name:hover { border-color: rgba(23, 18, 15, .35); }
+.name:focus-visible, .rm:focus-visible { outline: 2px solid var(--on-slab); outline-offset: 1px; }
+.name:focus { background: rgba(255, 255, 255, .35); }
+.rm {
+  flex: none; width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(23, 18, 15, .4); background: none;
+  color: var(--on-slab); cursor: pointer; font-size: 16px; line-height: 1; padding: 0;
+}
+.rm:hover:not(:disabled) { background: rgba(23, 18, 15, .12); }
+.rm:active:not(:disabled) { transform: translateY(1px); background: rgba(23, 18, 15, .22); }
+.rm:disabled { opacity: .35; cursor: default; }
+.amt { flex: 1; min-height: 0; display: flex; align-items: flex-end; overflow: hidden; }
+.fit {
+  display: inline-block; white-space: nowrap; font: 800 100px/.86 var(--display);
+  letter-spacing: -.035em; font-variant-numeric: tabular-nums; font-variation-settings: "wdth" 100;
+}
+.fit .cur { font-size: .42em; font-weight: 600; vertical-align: .95em; margin-right: .06em; letter-spacing: 0; }
+.fit .cts { font-size: .36em; font-weight: 700; vertical-align: 1.2em; margin-left: .04em; letter-spacing: -.01em; }
+#meas { position: absolute; left: -9999px; top: 0; visibility: hidden; }
+.break { margin: 10px 0 0; font-size: 11.5px; color: var(--on-slab-soft); font-variant-numeric: tabular-nums; }
+.break b { display: block; font-weight: 600; color: var(--on-slab); }
+
+/* seams between friends */
+.seam {
+  position: absolute; top: 0; bottom: 0; left: calc(var(--p) * 100%); width: 22px; margin-left: -11px;
+  cursor: ew-resize; touch-action: none; z-index: 3; border-radius: 8px;
+}
+.seam::after {
+  content: ""; position: absolute; left: 8px; top: 50%; width: 6px; height: 54px; margin-top: -27px; border-radius: 3px;
+  background: var(--ink); box-shadow: 0 0 0 2px var(--table), 0 4px 8px var(--shadow);
+}
+.seam:hover::after, .seam.drag::after { height: 84px; margin-top: -42px; }
+.seam:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+
+/* tip scale in the gutter */
+.gutter { position: relative; min-height: 0; }
+.scale { position: absolute; left: 8px; top: 0; bottom: 0; width: 1px; background: var(--rule); }
+.tk { position: absolute; left: 8px; width: 6px; height: 1px; background: var(--muted); }
+.tk.major { width: 10px; background: var(--ink); }
+.tk i { position: absolute; left: 14px; top: -7px; font: 400 11px/14px var(--body); font-style: normal; color: var(--muted); }
+.knob {
+  position: absolute; left: 50px; top: calc(var(--tipf) * 100% - 3px); margin-top: -16px;
+  min-width: 54px; height: 32px; padding: 0 9px; border-radius: var(--r);
+  display: grid; place-items: center; cursor: ns-resize; touch-action: none; user-select: none;
+  background: var(--ink); color: var(--table); font: 700 16px/1 var(--display); font-variant-numeric: tabular-nums;
+  box-shadow: var(--sx) var(--sy) 16px -8px var(--shadow);
+}
+.knob::before { content: ""; position: absolute; right: calc(100% - 5px); top: 50%; width: 10px; height: 10px; margin-top: -5px; background: var(--ink); transform: rotate(45deg); border-radius: 2px; }
+.knob.drag { transform: scale(.97); }
+.hint { position: absolute; left: 22px; right: 0; top: calc(28.6% + 30px); margin: 0; font-size: 11px; color: var(--muted); }
+kbd { font: inherit; border: 1px solid var(--rule); border-radius: 4px; padding: 0 3px; }
+
+/* dollar ruler under the slabs */
+.ruler { position: relative; margin: 0 5px; border-top: 1px solid var(--rule); margin-top: 12px; height: 22px; }
+.ruler span { position: absolute; top: 0; height: 6px; border-left: 1px solid var(--muted); }
+.ruler span i {
+  position: absolute; top: 7px; left: 0; transform: translateX(-50%); white-space: nowrap;
+  font: 400 11px/1 var(--body); font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.ruler span:first-child i { transform: none; left: 3px; }
+.ruler span.end { border-color: var(--ink); height: 9px; }
+.ruler span.end i { transform: translateX(-100%); left: -4px; color: var(--ink); font-weight: 600; }
+
+/* ---------- totals ---------- */
+.totals {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 10px 24px 16px;
+}
+.sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; margin: 0; }
+.sum div { display: flex; align-items: baseline; gap: 8px; }
+.sum dt { font-size: 11px; color: var(--muted); }
+.sum dd { margin: 0; font: 700 24px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.sum .op { color: var(--muted); font: 500 20px/1 var(--display); }
+.note { margin: 0; font-size: 11px; color: var(--muted); }
+.status { font-size: 11.5px; color: var(--muted); min-height: 1em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .rm, .seg label { transition: background-color .12s, border-color .12s, transform .08s; }
+  .switch .track::after { transition: transform .14s; }
+  .seam::after { transition: height .14s, margin-top .14s; }
+}
+
+/* ---------- narrow: slabs become rows, the tip layer sits at the right end ---------- */
+@media (max-width: 800px) {
+  html, body, .app { height: auto; }
+  .strip { padding: 16px; gap: 14px 18px; }
+  h1 { flex-basis: 100%; margin: 0; }
+  .push { margin-left: 0; }
+  .stage { display: block; padding: 6px 16px 0; }
+  .gutter, .ruler { display: none; }
+  .slabs { flex-direction: column; height: calc(var(--n) * 136px); }
+  .slab { flex-direction: row-reverse; padding: 5px 0; }
+  .cap { flex-basis: calc(var(--tipf) * 100% - 6px); padding: 0; }
+  .cap span { display: none; }
+  .body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; padding: 10px 14px; }
+  .head { grid-column: 1; }
+  .break { grid-column: 1; grid-row: 2; margin: 4px 0 0; align-self: end; }
+  .amt { grid-column: 2; grid-row: 1 / 3; justify-content: flex-end; }
+  .seam { top: calc(var(--p) * 100%); bottom: auto; left: 0; right: 0; width: auto; height: 22px; margin: -11px 0 0; cursor: ns-resize; }
+  .seam::after { left: 50%; top: 8px; width: 54px; height: 6px; margin: 0 0 0 -27px; }
+  .seam:hover::after, .seam.drag::after { width: 84px; height: 6px; margin: 0 0 0 -42px; }
+  .totals { padding: 14px 16px 20px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="strip">
+    <h1>Split the bill</h1>
+
+    <div class="field">
+      <label class="lab" for="bill">Bill before tip</label>
+      <div class="box money"><span class="unit" aria-hidden="true">$</span><input id="bill" inputmode="decimal" autocomplete="off" value="186.40" aria-describedby="billErr"></div>
+      <p class="err" id="billErr" hidden>Enter the bill as a number, like 186.40.</p>
+    </div>
+
+    <fieldset class="field">
+      <legend class="lab">Tip</legend>
+      <div class="tiprow">
+        <div class="box seg">
+          <input type="radio" name="tip" id="tip15" value="15"><label for="tip15">15%</label>
+          <input type="radio" name="tip" id="tip18" value="18"><label for="tip18">18%</label>
+          <input type="radio" name="tip" id="tip20" value="20" checked><label for="tip20">20%</label>
+          <input type="radio" name="tip" id="tip25" value="25"><label for="tip25">25%</label>
+        </div>
+        <div class="box pct"><input type="number" id="tipNum" min="0" max="40" step="1" value="20" aria-label="Tip percent, 0 to 40"><span class="unit" aria-hidden="true">%</span></div>
+      </div>
+    </fieldset>
+
+    <div class="field" role="group" aria-labelledby="friendsLab">
+      <span class="lab" id="friendsLab">Friends</span>
+      <div class="box count">
+        <button class="btn sq" id="less" type="button" aria-label="Remove the last friend">&minus;</button>
+        <output id="count" for="less more">4</output>
+        <button class="btn sq" id="more" type="button" aria-label="Add a friend">+</button>
+      </div>
+    </div>
+
+    <label class="switch" for="round"><input type="checkbox" id="round"><span class="track" aria-hidden="true"></span>Round each person up to a whole dollar</label>
+
+    <button class="btn push" id="even" type="button" disabled>Split evenly</button>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="cut" id="cut">
+      <div class="slabs" id="slabs"></div>
+    </div>
+    <div class="gutter" id="gutter">
+      <div class="scale" aria-hidden="true"></div>
+      <div id="ticks" aria-hidden="true"></div>
+      <div class="knob" id="knob" role="slider" tabindex="0" aria-label="Tip percent" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="40" aria-valuenow="20" aria-valuetext="20 percent">20%</div>
+      <p class="hint">Drag the tip, or <kbd>&uarr;</kbd> <kbd>&darr;</kbd>. Drag a seam to shift who pays, or <kbd>&larr;</kbd> <kbd>&rarr;</kbd>.</p>
+    </div>
+    <div class="ruler" id="ruler" aria-hidden="true"></div>
+  </main>
+
+  <footer class="totals">
+    <dl class="sum">
+      <div><dt>Bill</dt><dd id="tBill">$186.40</dd></div>
+      <div><span class="op" aria-hidden="true">+</span><dt id="tTipLab">Tip 20%</dt><dd id="tTip">$37.28</dd></div>
+      <div><span class="op" aria-hidden="true">=</span><dt>Total</dt><dd id="tTotal">$223.68</dd></div>
+    </dl>
+    <p class="note" id="note">Sample bill and names. Type over them.</p>
+    <span class="status push" id="status" role="status"></span>
+    <button class="btn primary" id="copy" type="button">Copy the split</button>
+  </footer>
+</div>
+<span class="fit" id="meas" aria-hidden="true"><span class="cur">$</span><span class="dol"></span><span class="cts"></span></span>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const NAMES = ["Ana", "Ben", "Chloe", "Dev", "Elif", "Finn", "Gus", "Hana"];
+  const MAXN = 8, MINN = 2, MINW = 0.05, MAXTIP = 40;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const narrow = matchMedia("(max-width: 800px)");
+
+  const stage = $("#stage"), cut = $("#cut"), slabsEl = $("#slabs"), knob = $("#knob"), meas = $("#meas");
+  const st = { bill: 18640, tip: 20, round: false, sample: true };
+  let people = [], seams = [], uid = 0;
+  let tipX = st.tip / (100 + st.tip), tipV = 0;
+  const light = { x: 260, y: 70, tx: 260, ty: 70, home: true };
+  let raf = 0, dragging = false;
+
+  const money = c => "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pct = w => (Math.round(w * 1000) / 10).toString().replace(/\.0$/, "") + "%";
+  const esc = s => s.replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+
+  /* ---- arithmetic, in cents, so the parts always add up to the whole ---- */
+  function alloc(total, ws) {
+    const sum = ws.reduce((a, b) => a + b, 0);
+    const raw = ws.map(w => total * w / sum), out = raw.map(Math.floor);
+    let left = total - out.reduce((a, b) => a + b, 0);
+    raw.map((r, i) => [r - out[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
+    return out;
+  }
+  function compute() {
+    const ws = people.map(p => p.w);
+    const bills = alloc(st.bill, ws);
+    let tips = alloc(Math.round(st.bill * st.tip / 100), ws);
+    let pay = bills.map((b, i) => b + tips[i]);
+    if (st.round) { pay = pay.map(p => Math.ceil(p / 100) * 100); tips = pay.map((p, i) => p - bills[i]); }
+    const total = pay.reduce((a, b) => a + b, 0);
+    return { bills, tips, pay, total, tip: total - st.bill };
+  }
+
+  /* ---- people ---- */
+  function addPerson(first) {
+    const usedC = people.map(p => p.color), usedN = people.map(p => p.name);
+    let color = 1; while (usedC.includes(color)) color++;
+    const name = NAMES.find(n => !usedN.includes(n)) || "Friend " + (people.length + 1);
+    const n = people.length;
+    people.forEach(p => { p.w *= n / (n + 1); });
+    people.push({ id: ++uid, name, color, w: 1 / (n + 1), x: first || reduce.matches ? 1 / (n + 1) : 0.002, v: 0, shown: null });
+  }
+  function removePerson(id) {
+    if (people.length <= MINN) return;
+    people = people.filter(p => p.id !== id);
+    const s = people.reduce((a, p) => a + p.w, 0);
+    people.forEach(p => { p.w /= s; });
+  }
+  function isEven() { return people.every(p => Math.abs(p.w - 1 / people.length) < 1e-6); }
+
+  function build() {
+    slabsEl.textContent = "";
+    seams = [];
+    slabsEl.style.setProperty("--n", people.length);
+    people.forEach((p, i) => {
+      const el = document.createElement("section");
+      el.className = "slab";
+      el.style.setProperty("--c", "var(--slab-" + p.color + ")");
+      el.innerHTML =
+        '<div class="piece cap"><span></span></div>' +
+        '<div class="piece body">' +
+          '<div class="head"><input class="name" id="name' + p.id + '" maxlength="18" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
+          '<button class="rm" type="button">&times;</button></div>' +
+          '<div class="amt"><span class="fit"><span class="cur">$</span><span class="dol"></span><span class="cts"></span></span></div>' +
+          '<p class="break"><b></b><span></span></p>' +
+        '</div>';
+      p.el = el; p.cap = el.querySelector(".cap"); p.capT = p.cap.firstChild; p.body = el.querySelector(".body");
+      p.amt = el.querySelector(".amt"); p.fit = el.querySelector(".fit"); p.dol = el.querySelector(".dol"); p.cts = el.querySelector(".cts");
+      p.b1 = el.querySelector(".break b"); p.b2 = el.querySelector(".break span");
+      p.nameEl = el.querySelector(".name"); p.rm = el.querySelector(".rm");
+      p.nameEl.setAttribute("aria-label", "Name of friend " + (i + 1));
+      p.nameEl.addEventListener("input", () => { p.name = p.nameEl.value.trim() || "Friend " + (people.indexOf(p) + 1); touched(); labels(); });
+      p.rm.addEventListener("click", () => {
+        const at = people.indexOf(p);
+        removePerson(p.id); build(); kick();
+        const next = people[Math.min(at, people.length - 1)];
+        (next.rm.disabled ? next.nameEl : next.rm).focus();
+        say(p.name + " removed. " + people.length + " friends.");
+      });
+      slabsEl.appendChild(el);
+    });
+    for (let i = 0; i < people.length - 1; i++) {
+      const s = document.createElement("div");
+      s.className = "seam"; s.tabIndex = 0;
+      s.setAttribute("role", "slider"); s.setAttribute("aria-valuemin", "5"); s.setAttribute("aria-valuemax", "95");
+      seamEvents(s, i);
+      slabsEl.appendChild(s); seams.push(s);
+    }
+    $("#count").textContent = people.length;
+    $("#less").disabled = people.length <= MINN;
+    $("#more").disabled = people.length >= MAXN;
+    labels();
+  }
+  function labels() {
+    people.forEach(p => { p.rm.setAttribute("aria-label", "Remove " + p.name); p.rm.disabled = people.length <= MINN; });
+    seams.forEach((s, i) => {
+      const a = people[i], b = people[i + 1];
+      s.setAttribute("aria-label", "Seam between " + a.name + " and " + b.name);
+      s.setAttribute("aria-orientation", narrow.matches ? "vertical" : "horizontal");
+      s.setAttribute("aria-valuenow", Math.round(a.w * 100));
+      s.setAttribute("aria-valuetext", a.name + " " + pct(a.w) + " of the bill, " + b.name + " " + pct(b.w));
+    });
+    $("#even").disabled = isEven();
+  }
+
+  /* ---- seams: move money between two neighbours ---- */
+  function setSeam(i, c) {
+    const cum = []; let s = 0; people.forEach(p => { s += p.w; cum.push(s); });
+    const lo = (i ? cum[i - 1] : 0) + MINW, hi = cum[i + 1] - MINW;
+    if (hi < lo) return;
+    c = Math.min(hi, Math.max(lo, Math.round(c * 100) / 100));
+    people[i].w = c - (i ? cum[i - 1] : 0);
+    people[i + 1].w = cum[i + 1] - c;
+    labels();
+  }
+  function seamEvents(s, i) {
+    const at = e => {
+      const r = cut.getBoundingClientRect();
+      return narrow.matches ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+    };
+    s.addEventListener("pointerdown", e => { s.setPointerCapture(e.pointerId); s.classList.add("drag"); dragging = true; e.preventDefault(); s.focus(); });
+    s.addEventListener("pointermove", e => {
+      if (!s.classList.contains("drag")) return;
+      setSeam(i, at(e)); people[i].x = people[i].w; people[i + 1].x = people[i + 1].w; people[i].v = people[i + 1].v = 0; kick();
+    });
+    const up = () => { s.classList.remove("drag"); dragging = false; };
+    s.addEventListener("pointerup", up); s.addEventListener("pointercancel", up);
+    s.addEventListener("dblclick", evenOut);
+    s.addEventListener("keydown", e => {
+      const step = (e.shiftKey ? 0.05 : 0.01);
+      let d = 0;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") d = step;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") d = -step;
+      else return;
+      e.preventDefault();
+      let c = 0; for (let k = 0; k <= i; k++) c += people[k].w;
+      setSeam(i, c + d); kick();
+    });
+  }
+  function evenOut() { people.forEach(p => { p.w = 1 / people.length; }); labels(); kick(); say("Split evenly, " + pct(1 / people.length) + " each."); }
+
+  /* ---- tip ---- */
+  function setTip(t, from) {
+    t = Math.min(MAXTIP, Math.max(0, Math.round(t)));
+    st.tip = t;
+    document.querySelectorAll('input[name="tip"]').forEach(r => { r.checked = +r.value === t; });
+    if (from !== "num") $("#tipNum").value = t;
+    knob.textContent = t + "%";
+    knob.setAttribute("aria-valuenow", t); knob.setAttribute("aria-valuetext", t + " percent");
+    if (from === "drag" || reduce.matches) { tipX = t / (100 + t); tipV = 0; }
+    kick();
+  }
+  function tipEvents() {
+    document.querySelectorAll('input[name="tip"]').forEach(r => r.addEventListener("change", () => setTip(+r.value)));
+    $("#tipNum").addEventListener("input", e => { if (e.target.value !== "") setTip(+e.target.value, "num"); });
+    $("#tipNum").addEventListener("blur", e => { e.target.value = st.tip; });
+    knob.addEventListener("pointerdown", e => { knob.setPointerCapture(e.pointerId); knob.classList.add("drag"); dragging = true; e.preventDefault(); knob.focus(); });
+    knob.addEventListener("pointermove", e => {
+      if (!knob.classList.contains("drag")) return;
+      const r = cut.getBoundingClientRect();
+      const f = Math.min(.999, Math.max(0, (e.clientY - r.top) / r.height)); // share of the height that is tip
+      setTip(100 * f / (1 - f), "drag");
+    });
+    const up = () => { knob.classList.remove("drag"); dragging = false; };
+    knob.addEventListener("pointerup", up); knob.addEventListener("pointercancel", up);
+    knob.addEventListener("keydown", e => {
+      const k = e.key, big = e.shiftKey ? 5 : 1;
+      if (k === "ArrowUp" || k === "ArrowRight") setTip(st.tip + big);
+      else if (k === "ArrowDown" || k === "ArrowLeft") setTip(st.tip - big);
+      else if (k === "Home") setTip(0);
+      else if (k === "End") setTip(MAXTIP);
+      else return;
+      e.preventDefault();
+    });
+    // true scale: a tip of t% takes t / (100 + t) of each slab
+    let h = "";
+    for (let t = 0; t <= MAXTIP; t += 5) {
+      const major = t % 10 === 0;
+      h += '<span class="tk' + (major ? " major" : "") + '" style="top:calc(' + (100 * t / (100 + t)).toFixed(3) + '% - 3px)">' + (major ? "<i>" + t + "</i>" : "") + "</span>";
+    }
+    $("#ticks").innerHTML = h;
+  }
+
+  /* ---- ruler: dollars along the width of the whole cut ---- */
+  let rulerKey = "";
+  function ruler(total) {
+    if (rulerKey === "" + total) return; rulerKey = "" + total;
+    const el = $("#ruler");
+    if (total <= 0) { el.innerHTML = ""; return; }
+    const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000];
+    const d = total / 100, step = steps.find(s => d / s <= 11) || 100000;
+    let h = "";
+    for (let v = 0; v < d; v += step) {
+      const f = v / d;
+      h += '<span style="left:' + (f * 100).toFixed(3) + '%">' + (f < .87 ? "<i>$" + v.toLocaleString("en-US") + "</i>" : "") + "</span>";
+    }
+    h += '<span class="end" style="left:100%"><i>' + money(total) + " collected</i></span>";
+    el.innerHTML = h;
+  }
+
+  /* ---- fitting the numerals to the slab ---- */
+  const cache = new Map();
+  function ratio(dol, cts, wd) {
+    const key = dol.replace(/\d/g, "0") + "|" + wd;
+    if (cache.has(key)) return cache.get(key);
+    meas.style.fontVariationSettings = '"wdth" ' + wd;
+    meas.children[1].textContent = dol.replace(/\d/g, "0"); meas.children[2].textContent = cts;
+    const w = meas.offsetWidth / 100;
+    cache.set(key, w); return w;
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { cache.clear(); kick(); });
+
+  /* ---- one frame ---- */
+  function frame() {
+    raf = 0;
+    const still = reduce.matches;
+    let moving = false;
+    const K = 0.14, D = 0.72;
+
+    people.forEach(p => {
+      if (still || dragging && Math.abs(p.x - p.w) < 1e-9) { p.x = p.w; p.v = 0; }
+      else { p.v = (p.v + (p.w - p.x) * K) * D; p.x += p.v; if (Math.abs(p.w - p.x) < 4e-4 && Math.abs(p.v) < 4e-4) { p.x = p.w; p.v = 0; } else moving = true; }
+    });
+    const tipT = st.tip / (100 + st.tip);
+    if (still) tipX = tipT;
+    else { tipV = (tipV + (tipT - tipX) * K) * D; tipX += tipV; if (Math.abs(tipT - tipX) < 2e-4 && Math.abs(tipV) < 2e-4) { tipX = tipT; tipV = 0; } else moving = true; }
+
+    if (still) { light.x = light.tx; light.y = light.ty; }
+    else {
+      light.x += (light.tx - light.x) * .16; light.y += (light.ty - light.y) * .16;
+      if (Math.abs(light.tx - light.x) > .5 || Math.abs(light.ty - light.y) > .5) moving = true;
+    }
+
+    const c = compute();
+    const vert = narrow.matches;
+
+    // writes
+    stage.style.setProperty("--tipf", tipX.toFixed(5));
+    let sum = people.reduce((a, p) => a + Math.max(p.x, 0.0001), 0), run = 0;
+    people.forEach((p, i) => {
+      const x = Math.max(p.x, 0.0001);
+      p.el.style.flexGrow = (x * 100).toFixed(3);
+      run += x;
+      if (seams[i]) seams[i].style.setProperty("--p", (run / sum).toFixed(5));
+      const target = c.pay[i];
+      if (p.shown === null || still) p.shown = target;
+      else if (p.shown !== target) {
+        const dlt = target - p.shown;
+        p.shown = Math.abs(dlt) < 2 ? target : p.shown + dlt * .28;
+        if (p.shown !== target) moving = true;
+      }
+      const cents = Math.round(p.shown);
+      p.dolS = Math.floor(cents / 100).toLocaleString("en-US");
+      p.ctsS = "." + String(cents % 100).padStart(2, "0");
+      p.dol.textContent = p.dolS; p.cts.textContent = p.ctsS;
+      p.capT.textContent = "tip " + money(c.tips[i]);
+      p.b1.textContent = pct(p.w) + " of the bill";
+      p.b2.textContent = money(c.bills[i]) + " + " + money(c.tips[i]) + " tip";
+      p.cap.classList.toggle("gone", tipX < 0.012);
+    });
+    $("#tBill").textContent = money(st.bill);
+    const eff = st.bill ? c.tip / st.bill * 100 : st.tip;
+    $("#tTipLab").textContent = "Tip " + (st.round && st.bill ? (Math.round(eff * 10) / 10) : st.tip) + "%";
+    $("#tTip").textContent = money(c.tip);
+    $("#tTotal").textContent = money(c.total);
+    $("#note").textContent = st.sample ? "Sample bill and names. Type over them."
+      : st.round ? "Rounding up adds " + money(c.tip - Math.round(st.bill * st.tip / 100)) + " to the tip."
+      : "Every share adds up to the total, to the cent.";
+    ruler(c.total);
+
+    // reads (one layout), then the writes that depend on them
+    const sr = stage.getBoundingClientRect();
+    const boxes = people.map(p => ({ cap: p.cap.getBoundingClientRect(), body: p.body.getBoundingClientRect(), amt: p.amt.getBoundingClientRect() }));
+    if (light.home) { light.tx = sr.width * .2; light.ty = sr.height * .1; if (still) { light.x = light.tx; light.y = light.ty; } }
+    stage.style.setProperty("--lx", light.x.toFixed(1) + "px");
+    stage.style.setProperty("--ly", light.y.toFixed(1) + "px");
+    stage.style.setProperty("--sx", ((.5 - light.x / sr.width) * 34).toFixed(1) + "px");
+    stage.style.setProperty("--sy", (12 + (.5 - light.y / sr.height) * 26).toFixed(1) + "px");
+    people.forEach((p, i) => {
+      const b = boxes[i];
+      p.cap.style.setProperty("--ox", (b.cap.left - sr.left).toFixed(1) + "px");
+      p.cap.style.setProperty("--oy", (b.cap.top - sr.top).toFixed(1) + "px");
+      p.body.style.setProperty("--ox", (b.body.left - sr.left).toFixed(1) + "px");
+      p.body.style.setProperty("--oy", (b.body.top - sr.top).toFixed(1) + "px");
+      p.cap.classList.toggle("thin", b.cap.height < 30 || b.cap.width < 104);
+      const availW = Math.max(20, b.amt.width - 2);
+      const wd = vert ? 85 : Math.round(Math.min(100, Math.max(75, 75 + (b.body.width - 150) / 220 * 25)) / 5) * 5;
+      const maxH = vert ? Math.max(18, b.amt.height * .8) : Math.max(18, Math.min(b.amt.height * .95, 320));
+      const size = Math.max(14, Math.min(availW / ratio(p.dolS, p.ctsS, wd), maxH / .86));
+      p.fit.style.fontSize = size.toFixed(1) + "px";
+      p.fit.style.fontVariationSettings = '"wdth" ' + wd;
+    });
+
+    if (moving) raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+
+  /* ---- controls ---- */
+  function say(t) { $("#status").textContent = t; }
+  function touched() { if (st.sample) { st.sample = false; kick(); } }
+
+  $("#bill").addEventListener("input", e => {
+    const raw = e.target.value.replace(/[$,\s]/g, "");
+    const v = Number(raw), ok = raw !== "" && isFinite(v) && v >= 0 && v <= 99999.99;
+    $("#billErr").hidden = ok;
+    e.target.setAttribute("aria-invalid", ok ? "false" : "true");
+    if (ok) { st.bill = Math.round(v * 100); touched(); kick(); }
+  });
+  $("#bill").addEventListener("keydown", e => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    st.bill = Math.min(9999999, Math.max(0, st.bill + (e.key === "ArrowUp" ? 100 : -100) * (e.shiftKey ? 10 : 1)));
+    e.target.value = (st.bill / 100).toFixed(2); $("#billErr").hidden = true; e.target.setAttribute("aria-invalid", "false"); touched(); kick();
+  });
+  $("#bill").addEventListener("blur", e => { if ($("#billErr").hidden) e.target.value = (st.bill / 100).toFixed(2); });
+  $("#round").addEventListener("change", e => { st.round = e.target.checked; kick(); });
+  $("#more").addEventListener("click", () => {
+    if (people.length >= MAXN) return;
+    addPerson(false); build(); kick(); say(people[people.length - 1].name + " added. " + people.length + " friends.");
+    if ($("#more").disabled) $("#less").focus();
+  });
+  $("#less").addEventListener("click", () => {
+    if (people.length <= MINN) return;
+    const p = people[people.length - 1]; removePerson(p.id); build(); kick(); say(p.name + " removed. " + people.length + " friends.");
+    if ($("#less").disabled) $("#more").focus();
+  });
+  $("#even").addEventListener("click", () => { evenOut(); $("#more").disabled ? $("#less").focus() : $("#more").focus(); });
+  $("#copy").addEventListener("click", async () => {
+    const c = compute();
+    const lines = people.map((p, i) => p.name + "  " + money(c.pay[i]) + "  (" + money(c.bills[i]) + " + " + money(c.tips[i]) + " tip)");
+    lines.push("Bill " + money(st.bill) + " + tip " + money(c.tip) + " = " + money(c.total));
+    try { await navigator.clipboard.writeText(lines.join("\n")); say("Copied " + people.length + " amounts and the total."); }
+    catch (err) { say("Copying is blocked here. Read the amounts off the slabs."); }
+  });
+
+  // the lamp follows the pointer over the table
+  stage.addEventListener("pointermove", e => {
+    if (e.pointerType === "touch") return;
+    const r = stage.getBoundingClientRect();
+    light.home = false; light.tx = e.clientX - r.left; light.ty = e.clientY - r.top; kick();
+  });
+  stage.addEventListener("pointerleave", () => { light.home = true; kick(); });
+  addEventListener("resize", () => { cache.clear(); kick(); });
+  narrow.addEventListener("change", () => { labels(); kick(); });
+
+  for (let i = 0; i < 4; i++) addPerson(true);
+  people.forEach(p => { p.x = p.w; });
+  tipEvents();
+  build();
+  setTip(st.tip);
+  frame();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiragana Line</title>
+<!-- material: a backlit acrylic station sign in a steel frame, hung on rods in front of a tiled platform wall; the face is brightest where the tubes sit and shades toward its lower edge
+     light:    the sign itself emits; a soft hot spot on the acrylic follows the pointer, and the line band and the wall's spill change colour with the row of the kana on show
+     bold:     the whole window is one station sign, with a single kana set about a third of the window tall
+     at rest:  the sign is lit on あ, the route board shows every stop, the tactile strip shows how far you have ridden -->
+<!-- concept: a station name sign. Sign = card. Name in hiragana = prompt. Romaji under the band = answer.
+     Neighbouring stations = previous and next card. Band colour = consonant row. Route board = the gojuon chart and progress. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&family=Zen+Kaku+Gothic+New:wght@500;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Language: station wayfinding. Lit acrylic, steel frame, flat line colours, heavy gothic kana.
+     Layout: one sign fills the stage; the route board hangs beside it; a tactile strip runs along the platform edge. */
+  --wall: #d8d5ca;
+  --grout: #c4c0b3;
+  --ink: #1b1d1f;
+  --muted: #45494d;
+  --sign: #f1f0ea;
+  --sign-hot: #ffffff;
+  --sign-shade: #e2e0d6;
+  --sign-ink: #15171a;
+  --sign-muted: #555a60;
+  --sign-focus: #0b57d0;
+  --frame: #2a2d31;
+  --frame-hi: #6a7077;
+  --board: #eceae3;
+  --board-ink: #1b1d1f;
+  --stop: #ffffff;
+  --rule: #a5a195;
+  --spill: transparent;
+  --shadow: rgba(30, 28, 20, .3);
+  --platform: #37393c;
+  --tactile: #f0c000;
+  --tactile-dot: #b98f00;
+  --focus: #0b57d0;
+  --good: #1c6b3c;
+  --miss: #a3261c;
+  /* line colours: one for each row of the chart (data, not chrome) */
+  --l0: #d2362b; --l1: #e07a17; --l2: #c59a00; --l3: #5f9d26; --l4: #1b8759; --l5: #1291ae;
+  --l6: #2460c4; --l7: #6a4fb0; --l8: #b03a8c; --l9: #8a5a3c; --l10: #5c6670;
+  --kana-font: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", "Meiryo", sans-serif;
+  --body-font: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --r: 3px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --wall: #17191c; --grout: #0f1113; --ink: #e9e7e0; --muted: #adb0ab;
+    --frame: #08090a; --frame-hi: #3c4046;
+    --board: #1f2226; --board-ink: #e9e7e0; --stop: #121417; --rule: #454a50;
+    --spill: rgba(255, 248, 225, .17); --shadow: rgba(0, 0, 0, .65);
+    --platform: #0b0c0d; --tactile: #e2b400; --tactile-dot: #8f7200;
+    --focus: #8ab4ff; --good: #7ed6a2; --miss: #ff9a8f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --wall: #17191c; --grout: #0f1113; --ink: #e9e7e0; --muted: #adb0ab;
+  --frame: #08090a; --frame-hi: #3c4046;
+  --board: #1f2226; --board-ink: #e9e7e0; --stop: #121417; --rule: #454a50;
+  --spill: rgba(255, 248, 225, .17); --shadow: rgba(0, 0, 0, .65);
+  --platform: #0b0c0d; --tactile: #e2b400; --tactile-dot: #8f7200;
+  --focus: #8ab4ff; --good: #7ed6a2; --miss: #ff9a8f;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background-color: var(--wall);
+  background-image:
+    radial-gradient(60% 55% at 38% 50%, var(--spill), transparent 70%),
+    linear-gradient(var(--grout) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grout) 1px, transparent 1px);
+  background-size: auto, 9rem 4.5rem, 9rem 4.5rem;
+  color: var(--ink);
+  font-family: var(--body-font);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+body::before { /* grain on the wall */
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .1; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.app {
+  position: relative; height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23rem;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 2rem;
+  padding: 0 2rem;
+}
+
+/* strip */
+.strip { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.5rem; padding: .9rem 0 .7rem; flex-wrap: wrap; }
+.strip h1 { font-size: 1rem; font-weight: 800; letter-spacing: .02em; margin: 0; }
+.strip h1 span { font-family: var(--kana-font); font-weight: 900; margin-right: .5rem; }
+.count { font-size: .8125rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: auto; }
+.seg { display: flex; border: 1.5px solid var(--ink); border-radius: var(--r); padding: 0; margin: 0; }
+.seg label { position: relative; font-size: .8125rem; font-weight: 600; padding: .3rem .75rem; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg label:has(input:checked) { background: var(--ink); color: var(--wall); }
+.seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.plain { background: none; border: 1.5px solid var(--rule); border-radius: var(--r); font-size: .8125rem; font-weight: 600; padding: .3rem .75rem; }
+.plain:hover { border-color: var(--ink); }
+.plain:active { transform: translateY(1px); }
+
+/* stage */
+.stage { min-height: 0; display: flex; flex-direction: column; padding-bottom: 1.1rem; }
+.hang { position: relative; flex: 1; min-height: 0; padding-top: 1.6rem; display: flex; }
+.hang::before, .hang::after { /* the rods the sign hangs from */
+  content: ""; position: absolute; top: 0; height: 1.7rem; width: .6rem;
+  background: linear-gradient(90deg, var(--frame), var(--frame-hi) 45%, var(--frame));
+}
+.hang::before { left: 16%; } .hang::after { right: 16%; }
+.sign {
+  --line: var(--l0); --mx: 32%; --my: 18%;
+  position: relative; flex: 1; min-height: 0;
+  padding: .55rem;
+  background: linear-gradient(180deg, var(--frame-hi), var(--frame) 9%, var(--frame) 92%, var(--frame-hi));
+  border-radius: calc(var(--r) * 2);
+  box-shadow: 0 1.6rem 2.4rem -0.8rem var(--shadow), 0 0 7rem var(--spill);
+}
+.face {
+  position: relative; height: 100%; overflow: hidden; border-radius: var(--r);
+  container-type: size;
+  color: var(--sign-ink);
+  background:
+    radial-gradient(42% 60% at var(--mx) var(--my), var(--sign-hot), transparent 72%),
+    linear-gradient(180deg, var(--sign-hot), var(--sign) 22%, var(--sign) 78%, var(--sign-shade));
+  display: grid; grid-template-rows: minmax(0, 1fr) auto auto;
+}
+.face :focus-visible { outline-color: var(--sign-focus); }
+.name { display: grid; place-items: center; transform: translateX(var(--x, 0px)); min-height: 0; }
+.kana {
+  font-family: var(--kana-font); font-weight: 900; line-height: 1;
+  font-size: min(58cqh, 34cqw);
+  margin-top: -.04em;
+}
+.band { /* the line: one colour for each row, pointing the way you are riding */
+  position: relative; height: 11cqh; min-height: 2rem; background: var(--line);
+  clip-path: polygon(0 0, calc(100% - 5.5cqh) 0, 100% 50%, calc(100% - 5.5cqh) 100%, 0 100%);
+  margin: 0 3cqw;
+}
+.band::after { /* this station's marker */
+  content: ""; position: absolute; left: 50%; top: 50%; width: 7cqh; height: 7cqh; min-width: 1.2rem; min-height: 1.2rem;
+  transform: translate(-50%, -50%); background: var(--sign-hot);
+}
+.below {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: center;
+  padding: 1.5cqh 4cqw 3cqh; transform: translateX(var(--x, 0px));
+}
+.nb { background: none; border: 0; padding: .3rem .5rem; border-radius: var(--r); display: flex; align-items: baseline; gap: .7rem; color: var(--sign-ink); }
+.nb.prev { justify-self: start; } .nb.next { justify-self: end; flex-direction: row-reverse; }
+.nb b { font-family: var(--kana-font); font-weight: 900; font-size: min(11cqh, 7cqw); line-height: 1.1; }
+.nb small { font-size: .75rem; font-weight: 600; color: var(--sign-muted); letter-spacing: .04em; }
+.nb:hover small { color: var(--sign-ink); text-decoration: underline; }
+.nb:active { transform: translateY(1px); }
+.answer { text-align: center; min-width: 0; }
+.reading { font-weight: 800; font-size: min(13cqh, 8cqw); line-height: 1; letter-spacing: .01em; min-height: 1em; }
+.reading.off { color: var(--rule); }
+.meta { font-size: .75rem; font-weight: 600; color: var(--sign-muted); margin-top: .35rem; min-height: 1.1rem; }
+.meta span { font-family: var(--kana-font); }
+
+/* console under the sign */
+.console { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .6rem; align-items: end; padding-top: 1.1rem; }
+.field label { display: block; font-size: .75rem; font-weight: 600; letter-spacing: .04em; margin-bottom: .25rem; }
+.field input {
+  width: 100%; height: 3rem; padding: 0 .9rem; font-size: 1.5rem; font-weight: 600;
+  background: var(--board); color: var(--board-ink); border: 2px solid var(--ink); border-radius: var(--r);
+}
+.act { height: 3rem; padding: 0 1.3rem; font-weight: 800; border-radius: var(--r); border: 2px solid var(--ink); }
+.act.primary { background: var(--ink); color: var(--wall); min-width: 8.5rem; }
+.act.second { background: transparent; }
+.act:hover { filter: contrast(1.25); }
+.act:active { transform: translateY(2px); }
+.act:disabled { opacity: .45; cursor: default; }
+.say { grid-column: 1 / -1; display: flex; gap: 1.5rem; justify-content: space-between; font-size: .8125rem; color: var(--muted); min-height: 1.2rem; flex-wrap: wrap; }
+.say strong { color: var(--ink); font-weight: 600; }
+.say strong.right { color: var(--good); } .say strong.wrong { color: var(--miss); }
+kbd { font: inherit; font-weight: 600; border: 1px solid var(--rule); border-radius: var(--r); padding: 0 .3rem; }
+
+/* route board */
+.board {
+  align-self: start; margin-bottom: 1.1rem;
+  background: var(--board); color: var(--board-ink);
+  border: .35rem solid var(--frame); border-radius: calc(var(--r) * 2);
+  box-shadow: 0 1rem 1.6rem -0.7rem var(--shadow);
+  padding: .8rem .9rem .7rem;
+}
+.board h2 { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 .5rem; display: flex; justify-content: space-between; }
+.board h2 span { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.lines { list-style: none; margin: 0; padding: 0; }
+.line { --line: var(--l0); display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); align-items: center; height: 2.75rem; }
+.line > button {
+  justify-self: start; font-family: var(--kana-font); font-weight: 900; font-size: .875rem;
+  background: var(--line); color: var(--sign-hot); border: 2px solid var(--line); border-radius: var(--r); padding: .1rem .4rem; min-width: 3rem;
+  text-shadow: 0 0 2px rgba(0, 0, 0, .55);
+}
+.line > button[aria-pressed="false"] { background: transparent; color: var(--board-ink); text-shadow: none; border-style: dashed; }
+.line > button:active { transform: translateY(1px); }
+.track { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; }
+.track::before { content: ""; position: absolute; left: 4%; right: 4%; top: 50%; height: .4rem; margin-top: -.2rem; background: var(--line); border-radius: .2rem; }
+.line.off .track { opacity: .35; }
+.stopb {
+  position: relative; width: 2.1rem; height: 2.1rem; border-radius: 50%; padding: 0;
+  background: var(--stop); color: var(--board-ink); border: 3px solid var(--line);
+  font-family: var(--kana-font); font-weight: 900; font-size: 1rem; line-height: 1;
+}
+.stopb.known { background: color-mix(in srgb, var(--line) 45%, var(--stop)); }
+.stopb.missed { border-style: dotted; }
+.stopb.here { outline: 3px solid var(--board-ink); outline-offset: 2px; }
+.stopb.here:focus-visible { outline-color: var(--focus); }
+.stopb:hover:not(:disabled) { transform: scale(1.12); }
+.stopb:disabled { cursor: default; }
+.legend { display: flex; gap: 1rem; margin: .5rem 0 0; padding: .55rem 0 0; border-top: 1px solid var(--rule); font-size: .75rem; color: var(--muted); flex-wrap: wrap; }
+.legend i { --line: var(--l10); display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; border: 2.5px solid var(--line); background: var(--stop); vertical-align: -.15rem; margin-right: .3rem; }
+.legend i.known { background: color-mix(in srgb, var(--line) 45%, var(--stop)); }
+.legend i.missed { border-style: dotted; }
+
+/* tactile strip at the platform edge: yellow as far as you have ridden */
+.edge { grid-column: 1 / -1; margin: 0 -2rem; height: 1.5rem; background: var(--platform); border-top: 2px solid var(--frame); }
+.edge i {
+  display: block; height: 100%; width: calc(var(--done, 0) * 100%); min-width: .4rem;
+  background-color: var(--tactile);
+  background-image: radial-gradient(circle, var(--tactile-dot) 0 .2rem, transparent .22rem);
+  background-size: .75rem .75rem; background-position: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .act, .plain, .nb, .line > button { transition: transform .09s; }
+  .stopb { transition: transform .12s, background-color .25s; }
+  .band, .line > button { transition: background-color .28s; }
+  .reading { transition: color .16s; }
+  .edge i { transition: width .3s; }
+}
+
+@media (max-width: 960px) {
+  html, body, .app { height: auto; }
+  .app { display: block; padding: 0 1rem; }
+  .hang { height: 23rem; flex: none; }
+  .console { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .field { grid-column: 1 / -1; }
+  .board { margin-top: .5rem; }
+  .edge { margin: 0 -1rem; }
+  .nb small { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="strip">
+    <h1><span lang="ja">ひらがな線</span>Hiragana Line</h1>
+    <p class="count" id="count"></p>
+    <fieldset class="seg">
+      <legend class="sr">Order of stops</legend>
+      <label><input type="radio" name="order" id="order-line" value="line" checked>Chart order</label>
+      <label><input type="radio" name="order" id="order-shuffle" value="shuffle">Shuffled</label>
+    </fieldset>
+    <button class="plain" id="reset" type="button">Clear progress</button>
+  </header>
+
+  <main class="stage">
+    <div class="hang">
+      <div class="sign" id="sign">
+        <div class="face" id="face">
+          <div class="name"><div class="kana" id="kana" lang="ja"></div></div>
+          <div class="band" id="band"></div>
+          <div class="below">
+            <button class="nb prev" id="prev" type="button"><b lang="ja" id="prev-kana"></b><small>&larr; previous</small></button>
+            <div class="answer">
+              <div class="reading" id="reading"></div>
+              <div class="meta" id="meta"></div>
+            </div>
+            <button class="nb next" id="next" type="button"><b lang="ja" id="next-kana"></b><small>next &rarr;</small></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <form class="console" id="form" autocomplete="off">
+      <div class="field">
+        <label for="answer">Reading in romaji</label>
+        <input id="answer" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="4">
+      </div>
+      <button class="act second" id="show" type="button">Show reading</button>
+      <button class="act primary" id="check" type="submit">Check</button>
+      <div class="say">
+        <strong id="say" role="status" aria-live="polite"></strong>
+        <span><kbd>Enter</kbd> checks, or shows the reading if the field is empty. <kbd>&larr;</kbd> <kbd>&rarr;</kbd> change stop.</span>
+      </div>
+    </form>
+  </main>
+
+  <aside class="board" aria-label="Route board">
+    <h2>Route board <span>46 kana, 11 rows</span></h2>
+    <ul class="lines" id="lines"></ul>
+    <p class="legend"><span><i></i>not yet</span><span><i class="known"></i>known</span><span><i class="missed"></i>revisit</span></p>
+  </aside>
+
+  <div class="edge" id="edge" role="progressbar" aria-label="Kana known in the rows you are riding" aria-valuemin="0"><i></i></div>
+</div>
+
+<script>
+(function () {
+  // The 46 basic hiragana in gojuon order. Each entry: kana, Hepburn reading, column (0-4 for a i u e o), other accepted spellings.
+  var ROWS = [
+    ["あ", "vowels",  [["あ","a",0],["い","i",1],["う","u",2],["え","e",3],["お","o",4]]],
+    ["か", "k row",   [["か","ka",0],["き","ki",1],["く","ku",2],["け","ke",3],["こ","ko",4]]],
+    ["さ", "s row",   [["さ","sa",0],["し","shi",1,["si"]],["す","su",2],["せ","se",3],["そ","so",4]]],
+    ["た", "t row",   [["た","ta",0],["ち","chi",1,["ti"]],["つ","tsu",2,["tu"]],["て","te",3],["と","to",4]]],
+    ["な", "n row",   [["な","na",0],["に","ni",1],["ぬ","nu",2],["ね","ne",3],["の","no",4]]],
+    ["は", "h row",   [["は","ha",0],["ひ","hi",1],["ふ","fu",2,["hu"]],["へ","he",3],["ほ","ho",4]]],
+    ["ま", "m row",   [["ま","ma",0],["み","mi",1],["む","mu",2],["め","me",3],["も","mo",4]]],
+    ["や", "y row",   [["や","ya",0],["ゆ","yu",2],["よ","yo",4]]],
+    ["ら", "r row",   [["ら","ra",0],["り","ri",1],["る","ru",2],["れ","re",3],["ろ","ro",4]]],
+    ["わ", "w row",   [["わ","wa",0],["を","wo",4,["o"]]]],
+    ["ん", "final n", [["ん","n",0,["nn"]]]]
+  ];
+  var KANA = {}, ALL = [];
+  ROWS.forEach(function (row, ri) {
+    row[2].forEach(function (k, i) {
+      KANA[k[0]] = { k: k[0], r: k[1], col: k[2], alt: k[3] || [], row: ri, n: i + 1, of: row[2].length };
+      ALL.push(k[0]);
+    });
+  });
+
+  var KEY = "hiragana-line";
+  var st = { status: {}, on: ROWS.map(function () { return true; }), order: "line", deck: [], cur: "あ", shown: false, result: "" };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved) {
+      if (saved.status) ALL.forEach(function (k) { if (saved.status[k] === "known" || saved.status[k] === "missed") st.status[k] = saved.status[k]; });
+      if (Array.isArray(saved.on) && saved.on.length === ROWS.length && saved.on.some(Boolean)) st.on = saved.on.map(Boolean);
+      if (saved.order === "shuffle") st.order = "shuffle";
+    }
+  } catch (e) {}
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ status: st.status, on: st.on, order: st.order })); } catch (e) {}
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var face = $("face"), sign = $("sign"), input = $("answer"), say = $("say");
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var timer = 0;
+
+  function buildDeck() {
+    var d = ALL.filter(function (k) { return st.on[KANA[k].row]; });
+    if (st.order === "shuffle") {
+      for (var i = d.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1)), t = d[i]; d[i] = d[j]; d[j] = t;
+      }
+    }
+    st.deck = d;
+    if (d.indexOf(st.cur) < 0) st.cur = d[0];
+  }
+  // The neighbouring station: the nearest stop in that direction that is not known yet.
+  function neighbour(dir) {
+    var d = st.deck, n = d.length, i = d.indexOf(st.cur);
+    for (var s = 1; s < n; s++) {
+      var k = d[((i + dir * s) % n + n) % n];
+      if (st.status[k] !== "known") return k;
+    }
+    return d[((i + dir) % n + n) % n];
+  }
+
+  // Board
+  var stopEls = {}, lineEls = [];
+  ROWS.forEach(function (row, ri) {
+    var li = document.createElement("li");
+    li.className = "line"; li.style.setProperty("--line", "var(--l" + ri + ")");
+    var tog = document.createElement("button");
+    tog.type = "button"; tog.lang = "ja"; tog.textContent = row[0] + "行";
+    tog.setAttribute("aria-label", row[1] + ", in the deck");
+    tog.addEventListener("click", function () {
+      if (st.on[ri] && st.on.filter(Boolean).length === 1) { tell("Keep at least one row in the deck.", ""); return; }
+      st.on[ri] = !st.on[ri];
+      var was = st.cur; buildDeck();
+      if (was !== st.cur) { st.shown = false; st.result = ""; input.value = ""; }
+      save(); render();
+    });
+    var track = document.createElement("div"); track.className = "track";
+    var slots = [null, null, null, null, null];
+    row[2].forEach(function (k) { slots[k[2]] = k[0]; });
+    slots.forEach(function (k) {
+      if (!k) { track.appendChild(document.createElement("span")); return; }
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "stopb"; b.lang = "ja"; b.textContent = k;
+      b.addEventListener("click", function () { jump(k, 0); });
+      stopEls[k] = b; track.appendChild(b);
+    });
+    li.appendChild(tog); li.appendChild(track);
+    $("lines").appendChild(li); lineEls.push({ li: li, tog: tog });
+  });
+
+  function tell(text, cls) { say.textContent = text; say.className = cls; }
+
+  function render() {
+    var c = KANA[st.cur];
+    $("kana").textContent = c.k;
+    sign.style.setProperty("--line", "var(--l" + c.row + ")");
+    $("prev-kana").textContent = neighbour(-1);
+    $("next-kana").textContent = neighbour(1);
+    $("prev").setAttribute("aria-label", "Previous stop");
+    $("next").setAttribute("aria-label", "Next stop");
+    var reading = $("reading"), meta = $("meta");
+    if (st.shown) {
+      reading.textContent = c.r; reading.className = "reading";
+      meta.innerHTML = "";
+      var s = document.createElement("span"); s.lang = "ja"; s.textContent = ROWS[c.row][0] + "行";
+      meta.appendChild(s);
+      meta.appendChild(document.createTextNode(" (" + ROWS[c.row][1] + "), stop " + c.n + " of " + c.of));
+    } else {
+      reading.textContent = "– –"; reading.className = "reading off";
+      meta.textContent = "";
+    }
+    $("check").textContent = st.shown ? "Next stop" : "Check";
+    $("show").disabled = st.shown;
+
+    var known = 0, missed = 0;
+    st.deck.forEach(function (k) { if (st.status[k] === "known") known++; else if (st.status[k] === "missed") missed++; });
+    $("count").textContent = known + " of " + st.deck.length + " known, " + missed + " to revisit";
+    var edge = $("edge");
+    edge.style.setProperty("--done", known / st.deck.length);
+    edge.setAttribute("aria-valuemax", st.deck.length); edge.setAttribute("aria-valuenow", known);
+
+    ALL.forEach(function (k) {
+      var b = stopEls[k], s = st.status[k] || "", on = st.on[KANA[k].row];
+      b.className = "stopb" + (s ? " " + s : "") + (k === st.cur ? " here" : "");
+      b.disabled = !on;
+      b.setAttribute("aria-label", k + ", " + (s === "known" ? "known" : s === "missed" ? "to revisit" : "not yet") + (k === st.cur ? ", on the sign" : ""));
+    });
+    lineEls.forEach(function (l, ri) {
+      l.li.classList.toggle("off", !st.on[ri]);
+      l.tog.setAttribute("aria-pressed", st.on[ri] ? "true" : "false");
+      l.tog.setAttribute("aria-label", ROWS[ri][1] + (st.on[ri] ? ", in the deck" : ", left out"));
+    });
+    $("order-line").checked = st.order === "line";
+    $("order-shuffle").checked = st.order === "shuffle";
+  }
+
+  // Signature motion: the name and its neighbours travel along the fixed line band and settle on a spring.
+  var x = 0, v = 0, raf = 0;
+  function slide(dir) {
+    if (!dir || calm.matches) { x = 0; face.style.setProperty("--x", "0px"); return; }
+    x = dir * face.clientWidth * 0.45; v = 0;
+    cancelAnimationFrame(raf);
+    (function frame() {
+      v = (v + (0 - x) * 0.13) * 0.72; x += v;
+      if (Math.abs(x) < 0.4 && Math.abs(v) < 0.4) { x = 0; face.style.setProperty("--x", "0px"); return; }
+      face.style.setProperty("--x", x.toFixed(1) + "px");
+      raf = requestAnimationFrame(frame);
+    })();
+  }
+
+  function jump(k, dir) {
+    clearTimeout(timer);
+    st.cur = k; st.shown = false; st.result = ""; input.value = "";
+    tell("", "");
+    render(); slide(dir);
+  }
+  function go(dir) { jump(neighbour(dir), dir); }
+
+  function reveal(typed) {
+    var c = KANA[st.cur];
+    st.shown = true;
+    if (typed && (typed === c.r || c.alt.indexOf(typed) >= 0)) {
+      st.status[c.k] = "known";
+      tell("Correct. " + c.k + " is " + c.r + ".", "right");
+      timer = setTimeout(function () { go(1); }, 900);
+    } else {
+      st.status[c.k] = "missed";
+      tell(typed ? c.k + " is " + c.r + ". You typed " + typed + ". It stays on the route to revisit."
+                 : c.k + " is " + c.r + ". It stays on the route to revisit.", "wrong");
+      input.value = "";
+    }
+    save(); render();
+  }
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (st.shown) { go(1); return; }
+    reveal(input.value.trim().toLowerCase());
+  });
+  $("show").addEventListener("click", function () { if (!st.shown) reveal(""); input.focus(); });
+  $("prev").addEventListener("click", function () { go(-1); });
+  $("next").addEventListener("click", function () { go(1); });
+  $("reset").addEventListener("click", function () {
+    st.status = {}; save(); jump(st.deck[0], 0); tell("Progress cleared.", "");
+  });
+  ["order-line", "order-shuffle"].forEach(function (id) {
+    $(id).addEventListener("change", function (e) {
+      st.order = e.target.value; buildDeck(); save(); render();
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var t = e.target;
+    if (t === input ? input.value !== "" : (t !== document.body && !t.classList.contains("nb"))) return;
+    e.preventDefault(); go(e.key === "ArrowLeft" ? -1 : 1);
+  });
+  // The acrylic's hot spot follows the pointer.
+  sign.addEventListener("pointermove", function (e) {
+    var r = face.getBoundingClientRect();
+    face.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+    face.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+  });
+
+  buildDeck();
+  if (st.status[st.cur] === "known") st.cur = neighbour(1);
+  render();
+  tell("Type how the kana on the sign is read.", "");
+  if (window.matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
+})();
+</script>
+</body>
+</html>

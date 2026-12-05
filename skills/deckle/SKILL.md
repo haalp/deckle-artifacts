@@ -86,6 +86,17 @@ A sound concept drawn in flat fills and hairlines is still the quiet default. Th
 - **The bold move is large.** It takes a third of the window or more: a colour that covers the stage, a numeral as tall as the window, a surface that tilts, a field computed for every pixel. A small flourish in a corner does not count.
 - **It comes from the subject.** If the bold move could be pasted onto a different artifact unchanged, it is decoration. Find the one this subject owns.
 
+### Then subtract
+
+The second way a draft goes wrong is by adding: a side panel with its own heading, a table repeating what the hero shows, a legend explaining it, a paragraph of instructions. Each is reasonable and together they turn a poster into a dashboard. The strongest artifacts are nearly empty.
+
+- **The hero owns the window.** At 1440 by 900 it covers six tenths of the area or more, edge to edge where it can. Not a picture inside a layout: the layout.
+- **One strip of everything else.** Controls and read-outs share one thin band or one narrow column, without headings of their own. A second panel is allowed only when the job itself is a list the user edits.
+- **Say it once.** A number the hero already shows is not repeated in a table beside it. Pick the one or two figures that matter and make them huge; the rest appear on hover, focus or selection.
+- **Do not explain the object.** No legend paragraph, no "how to read this". If it needs explaining, redraw it until it does not. Twelve words of instruction at most, small, at an edge.
+- **Count the groups.** Squint at the plan: more than five separate groups of things on screen means cut, merge or move into the hero.
+- **The poster test.** Would the full-window screenshot hang on a wall as it is? A poster has one image, one line of large type and a little small print.
+
 ## 6. Tokens first
 
 Open the `<style>` with a `:root` block that holds the whole plan:
@@ -133,7 +144,7 @@ Fix every Blocker. For each Default, change it or add an allow comment with a re
 
 The linter only finds what is wrong. It cannot tell you the artifact is good. That is step 10.
 
-## 10. Look, hold it to the bar, revise once
+## 10. Look, hold it to the bar, revise up to three times
 
 ```bash
 node scripts/shots.mjs path/to/artifact.html out/
@@ -143,7 +154,7 @@ It writes a 390px and a 1440px screenshot, warns about sideways scroll, and list
 
 Then check the screenshot against the four lines you wrote in section 5. Can you see the material, the light and the bold move in a still image at thumbnail size? If the picture reads as flat shapes on a tinted background, the draft went timid: raise it now. And look for collisions: any label that touches or overlaps another mark is a defect.
 
-For each "no", make one revision. Then publish. One critique pass, not a loop.
+Then revise and shoot again, up to three passes. On each pass name two things out loud: the weakest region of the screenshot, and the thing you would delete if you had to delete one. Strengthen the first, delete the second. Stop when the poster test passes or after the third pass. A first draft is never the one to publish.
 
 Tell the user the direction in one plain sentence. No hex codes or font names unless they ask.
 

@@ -3,731 +3,700 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Split the Bill</title>
-<!-- material: thick slabs of poured, coloured resin lying on a tabletop. Bevelled top edge, an inner rim that shows thickness,
-               a gloss that sits on the surface, and a paler frosted layer on top of each slab for the tip.
-     light:    one lamp over the upper left of the table. It follows the pointer: the gloss travels across the slabs
-               and their shadows lean and lengthen away from it.
-     bold:     the bill itself is the whole window, poured out in colour and cut into one slab per friend, each
-               carrying its amount in numerals as wide as the slab allows.
-     at rest:  the lamp is already on over the first slab, and the sample bill is already cut four ways. -->
+<title>Tip Split</title>
+<!-- material: one wide glass tank on a zinc counter, holding two liquids. The bill is the dense petrol-green one; the tip floats on it as an apricot layer (pourboire: money "for a drink"). Thick glass base, pane walls with a lit edge, depth-graded liquid, meniscus line.
+     light:    one lamp, upper left. A sheen on the glass follows the pointer; the liquid throws a coloured caustic onto the counter, down and to the right, and it grows with the tip.
+     bold:     the whole window is the tank. Money is area: wall spacing is each friend's share, layer thickness is the tip, and the numerals grow heavier as a share grows.
+     at rest:  lit glass, glowing tip layer and caustic; the surface settles once after the pour, and sloshes whenever the tip or a wall moves. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Language: poured resin on a tabletop.
-   Material  cast resin slabs, glossy, 1 cm thick; a matt table under them
-   Light     one lamp, upper left, follows the pointer; nothing emits
-   Geometry  one radius; slabs meet at seams, chrome is hairline chips
-   Type      a wide grotesk whose width follows the slab; small mono for labels and units
-   Colour    a neutral table; all colour belongs to the friends (data), none to the chrome
-   Motion    slabs are heavy: they settle on a spring when the cut changes
-   Layout    strip of controls, the bill as a stage cut into slabs, a dollar ruler under it */
+/* Language: "Pourboire". Glass and two liquids on a zinc counter, lit from the upper left.
+   Layout: the tank is the stage and fills the window; one thin strip of controls beneath it. */
 :root {
-  --table: #e2e6e3;
-  --table-2: #d3d9d5;
-  --chip: #f4f6f4;
-  --ink: #141a18;
-  --muted: #47524d;
-  --rule: #aab4ae;
-  --shadow: rgba(30, 44, 38, .42);
-  --on-slab: #17120f;
-  --on-slab-soft: rgba(23, 18, 15, .78);
-  --gloss: rgba(255, 255, 255, .55);
-  --frost: #ffffff;
-  --bad: #a3231a;
-  --slab-1: #ff6f4a;
-  --slab-2: #ffc531;
-  --slab-3: #55d9a6;
-  --slab-4: #6cbaff;
-  --slab-5: #ff97c8;
-  --slab-6: #bde24f;
-  --slab-7: #ffae78;
-  --slab-8: #58d7df;
-  --display: "Bricolage Grotesque", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
-  --body: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --r: 14px;
+  --counter: #d9e0de;
+  --counter-lit: #f1f5f3;
+  --ink: #0f2221;
+  --muted: #3f5855;
+  --rule: #a9b9b6;
+  --panel: #e8eeec;
+  --key: #f7faf9;
+  --key-down: #c9d4d1;
+  --glass-edge: #7f9995;
+  --glint: #ffffff;
+  --shade: #04191b;
+  --bill-top: #17686d;
+  --bill-deep: #082e33;
+  --tip-top: #ffbe73;
+  --tip-deep: #f0632b;
+  --on-liquid: #f3fbf8;
+  --on-tip: #3b1503;
+  --error: #a3231b;
+  --display: "Bricolage Grotesque", "Avenir Next Condensed", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --table: #131816; --table-2: #0d1110; --chip: #1e2522; --ink: #eef2ee; --muted: #a6b1ab;
-    --rule: #3b4640; --shadow: rgba(0, 0, 0, .7); --bad: #ff8d80;
+    --counter: #0a1413;
+    --counter-lit: #1b2c2a;
+    --ink: #e3efec;
+    --muted: #9db5b1;
+    --rule: #2f4542;
+    --panel: #0f1c1b;
+    --key: #1c2e2c;
+    --key-down: #0a1514;
+    --glass-edge: #55736f;
+    --glint: #e6fffa;
+    --shade: #000607;
+    --bill-top: #17757a;
+    --bill-deep: #06292d;
+    --tip-top: #ffc682;
+    --tip-deep: #ff6f35;
+    --on-liquid: #f3fbf8;
+    --on-tip: #3b1503;
+    --error: #ff9a8f;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --table: #131816; --table-2: #0d1110; --chip: #1e2522; --ink: #eef2ee; --muted: #a6b1ab;
-  --rule: #3b4640; --shadow: rgba(0, 0, 0, .7); --bad: #ff8d80;
+  --counter: #0a1413;
+  --counter-lit: #1b2c2a;
+  --ink: #e3efec;
+  --muted: #9db5b1;
+  --rule: #2f4542;
+  --panel: #0f1c1b;
+  --key: #1c2e2c;
+  --key-down: #0a1514;
+  --glass-edge: #55736f;
+  --glint: #e6fffa;
+  --shade: #000607;
+  --bill-top: #17757a;
+  --bill-deep: #06292d;
+  --tip-top: #ffc682;
+  --tip-deep: #ff6f35;
+  --on-liquid: #f3fbf8;
+  --on-tip: #3b1503;
+  --error: #ff9a8f;
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
-  background: var(--table);
+  background: var(--counter);
   color: var(--ink);
-  font: 400 13px/1.35 var(--body);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.35;
   -webkit-font-smoothing: antialiased;
 }
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.app {
-  height: 100%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  background:
-    radial-gradient(120% 90% at 18% 0%, transparent 40%, var(--table-2) 100%);
-  position: relative;
-}
-/* matt grain of the tabletop */
-.app::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .16; z-index: 5;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .app::after { mix-blend-mode: screen; opacity: .1; } }
-:root[data-theme="dark"] .app::after { mix-blend-mode: screen; opacity: .1; }
-
-/* ---------- strip ---------- */
-.strip {
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 26px;
-  padding: 16px 24px 14px;
-}
-h1 {
-  font: 700 22px/1 var(--display); font-variation-settings: "wdth" 80; letter-spacing: -.01em;
-  margin: 0 8px 9px 0; text-wrap: balance;
-}
-.field { border: 0; margin: 0; padding: 0; min-width: 0; }
-.lab, legend.lab { display: block; padding: 0; margin: 0 0 5px; font-size: 11px; color: var(--muted); letter-spacing: .02em; }
-.box {
-  display: flex; align-items: center; height: 40px;
-  background: var(--chip); border: 1px solid var(--rule); border-radius: var(--r);
-}
-.box:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
-.box input { border: 0; background: none; outline: none; min-width: 0; }
-.money { padding: 0 12px; gap: 4px; font: 700 22px/1 var(--display); font-variant-numeric: tabular-nums; }
-.money input { width: 6.2ch; font: inherit; }
-.money .unit { color: var(--muted); font-weight: 500; }
-.err { margin: 5px 0 0; font-size: 11px; color: var(--bad); max-width: 22rem; }
-
-.tiprow { display: flex; gap: 8px; }
-.seg { padding: 3px; gap: 2px; }
-.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.seg label {
-  display: grid; place-items: center; min-width: 46px; height: 32px; padding: 0 8px;
-  border-radius: calc(var(--r) - 4px); cursor: pointer; font-variant-numeric: tabular-nums;
-}
-.seg label:hover { background: var(--table-2); }
-.seg input:checked + label { background: var(--ink); color: var(--table); font-weight: 600; }
-.seg input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 2px; }
-.pct { padding: 0 10px 0 4px; }
-.pct input { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; padding: 0 2px 0 6px; appearance: textfield; -moz-appearance: textfield; }
-.pct input::-webkit-inner-spin-button, .pct input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.pct .unit { color: var(--muted); }
-
-.count { padding: 3px; gap: 2px; }
-.count output { min-width: 2.4ch; text-align: center; font: 700 20px/1 var(--display); font-variant-numeric: tabular-nums; }
-.btn {
-  height: 40px; padding: 0 16px; cursor: pointer;
-  background: var(--chip); border: 1px solid var(--rule); border-radius: var(--r);
-}
-.btn:hover:not(:disabled) { border-color: var(--ink); }
-.btn:active:not(:disabled) { transform: translateY(1px); background: var(--table-2); }
-.btn:disabled { color: var(--muted); border-style: dashed; cursor: default; opacity: .75; }
-.btn.sq { width: 32px; height: 32px; padding: 0; border-radius: calc(var(--r) - 4px); border-color: transparent; font-size: 18px; line-height: 1; }
-.btn.sq:hover:not(:disabled) { background: var(--table-2); border-color: transparent; }
-.btn.primary { background: var(--ink); color: var(--table); border-color: var(--ink); font-weight: 600; }
-.btn.primary:active { background: var(--muted); }
-
-.switch { display: flex; align-items: center; gap: 10px; height: 40px; cursor: pointer; }
-.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.switch .track {
-  flex: none; width: 40px; height: 24px; border-radius: 12px; border: 1px solid var(--rule); background: var(--chip); position: relative;
-}
-.switch .track::after {
-  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted);
-}
-.switch input:checked + .track { background: var(--ink); border-color: var(--ink); }
-.switch input:checked + .track::after { transform: translateX(16px); background: var(--table); }
-.switch input:focus-visible + .track { outline: 2px solid var(--ink); outline-offset: 2px; }
-.push { margin-left: auto; }
+.app { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- stage ---------- */
 .stage {
-  min-height: 0; padding: 6px 12px 0 19px;
-  display: grid; grid-template-columns: minmax(0, 1fr) 112px; grid-template-rows: minmax(0, 1fr) 34px;
-  --lx: 260px; --ly: 70px; --sx: 10px; --sy: 18px; --tipf: .1667;
+  position: relative; min-height: 0; overflow: hidden;
+  background: radial-gradient(120% 110% at 12% -10%, var(--counter-lit), var(--counter) 62%);
+  touch-action: pan-y;
 }
-.cut { position: relative; min-width: 0; min-height: 0; }
-.slabs { display: flex; height: 100%; }
-.slab {
-  flex: 1 1 0; min-width: 0; min-height: 0; padding: 0 5px;
-  display: flex; flex-direction: column; gap: 6px;
+.stage::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.22; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.piece {
-  position: relative; min-width: 0; min-height: 0; overflow: hidden;
-  border-radius: var(--r); background: var(--c); color: var(--on-slab);
-  box-shadow:
-    inset 0 2px 0 var(--gloss),
-    inset 2px 0 0 rgba(255, 255, 255, .28),
-    inset 0 -16px 26px -10px rgba(0, 0, 0, .26),
-    inset -8px 0 16px -10px rgba(0, 0, 0, .2),
-    0 1px 0 rgba(0, 0, 0, .3),
-    var(--sx) var(--sy) 26px -8px var(--shadow);
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+h1 {
+  position: absolute; left: var(--vx, 4rem); top: 0.7rem; margin: 0;
+  font: 600 1rem/1 var(--display); letter-spacing: 0.01em;
 }
-/* the lamp's gloss, placed in stage coordinates so it runs across every slab as one light */
-.piece::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background:
-    radial-gradient(460px circle at calc(var(--lx) - var(--ox, 0px)) calc(var(--ly) - var(--oy, 0px)), rgba(255, 255, 255, .62), rgba(255, 255, 255, .16) 38%, rgba(255, 255, 255, 0) 68%),
-    linear-gradient(168deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 34%, rgba(0, 0, 0, .1));
-}
-/* inner rim: the thickness of the casting */
-.piece::after {
-  content: ""; position: absolute; inset: 6px; border-radius: calc(var(--r) - 5px); pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, .3); border-right-color: rgba(0, 0, 0, .08); border-bottom-color: rgba(0, 0, 0, .1);
-}
-.cap {
-  flex: 0 0 calc(var(--tipf) * 100% - 6px);
-  background-color: color-mix(in srgb, var(--c) 42%, var(--frost));
-  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .42) 0 5px, rgba(255, 255, 255, 0) 5px 11px);
-  display: flex; align-items: flex-end; padding: 0 16px 9px;
-}
-.cap span { position: relative; z-index: 1; font-size: 11.5px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cap.thin span { display: none; }
-.cap.gone { display: none; }
-.body { flex: 1 1 0; display: flex; flex-direction: column; padding: 14px 16px 16px; }
-.body > * { position: relative; z-index: 1; }
-.head { display: flex; align-items: center; gap: 4px; }
-.name {
-  flex: 1; min-width: 0; width: 100%; height: 32px; padding: 0 6px; margin-left: -6px;
-  background: none; border: 1px solid transparent; border-radius: 8px;
-  font: 700 20px/1 var(--display); font-variation-settings: "wdth" 85; color: var(--on-slab); text-overflow: ellipsis;
-}
-.name:hover { border-color: rgba(23, 18, 15, .35); }
-.name:focus-visible, .rm:focus-visible { outline: 2px solid var(--on-slab); outline-offset: 1px; }
-.name:focus { background: rgba(255, 255, 255, .35); }
-.rm {
-  flex: none; width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(23, 18, 15, .4); background: none;
-  color: var(--on-slab); cursor: pointer; font-size: 16px; line-height: 1; padding: 0;
-}
-.rm:hover:not(:disabled) { background: rgba(23, 18, 15, .12); }
-.rm:active:not(:disabled) { transform: translateY(1px); background: rgba(23, 18, 15, .22); }
-.rm:disabled { opacity: .35; cursor: default; }
-.amt { flex: 1; min-height: 0; display: flex; align-items: flex-end; overflow: hidden; }
-.fit {
-  display: inline-block; white-space: nowrap; font: 800 100px/.86 var(--display);
-  letter-spacing: -.035em; font-variant-numeric: tabular-nums; font-variation-settings: "wdth" 100;
-}
-.fit .cur { font-size: .42em; font-weight: 600; vertical-align: .95em; margin-right: .06em; letter-spacing: 0; }
-.fit .cts { font-size: .36em; font-weight: 700; vertical-align: 1.2em; margin-left: .04em; letter-spacing: -.01em; }
-#meas { position: absolute; left: -9999px; top: 0; visibility: hidden; }
-.break { margin: 10px 0 0; font-size: 11.5px; color: var(--on-slab-soft); font-variant-numeric: tabular-nums; }
-.break b { display: block; font-weight: 600; color: var(--on-slab); }
+.hint { position: absolute; right: var(--vr, 1rem); top: 0.75rem; margin: 0; color: var(--muted); font-size: 0.6875rem; text-align: right; }
 
-/* seams between friends */
-.seam {
-  position: absolute; top: 0; bottom: 0; left: calc(var(--p) * 100%); width: 22px; margin-left: -11px;
-  cursor: ew-resize; touch-action: none; z-index: 3; border-radius: 8px;
+.col { position: absolute; pointer-events: none; text-align: center; }
+.col input {
+  pointer-events: auto; position: absolute; left: 50%; top: 0.55rem; transform: translateX(-50%);
+  width: min(8.5rem, calc(100% - 0.6rem)); height: 1.75rem; padding: 0 0.3rem;
+  background: var(--key); border: 1px solid var(--rule); border-radius: 0.2rem;
+  box-shadow: 1px 2px 0 var(--rule);
+  font: 600 0.875rem/1 var(--display); text-align: center; text-overflow: ellipsis;
 }
-.seam::after {
-  content: ""; position: absolute; left: 8px; top: 50%; width: 6px; height: 54px; margin-top: -27px; border-radius: 3px;
-  background: var(--ink); box-shadow: 0 0 0 2px var(--table), 0 4px 8px var(--shadow);
+.col input:hover { border-color: var(--glass-edge); }
+.amt {
+  position: absolute; left: 0; right: 0; top: var(--mid); transform: translateY(-54%);
+  display: flex; justify-content: center; align-items: flex-start;
+  color: var(--on-liquid); font-family: var(--display); line-height: 0.82; letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums; text-shadow: 0 0.03em 0 var(--bill-deep);
 }
-.seam:hover::after, .seam.drag::after { height: 84px; margin-top: -42px; }
-.seam:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.amt.stack { flex-direction: column; align-items: center; }
+.amt .cur, .amt .cts { letter-spacing: -0.01em; font-weight: 500; opacity: 0.92; }
+.amt .cur { margin-right: 0.08em; }
+.amt.stack .cur { display: none; }
+.amt.stack .cts { margin-top: 0.35em; }
+.fine {
+  position: absolute; left: 0; right: 0; bottom: var(--foot); margin: 0;
+  color: var(--on-liquid); font-size: 0.6875rem; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
 
-/* tip scale in the gutter */
-.gutter { position: relative; min-height: 0; }
-.scale { position: absolute; left: 8px; top: 0; bottom: 0; width: 1px; background: var(--rule); }
-.tk { position: absolute; left: 8px; width: 6px; height: 1px; background: var(--muted); }
-.tk.major { width: 10px; background: var(--ink); }
-.tk i { position: absolute; left: 14px; top: -7px; font: 400 11px/14px var(--body); font-style: normal; color: var(--muted); }
-.knob {
-  position: absolute; left: 50px; top: calc(var(--tipf) * 100% - 3px); margin-top: -16px;
-  min-width: 54px; height: 32px; padding: 0 9px; border-radius: var(--r);
-  display: grid; place-items: center; cursor: ns-resize; touch-action: none; user-select: none;
-  background: var(--ink); color: var(--table); font: 700 16px/1 var(--display); font-variant-numeric: tabular-nums;
-  box-shadow: var(--sx) var(--sy) 16px -8px var(--shadow);
+.wall {
+  position: absolute; width: 24px; margin-left: -12px; cursor: ew-resize; touch-action: none;
+  background: none; border: 0; padding: 0; border-radius: 4px;
 }
-.knob::before { content: ""; position: absolute; right: calc(100% - 5px); top: 50%; width: 10px; height: 10px; margin-top: -5px; background: var(--ink); transform: rotate(45deg); border-radius: 2px; }
-.knob.drag { transform: scale(.97); }
-.hint { position: absolute; left: 22px; right: 0; top: calc(28.6% + 30px); margin: 0; font-size: 11px; color: var(--muted); }
-kbd { font: inherit; border: 1px solid var(--rule); border-radius: 4px; padding: 0 3px; }
+.wall::after {
+  content: ""; position: absolute; left: 8px; width: 8px; height: 46px; top: var(--grip); margin-top: -23px;
+  border-radius: 4px; background: var(--key); border: 1px solid var(--glass-edge);
+  box-shadow: 1px 2px 0 var(--shade);
+}
+.wall:hover::after { background: var(--glint); }
+.wall:active::after, .wall.drag::after { background: var(--tip-top); transform: translateY(1px); box-shadow: none; }
 
-/* dollar ruler under the slabs */
-.ruler { position: relative; margin: 0 5px; border-top: 1px solid var(--rule); margin-top: 12px; height: 22px; }
-.ruler span { position: absolute; top: 0; height: 6px; border-left: 1px solid var(--muted); }
-.ruler span i {
-  position: absolute; top: 7px; left: 0; transform: translateX(-50%); white-space: nowrap;
-  font: 400 11px/1 var(--body); font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums;
+.tab {
+  position: absolute; width: 5.6rem; margin-top: -1.55rem; height: 3.1rem; padding: 0.3rem 0.45rem;
+  cursor: ns-resize; touch-action: none; text-align: left;
+  background: var(--tip-top); color: var(--on-tip); border: 1px solid var(--tip-deep);
+  border-radius: 0.2rem; box-shadow: 2px 3px 0 var(--shade);
+  font-variant-numeric: tabular-nums;
 }
-.ruler span:first-child i { transform: none; left: 3px; }
-.ruler span.end { border-color: var(--ink); height: 9px; }
-.ruler span.end i { transform: translateX(-100%); left: -4px; color: var(--ink); font-weight: 600; }
+.tab::before { /* the whole surface is draggable */
+  content: ""; position: absolute; right: 100%; top: 50%; height: 26px; margin-top: -13px; width: var(--reach, 0px);
+}
+.tab b { display: block; font: 700 1.25rem/1 var(--display); letter-spacing: -0.02em; }
+.tab span { display: block; white-space: nowrap; font-size: 0.6875rem; margin-top: 0.2rem; }
+.tab:hover { background: var(--glint); }
+.tab:active, .tab.drag { transform: translate(1px, 2px); box-shadow: none; background: var(--tip-top); }
+.tab.inside { width: 4.6rem; }
 
-/* ---------- totals ---------- */
-.totals {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 10px 24px 16px;
+/* ---------- strip ---------- */
+.strip {
+  display: flex; align-items: center; gap: 0; margin: 0;
+  background: var(--panel); border-top: 1px solid var(--rule);
+  padding: 0.7rem 1.5rem 0.8rem max(1rem, var(--vx, 1rem));
 }
-.sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; margin: 0; }
-.sum div { display: flex; align-items: baseline; gap: 8px; }
-.sum dt { font-size: 11px; color: var(--muted); }
-.sum dd { margin: 0; font: 700 24px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.sum .op { color: var(--muted); font: 500 20px/1 var(--display); }
-.note { margin: 0; font-size: 11px; color: var(--muted); }
-.status { font-size: 11.5px; color: var(--muted); min-height: 1em; }
+.cell { display: flex; align-items: center; gap: 0.6rem; padding-right: 1.1rem; margin-right: 1.1rem; border-right: 1px solid var(--rule); min-height: 2.6rem; }
+.cell:last-of-type, .cell.end { border-right: 0; margin-right: 0; padding-right: 0; }
+.cell.end { margin-left: auto; }
+.cell label, .cell .lab { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+.field { position: relative; display: flex; align-items: baseline; }
+.field span { position: absolute; left: 0.55rem; top: 50%; transform: translateY(-50%); font: 500 1rem/1 var(--display); color: var(--muted); }
+#bill {
+  width: 6.6rem; height: 2.4rem; padding: 0 0.5rem 0 1.4rem;
+  background: var(--key); border: 1px solid var(--glass-edge); border-radius: 0.2rem;
+  font: 600 1.25rem/1 var(--display); font-variant-numeric: tabular-nums;
+}
+#bill[aria-invalid="true"] { border-color: var(--error); }
+#billErr { color: var(--error); font-size: 0.6875rem; max-width: 11rem; }
+#billErr:empty { display: none; }
+.step { display: flex; align-items: center; gap: 0.3rem; }
+.step output { min-width: 3.1rem; text-align: center; font: 600 1.25rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.key {
+  min-width: 2.2rem; height: 2.2rem; padding: 0 0.6rem; cursor: pointer;
+  background: var(--key); border: 1px solid var(--glass-edge); border-radius: 0.2rem;
+  box-shadow: 1px 2px 0 var(--glass-edge); font: 600 1rem/1 var(--display);
+}
+.key:hover { background: var(--glint); }
+.key:active { transform: translate(1px, 2px); box-shadow: none; background: var(--key-down); }
+.key:disabled { opacity: 0.4; cursor: default; box-shadow: none; transform: none; background: var(--key); }
+.key.text { font: 500 0.75rem/1 var(--mono); white-space: nowrap; }
+.switch {
+  appearance: none; -webkit-appearance: none; margin: 0; cursor: pointer; flex: none;
+  width: 2.7rem; height: 1.5rem; border-radius: 0.2rem; position: relative;
+  background: var(--key-down); border: 1px solid var(--glass-edge);
+}
+.switch::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 1.05rem; height: calc(100% - 4px);
+  border-radius: 0.1rem; background: var(--key); border: 1px solid var(--glass-edge);
+}
+.switch:checked { background: var(--tip-deep); }
+.switch:checked::before { transform: translateX(1.2rem); background: var(--glint); }
+.total { font: 700 2.1rem/1 var(--display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .rm, .seg label { transition: background-color .12s, border-color .12s, transform .08s; }
-  .switch .track::after { transition: transform .14s; }
-  .seam::after { transition: height .14s, margin-top .14s; }
+  .key, .tab, .wall::after { transition: transform 90ms ease-out, background-color 90ms ease-out; }
+  .switch::before { transition: transform 130ms ease-out; }
 }
 
-/* ---------- narrow: slabs become rows, the tip layer sits at the right end ---------- */
-@media (max-width: 800px) {
+@media (max-width: 960px) {
   html, body, .app { height: auto; }
-  .strip { padding: 16px; gap: 14px 18px; }
-  h1 { flex-basis: 100%; margin: 0; }
-  .push { margin-left: 0; }
-  .stage { display: block; padding: 6px 16px 0; }
-  .gutter, .ruler { display: none; }
-  .slabs { flex-direction: column; height: calc(var(--n) * 136px); }
-  .slab { flex-direction: row-reverse; padding: 5px 0; }
-  .cap { flex-basis: calc(var(--tipf) * 100% - 6px); padding: 0; }
-  .cap span { display: none; }
-  .body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; padding: 10px 14px; }
-  .head { grid-column: 1; }
-  .break { grid-column: 1; grid-row: 2; margin: 4px 0 0; align-self: end; }
-  .amt { grid-column: 2; grid-row: 1 / 3; justify-content: flex-end; }
-  .seam { top: calc(var(--p) * 100%); bottom: auto; left: 0; right: 0; width: auto; height: 22px; margin: -11px 0 0; cursor: ns-resize; }
-  .seam::after { left: 50%; top: 8px; width: 54px; height: 6px; margin: 0 0 0 -27px; }
-  .seam:hover::after, .seam.drag::after { width: 84px; height: 6px; margin: 0 0 0 -42px; }
-  .totals { padding: 14px 16px 20px; }
+  .stage { height: 31rem; }
+  .hint { display: none; }
+  .strip { flex-wrap: wrap; gap: 0.9rem 0; padding: 0.9rem 1rem 1.2rem; }
+  .cell { margin-right: 1.2rem; padding-right: 0; border-right: 0; }
+  .cell.end { margin-left: 0; width: 100%; justify-content: space-between; }
+  .col input { font-size: 0.75rem; height: 1.6rem; padding: 0 0.1rem; }
 }
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="strip">
-    <h1>Split the bill</h1>
-
-    <div class="field">
-      <label class="lab" for="bill">Bill before tip</label>
-      <div class="box money"><span class="unit" aria-hidden="true">$</span><input id="bill" inputmode="decimal" autocomplete="off" value="186.40" aria-describedby="billErr"></div>
-      <p class="err" id="billErr" hidden>Enter the bill as a number, like 186.40.</p>
+<main class="app">
+  <section class="stage" id="stage" aria-label="The bill as a tank: each compartment is one friend's share, the top layer is the tip">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <h1>Tip split</h1>
+    <p class="hint">Drag the surface to tip. Drag a wall to shift shares.</p>
+    <div id="cols"></div>
+    <div id="walls"></div>
+    <div class="tab" id="tab" role="slider" tabindex="0" aria-label="Tip" aria-valuemin="0" aria-valuemax="50" aria-valuenow="18" aria-orientation="vertical">
+      <b id="tabPct">18%</b><span id="tabAmt">$0.00 tip</span>
     </div>
+  </section>
 
-    <fieldset class="field">
-      <legend class="lab">Tip</legend>
-      <div class="tiprow">
-        <div class="box seg">
-          <input type="radio" name="tip" id="tip15" value="15"><label for="tip15">15%</label>
-          <input type="radio" name="tip" id="tip18" value="18"><label for="tip18">18%</label>
-          <input type="radio" name="tip" id="tip20" value="20" checked><label for="tip20">20%</label>
-          <input type="radio" name="tip" id="tip25" value="25"><label for="tip25">25%</label>
-        </div>
-        <div class="box pct"><input type="number" id="tipNum" min="0" max="40" step="1" value="20" aria-label="Tip percent, 0 to 40"><span class="unit" aria-hidden="true">%</span></div>
-      </div>
-    </fieldset>
-
-    <div class="field" role="group" aria-labelledby="friendsLab">
-      <span class="lab" id="friendsLab">Friends</span>
-      <div class="box count">
-        <button class="btn sq" id="less" type="button" aria-label="Remove the last friend">&minus;</button>
-        <output id="count" for="less more">4</output>
-        <button class="btn sq" id="more" type="button" aria-label="Add a friend">+</button>
+  <form class="strip" id="strip" onsubmit="return false" novalidate>
+    <div class="cell">
+      <label for="bill">Bill before tip</label>
+      <div class="field"><span aria-hidden="true">$</span><input id="bill" inputmode="decimal" autocomplete="off" value="128.40" aria-describedby="billErr"></div>
+      <div id="billErr" role="alert"></div>
+    </div>
+    <div class="cell" role="group" aria-labelledby="frLab">
+      <span class="lab" id="frLab">Friends</span>
+      <div class="step">
+        <button type="button" class="key" id="frMinus" aria-label="Remove a friend">&minus;</button>
+        <output id="frOut" for="frMinus frPlus">4</output>
+        <button type="button" class="key" id="frPlus" aria-label="Add a friend">+</button>
       </div>
     </div>
-
-    <label class="switch" for="round"><input type="checkbox" id="round"><span class="track" aria-hidden="true"></span>Round each person up to a whole dollar</label>
-
-    <button class="btn push" id="even" type="button" disabled>Split evenly</button>
-  </header>
-
-  <main class="stage" id="stage">
-    <div class="cut" id="cut">
-      <div class="slabs" id="slabs"></div>
+    <div class="cell" role="group" aria-labelledby="tipLab">
+      <span class="lab" id="tipLab">Tip</span>
+      <div class="step">
+        <button type="button" class="key" id="tipMinus" aria-label="Tip one percent less">&minus;</button>
+        <output id="tipOut" for="tipMinus tipPlus">18%</output>
+        <button type="button" class="key" id="tipPlus" aria-label="Tip one percent more">+</button>
+      </div>
     </div>
-    <div class="gutter" id="gutter">
-      <div class="scale" aria-hidden="true"></div>
-      <div id="ticks" aria-hidden="true"></div>
-      <div class="knob" id="knob" role="slider" tabindex="0" aria-label="Tip percent" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="40" aria-valuenow="20" aria-valuetext="20 percent">20%</div>
-      <p class="hint">Drag the tip, or <kbd>&uarr;</kbd> <kbd>&darr;</kbd>. Drag a seam to shift who pays, or <kbd>&larr;</kbd> <kbd>&rarr;</kbd>.</p>
+    <div class="cell">
+      <input type="checkbox" class="switch" id="round" role="switch">
+      <label for="round">Round shares up to a dollar</label>
     </div>
-    <div class="ruler" id="ruler" aria-hidden="true"></div>
-  </main>
-
-  <footer class="totals">
-    <dl class="sum">
-      <div><dt>Bill</dt><dd id="tBill">$186.40</dd></div>
-      <div><span class="op" aria-hidden="true">+</span><dt id="tTipLab">Tip 20%</dt><dd id="tTip">$37.28</dd></div>
-      <div><span class="op" aria-hidden="true">=</span><dt>Total</dt><dd id="tTotal">$223.68</dd></div>
-    </dl>
-    <p class="note" id="note">Sample bill and names. Type over them.</p>
-    <span class="status push" id="status" role="status"></span>
-    <button class="btn primary" id="copy" type="button">Copy the split</button>
-  </footer>
-</div>
-<span class="fit" id="meas" aria-hidden="true"><span class="cur">$</span><span class="dol"></span><span class="cts"></span></span>
+    <div class="cell">
+      <button type="button" class="key text" id="even" disabled>Split evenly</button>
+    </div>
+    <div class="cell end">
+      <label for="total">Table pays</label>
+      <output class="total" id="total" for="bill round">$0.00</output>
+    </div>
+  </form>
+</main>
 
 <script>
-(() => {
-  const $ = s => document.querySelector(s);
-  const NAMES = ["Ana", "Ben", "Chloe", "Dev", "Elif", "Finn", "Gus", "Hana"];
-  const MAXN = 8, MINN = 2, MINW = 0.05, MAXTIP = 40;
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const narrow = matchMedia("(max-width: 800px)");
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $("stage"), cv = $("cv"), ctx = cv.getContext("2d");
+  var colsEl = $("cols"), wallsEl = $("walls"), tab = $("tab");
+  var RM = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var POOL = ["You", "Ana", "Bo", "Cy", "Dee", "Eli", "Fay", "Gus"]; // sample names, editable
+  var MAXN = 8, MINN = 2, MINW = 0.05, MAXTIP = 50;
 
-  const stage = $("#stage"), cut = $("#cut"), slabsEl = $("#slabs"), knob = $("#knob"), meas = $("#meas");
-  const st = { bill: 18640, tip: 20, round: false, sample: true };
-  let people = [], seams = [], uid = 0;
-  let tipX = st.tip / (100 + st.tip), tipV = 0;
-  const light = { x: 260, y: 70, tx: 260, ty: 70, home: true };
-  let raf = 0, dragging = false;
+  var S = { bill: 12840, tip: 18, round: false, names: POOL.slice(0, 4), w: [0.25, 0.25, 0.25, 0.25] };
+  var R = null;           // last computed money
+  var G = null;           // geometry
+  var C = {};             // colours read from tokens
+  var P = { off: [], vel: [], tilt: [], tv: [], amp: [], t: 0, sheen: null, sheenTo: null, tipH: null };
+  var raf = 0;
 
-  const money = c => "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const pct = w => (Math.round(w * 1000) / 10).toString().replace(/\.0$/, "") + "%";
-  const esc = s => s.replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
-
-  /* ---- arithmetic, in cents, so the parts always add up to the whole ---- */
-  function alloc(total, ws) {
-    const sum = ws.reduce((a, b) => a + b, 0);
-    const raw = ws.map(w => total * w / sum), out = raw.map(Math.floor);
-    let left = total - out.reduce((a, b) => a + b, 0);
-    raw.map((r, i) => [r - out[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
+  /* ---------- money, in whole cents ---------- */
+  function apportion(total, w) {
+    var raw = w.map(function (x) { return x * total; });
+    var out = raw.map(Math.floor);
+    var left = total - out.reduce(function (a, b) { return a + b; }, 0);
+    var order = raw.map(function (x, i) { return [x - Math.floor(x), i]; })
+      .sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
+    for (var k = 0; k < left; k++) out[order[k % order.length][1]]++;
     return out;
   }
-  function compute() {
-    const ws = people.map(p => p.w);
-    const bills = alloc(st.bill, ws);
-    let tips = alloc(Math.round(st.bill * st.tip / 100), ws);
-    let pay = bills.map((b, i) => b + tips[i]);
-    if (st.round) { pay = pay.map(p => Math.ceil(p / 100) * 100); tips = pay.map((p, i) => p - bills[i]); }
-    const total = pay.reduce((a, b) => a + b, 0);
-    return { bills, tips, pay, total, tip: total - st.bill };
+  function calc() {
+    var tipC = Math.round(S.bill * S.tip / 100);
+    var billParts = apportion(S.bill, S.w);
+    var shares = apportion(S.bill + tipC, S.w);
+    if (S.round) shares = shares.map(function (c) { return Math.ceil(c / 100) * 100; });
+    var total = shares.reduce(function (a, b) { return a + b; }, 0);
+    tipC = total - S.bill;
+    return { tipC: tipC, total: total, shares: shares, billParts: billParts, eff: S.bill ? tipC / S.bill * 100 : S.tip };
+  }
+  function money(c) {
+    return "$" + Math.floor(c / 100).toLocaleString("en-US") + "." + String(c % 100).padStart(2, "0");
+  }
+  function plain(c) { return (c / 100).toFixed(2); }
+
+  /* ---------- geometry ---------- */
+  function measure() {
+    var r = stage.getBoundingClientRect(), W = r.width, H = r.height, wide = W > 760;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    var gl = wide ? 68 : 34, gr = wide ? 116 : 16, top = wide ? 46 : 40, bot = wide ? 50 : 36;
+    var x = gl, y = top, w = Math.max(120, W - gl - gr), h = Math.max(160, H - top - bot);
+    var wallT = 5, base = 18;
+    var ib = y + h - base, ih = ib - y, billH = ih * 0.6;
+    G = { W: W, H: H, dpr: dpr, wide: wide, x: x, y: y, w: w, h: h, ix: x + wallT, iw: w - wallT * 2, ib: ib, ih: ih, billH: billH, billY: ib - billH };
+    stage.style.setProperty("--vx", x + "px");
+    stage.style.setProperty("--vr", (W - x - w) + "px");
+    $("strip").style.setProperty("--vx", x + "px");
+  }
+  function tipHeight() { return G.billH * Math.min(R.eff, 62) / 100; }
+  function bounds() { // x of every compartment edge, n + 1 values
+    var b = [G.ix], acc = 0;
+    for (var i = 0; i < S.w.length; i++) { acc += S.w[i]; b.push(G.ix + G.iw * acc); }
+    b[b.length - 1] = G.ix + G.iw;
+    return b;
   }
 
-  /* ---- people ---- */
-  function addPerson(first) {
-    const usedC = people.map(p => p.color), usedN = people.map(p => p.name);
-    let color = 1; while (usedC.includes(color)) color++;
-    const name = NAMES.find(n => !usedN.includes(n)) || "Friend " + (people.length + 1);
-    const n = people.length;
-    people.forEach(p => { p.w *= n / (n + 1); });
-    people.push({ id: ++uid, name, color, w: 1 / (n + 1), x: first || reduce.matches ? 1 / (n + 1) : 0.002, v: 0, shown: null });
-  }
-  function removePerson(id) {
-    if (people.length <= MINN) return;
-    people = people.filter(p => p.id !== id);
-    const s = people.reduce((a, p) => a + p.w, 0);
-    people.forEach(p => { p.w /= s; });
-  }
-  function isEven() { return people.every(p => Math.abs(p.w - 1 / people.length) < 1e-6); }
-
+  /* ---------- DOM over the tank ---------- */
   function build() {
-    slabsEl.textContent = "";
-    seams = [];
-    slabsEl.style.setProperty("--n", people.length);
-    people.forEach((p, i) => {
-      const el = document.createElement("section");
-      el.className = "slab";
-      el.style.setProperty("--c", "var(--slab-" + p.color + ")");
-      el.innerHTML =
-        '<div class="piece cap"><span></span></div>' +
-        '<div class="piece body">' +
-          '<div class="head"><input class="name" id="name' + p.id + '" maxlength="18" autocomplete="off" spellcheck="false" value="' + esc(p.name) + '">' +
-          '<button class="rm" type="button">&times;</button></div>' +
-          '<div class="amt"><span class="fit"><span class="cur">$</span><span class="dol"></span><span class="cts"></span></span></div>' +
-          '<p class="break"><b></b><span></span></p>' +
-        '</div>';
-      p.el = el; p.cap = el.querySelector(".cap"); p.capT = p.cap.firstChild; p.body = el.querySelector(".body");
-      p.amt = el.querySelector(".amt"); p.fit = el.querySelector(".fit"); p.dol = el.querySelector(".dol"); p.cts = el.querySelector(".cts");
-      p.b1 = el.querySelector(".break b"); p.b2 = el.querySelector(".break span");
-      p.nameEl = el.querySelector(".name"); p.rm = el.querySelector(".rm");
-      p.nameEl.setAttribute("aria-label", "Name of friend " + (i + 1));
-      p.nameEl.addEventListener("input", () => { p.name = p.nameEl.value.trim() || "Friend " + (people.indexOf(p) + 1); touched(); labels(); });
-      p.rm.addEventListener("click", () => {
-        const at = people.indexOf(p);
-        removePerson(p.id); build(); kick();
-        const next = people[Math.min(at, people.length - 1)];
-        (next.rm.disabled ? next.nameEl : next.rm).focus();
-        say(p.name + " removed. " + people.length + " friends.");
-      });
-      slabsEl.appendChild(el);
-    });
-    for (let i = 0; i < people.length - 1; i++) {
-      const s = document.createElement("div");
-      s.className = "seam"; s.tabIndex = 0;
-      s.setAttribute("role", "slider"); s.setAttribute("aria-valuemin", "5"); s.setAttribute("aria-valuemax", "95");
-      seamEvents(s, i);
-      slabsEl.appendChild(s); seams.push(s);
-    }
-    $("#count").textContent = people.length;
-    $("#less").disabled = people.length <= MINN;
-    $("#more").disabled = people.length >= MAXN;
-    labels();
-  }
-  function labels() {
-    people.forEach(p => { p.rm.setAttribute("aria-label", "Remove " + p.name); p.rm.disabled = people.length <= MINN; });
-    seams.forEach((s, i) => {
-      const a = people[i], b = people[i + 1];
-      s.setAttribute("aria-label", "Seam between " + a.name + " and " + b.name);
-      s.setAttribute("aria-orientation", narrow.matches ? "vertical" : "horizontal");
-      s.setAttribute("aria-valuenow", Math.round(a.w * 100));
-      s.setAttribute("aria-valuetext", a.name + " " + pct(a.w) + " of the bill, " + b.name + " " + pct(b.w));
-    });
-    $("#even").disabled = isEven();
-  }
-
-  /* ---- seams: move money between two neighbours ---- */
-  function setSeam(i, c) {
-    const cum = []; let s = 0; people.forEach(p => { s += p.w; cum.push(s); });
-    const lo = (i ? cum[i - 1] : 0) + MINW, hi = cum[i + 1] - MINW;
-    if (hi < lo) return;
-    c = Math.min(hi, Math.max(lo, Math.round(c * 100) / 100));
-    people[i].w = c - (i ? cum[i - 1] : 0);
-    people[i + 1].w = cum[i + 1] - c;
-    labels();
-  }
-  function seamEvents(s, i) {
-    const at = e => {
-      const r = cut.getBoundingClientRect();
-      return narrow.matches ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
-    };
-    s.addEventListener("pointerdown", e => { s.setPointerCapture(e.pointerId); s.classList.add("drag"); dragging = true; e.preventDefault(); s.focus(); });
-    s.addEventListener("pointermove", e => {
-      if (!s.classList.contains("drag")) return;
-      setSeam(i, at(e)); people[i].x = people[i].w; people[i + 1].x = people[i + 1].w; people[i].v = people[i + 1].v = 0; kick();
-    });
-    const up = () => { s.classList.remove("drag"); dragging = false; };
-    s.addEventListener("pointerup", up); s.addEventListener("pointercancel", up);
-    s.addEventListener("dblclick", evenOut);
-    s.addEventListener("keydown", e => {
-      const step = (e.shiftKey ? 0.05 : 0.01);
-      let d = 0;
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") d = step;
-      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") d = -step;
-      else return;
-      e.preventDefault();
-      let c = 0; for (let k = 0; k <= i; k++) c += people[k].w;
-      setSeam(i, c + d); kick();
-    });
-  }
-  function evenOut() { people.forEach(p => { p.w = 1 / people.length; }); labels(); kick(); say("Split evenly, " + pct(1 / people.length) + " each."); }
-
-  /* ---- tip ---- */
-  function setTip(t, from) {
-    t = Math.min(MAXTIP, Math.max(0, Math.round(t)));
-    st.tip = t;
-    document.querySelectorAll('input[name="tip"]').forEach(r => { r.checked = +r.value === t; });
-    if (from !== "num") $("#tipNum").value = t;
-    knob.textContent = t + "%";
-    knob.setAttribute("aria-valuenow", t); knob.setAttribute("aria-valuetext", t + " percent");
-    if (from === "drag" || reduce.matches) { tipX = t / (100 + t); tipV = 0; }
-    kick();
-  }
-  function tipEvents() {
-    document.querySelectorAll('input[name="tip"]').forEach(r => r.addEventListener("change", () => setTip(+r.value)));
-    $("#tipNum").addEventListener("input", e => { if (e.target.value !== "") setTip(+e.target.value, "num"); });
-    $("#tipNum").addEventListener("blur", e => { e.target.value = st.tip; });
-    knob.addEventListener("pointerdown", e => { knob.setPointerCapture(e.pointerId); knob.classList.add("drag"); dragging = true; e.preventDefault(); knob.focus(); });
-    knob.addEventListener("pointermove", e => {
-      if (!knob.classList.contains("drag")) return;
-      const r = cut.getBoundingClientRect();
-      const f = Math.min(.999, Math.max(0, (e.clientY - r.top) / r.height)); // share of the height that is tip
-      setTip(100 * f / (1 - f), "drag");
-    });
-    const up = () => { knob.classList.remove("drag"); dragging = false; };
-    knob.addEventListener("pointerup", up); knob.addEventListener("pointercancel", up);
-    knob.addEventListener("keydown", e => {
-      const k = e.key, big = e.shiftKey ? 5 : 1;
-      if (k === "ArrowUp" || k === "ArrowRight") setTip(st.tip + big);
-      else if (k === "ArrowDown" || k === "ArrowLeft") setTip(st.tip - big);
-      else if (k === "Home") setTip(0);
-      else if (k === "End") setTip(MAXTIP);
-      else return;
-      e.preventDefault();
-    });
-    // true scale: a tip of t% takes t / (100 + t) of each slab
-    let h = "";
-    for (let t = 0; t <= MAXTIP; t += 5) {
-      const major = t % 10 === 0;
-      h += '<span class="tk' + (major ? " major" : "") + '" style="top:calc(' + (100 * t / (100 + t)).toFixed(3) + '% - 3px)">' + (major ? "<i>" + t + "</i>" : "") + "</span>";
-    }
-    $("#ticks").innerHTML = h;
-  }
-
-  /* ---- ruler: dollars along the width of the whole cut ---- */
-  let rulerKey = "";
-  function ruler(total) {
-    if (rulerKey === "" + total) return; rulerKey = "" + total;
-    const el = $("#ruler");
-    if (total <= 0) { el.innerHTML = ""; return; }
-    const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000];
-    const d = total / 100, step = steps.find(s => d / s <= 11) || 100000;
-    let h = "";
-    for (let v = 0; v < d; v += step) {
-      const f = v / d;
-      h += '<span style="left:' + (f * 100).toFixed(3) + '%">' + (f < .87 ? "<i>$" + v.toLocaleString("en-US") + "</i>" : "") + "</span>";
-    }
-    h += '<span class="end" style="left:100%"><i>' + money(total) + " collected</i></span>";
-    el.innerHTML = h;
-  }
-
-  /* ---- fitting the numerals to the slab ---- */
-  const cache = new Map();
-  function ratio(dol, cts, wd) {
-    const key = dol.replace(/\d/g, "0") + "|" + wd;
-    if (cache.has(key)) return cache.get(key);
-    meas.style.fontVariationSettings = '"wdth" ' + wd;
-    meas.children[1].textContent = dol.replace(/\d/g, "0"); meas.children[2].textContent = cts;
-    const w = meas.offsetWidth / 100;
-    cache.set(key, w); return w;
-  }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { cache.clear(); kick(); });
-
-  /* ---- one frame ---- */
-  function frame() {
-    raf = 0;
-    const still = reduce.matches;
-    let moving = false;
-    const K = 0.14, D = 0.72;
-
-    people.forEach(p => {
-      if (still || dragging && Math.abs(p.x - p.w) < 1e-9) { p.x = p.w; p.v = 0; }
-      else { p.v = (p.v + (p.w - p.x) * K) * D; p.x += p.v; if (Math.abs(p.w - p.x) < 4e-4 && Math.abs(p.v) < 4e-4) { p.x = p.w; p.v = 0; } else moving = true; }
-    });
-    const tipT = st.tip / (100 + st.tip);
-    if (still) tipX = tipT;
-    else { tipV = (tipV + (tipT - tipX) * K) * D; tipX += tipV; if (Math.abs(tipT - tipX) < 2e-4 && Math.abs(tipV) < 2e-4) { tipX = tipT; tipV = 0; } else moving = true; }
-
-    if (still) { light.x = light.tx; light.y = light.ty; }
-    else {
-      light.x += (light.tx - light.x) * .16; light.y += (light.ty - light.y) * .16;
-      if (Math.abs(light.tx - light.x) > .5 || Math.abs(light.ty - light.y) > .5) moving = true;
-    }
-
-    const c = compute();
-    const vert = narrow.matches;
-
-    // writes
-    stage.style.setProperty("--tipf", tipX.toFixed(5));
-    let sum = people.reduce((a, p) => a + Math.max(p.x, 0.0001), 0), run = 0;
-    people.forEach((p, i) => {
-      const x = Math.max(p.x, 0.0001);
-      p.el.style.flexGrow = (x * 100).toFixed(3);
-      run += x;
-      if (seams[i]) seams[i].style.setProperty("--p", (run / sum).toFixed(5));
-      const target = c.pay[i];
-      if (p.shown === null || still) p.shown = target;
-      else if (p.shown !== target) {
-        const dlt = target - p.shown;
-        p.shown = Math.abs(dlt) < 2 ? target : p.shown + dlt * .28;
-        if (p.shown !== target) moving = true;
+    colsEl.textContent = ""; wallsEl.textContent = "";
+    S.names.forEach(function (name, i) {
+      var col = document.createElement("div"); col.className = "col"; col.setAttribute("role", "group");
+      var inp = document.createElement("input");
+      inp.id = "name-" + i; inp.value = name; inp.maxLength = 14; inp.autocomplete = "off";
+      inp.setAttribute("aria-label", "Name of friend " + (i + 1));
+      inp.addEventListener("input", function () { S.names[i] = inp.value; labelAll(); });
+      var amt = document.createElement("div"); amt.className = "amt";
+      amt.innerHTML = '<span class="cur">$</span><span class="dol"></span><span class="cts"></span>';
+      var fine = document.createElement("p"); fine.className = "fine";
+      col.appendChild(inp); col.appendChild(amt); col.appendChild(fine);
+      colsEl.appendChild(col);
+      if (i < S.names.length - 1) {
+        var wall = document.createElement("div"); wall.className = "wall";
+        wall.setAttribute("role", "slider"); wall.tabIndex = 0;
+        wall.setAttribute("aria-valuemin", "0"); wall.setAttribute("aria-valuemax", "100");
+        dragWall(wall, i);
+        wallsEl.appendChild(wall);
       }
-      const cents = Math.round(p.shown);
-      p.dolS = Math.floor(cents / 100).toLocaleString("en-US");
-      p.ctsS = "." + String(cents % 100).padStart(2, "0");
-      p.dol.textContent = p.dolS; p.cts.textContent = p.ctsS;
-      p.capT.textContent = "tip " + money(c.tips[i]);
-      p.b1.textContent = pct(p.w) + " of the bill";
-      p.b2.textContent = money(c.bills[i]) + " + " + money(c.tips[i]) + " tip";
-      p.cap.classList.toggle("gone", tipX < 0.012);
     });
-    $("#tBill").textContent = money(st.bill);
-    const eff = st.bill ? c.tip / st.bill * 100 : st.tip;
-    $("#tTipLab").textContent = "Tip " + (st.round && st.bill ? (Math.round(eff * 10) / 10) : st.tip) + "%";
-    $("#tTip").textContent = money(c.tip);
-    $("#tTotal").textContent = money(c.total);
-    $("#note").textContent = st.sample ? "Sample bill and names. Type over them."
-      : st.round ? "Rounding up adds " + money(c.tip - Math.round(st.bill * st.tip / 100)) + " to the tip."
-      : "Every share adds up to the total, to the cent.";
-    ruler(c.total);
-
-    // reads (one layout), then the writes that depend on them
-    const sr = stage.getBoundingClientRect();
-    const boxes = people.map(p => ({ cap: p.cap.getBoundingClientRect(), body: p.body.getBoundingClientRect(), amt: p.amt.getBoundingClientRect() }));
-    if (light.home) { light.tx = sr.width * .2; light.ty = sr.height * .1; if (still) { light.x = light.tx; light.y = light.ty; } }
-    stage.style.setProperty("--lx", light.x.toFixed(1) + "px");
-    stage.style.setProperty("--ly", light.y.toFixed(1) + "px");
-    stage.style.setProperty("--sx", ((.5 - light.x / sr.width) * 34).toFixed(1) + "px");
-    stage.style.setProperty("--sy", (12 + (.5 - light.y / sr.height) * 26).toFixed(1) + "px");
-    people.forEach((p, i) => {
-      const b = boxes[i];
-      p.cap.style.setProperty("--ox", (b.cap.left - sr.left).toFixed(1) + "px");
-      p.cap.style.setProperty("--oy", (b.cap.top - sr.top).toFixed(1) + "px");
-      p.body.style.setProperty("--ox", (b.body.left - sr.left).toFixed(1) + "px");
-      p.body.style.setProperty("--oy", (b.body.top - sr.top).toFixed(1) + "px");
-      p.cap.classList.toggle("thin", b.cap.height < 30 || b.cap.width < 104);
-      const availW = Math.max(20, b.amt.width - 2);
-      const wd = vert ? 85 : Math.round(Math.min(100, Math.max(75, 75 + (b.body.width - 150) / 220 * 25)) / 5) * 5;
-      const maxH = vert ? Math.max(18, b.amt.height * .8) : Math.max(18, Math.min(b.amt.height * .95, 320));
-      const size = Math.max(14, Math.min(availW / ratio(p.dolS, p.ctsS, wd), maxH / .86));
-      p.fit.style.fontSize = size.toFixed(1) + "px";
-      p.fit.style.fontVariationSettings = '"wdth" ' + wd;
-    });
-
-    if (moving) raf = requestAnimationFrame(frame);
+    while (P.off.length < S.w.length) { P.off.push(0); P.vel.push(0); P.tilt.push(0); P.tv.push(0); P.amp.push(0); }
   }
-  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  function who(i) { return S.names[i].trim() || "Friend " + (i + 1); }
+  function labelAll() {
+    var cols = colsEl.children, walls = wallsEl.children;
+    for (var i = 0; i < cols.length; i++) {
+      cols[i].setAttribute("aria-label", who(i) + " pays " + money(R.shares[i]));
+      if (walls[i]) {
+        walls[i].setAttribute("aria-label", "Wall between " + who(i) + " and " + who(i + 1));
+        walls[i].setAttribute("aria-valuenow", Math.round(S.w[i] * 100));
+        walls[i].setAttribute("aria-valuetext", who(i) + " " + Math.round(S.w[i] * 100) + "%, " + who(i + 1) + " " + Math.round(S.w[i + 1] * 100) + "%");
+      }
+    }
+  }
 
-  /* ---- controls ---- */
-  function say(t) { $("#status").textContent = t; }
-  function touched() { if (st.sample) { st.sample = false; kick(); } }
+  function layout() {
+    var b = bounds(), n = S.w.length, cols = colsEl.children, walls = wallsEl.children;
+    for (var i = 0; i < n; i++) {
+      var col = cols[i], cw = b[i + 1] - b[i], cents = R.shares[i];
+      col.style.left = b[i] + "px"; col.style.width = cw + "px";
+      col.style.top = G.y + "px"; col.style.height = G.ih + "px";
+      col.style.setProperty("--mid", (G.ih - G.billH / 2) + "px");
+      col.style.setProperty("--foot", Math.max(8, G.billH * 0.07) + "px");
+      var amt = col.children[1], dol = Math.floor(cents / 100).toLocaleString("en-US");
+      var stack = cw < 150;
+      var fs = Math.min(cw * 0.8 / (dol.length * 0.56 + (stack ? 0 : 0.95)), G.billH * (stack ? 0.36 : 0.5), 230);
+      fs = Math.max(fs, 14);
+      amt.className = "amt" + (stack ? " stack" : "");
+      amt.style.fontSize = fs + "px";
+      var rel = S.w[i] * n; // 1 when even
+      var wght = Math.round(Math.max(260, Math.min(800, 540 + (rel - 1) * 520)));
+      amt.style.fontVariationSettings = '"wght" ' + wght + ', "wdth" ' + (cw < 220 ? 78 : 96);
+      amt.style.fontWeight = wght;
+      amt.children[0].style.fontSize = Math.max(12, fs * 0.3) + "px";
+      amt.children[1].textContent = dol;
+      amt.children[2].textContent = "." + String(cents % 100).padStart(2, "0");
+      amt.children[2].style.fontSize = Math.max(11, fs * 0.3) + "px";
+      var fine = col.children[2];
+      fine.hidden = cw < 190;
+      fine.textContent = "bill " + plain(R.billParts[i]) + " + tip " + plain(cents - R.billParts[i]);
+      if (walls[i]) {
+        walls[i].style.left = b[i + 1] + "px"; walls[i].style.top = G.y + "px"; walls[i].style.height = G.ih + "px";
+        walls[i].style.setProperty("--grip", (G.ih - G.billH * 0.13) + "px");
+      }
+    }
+    var th = tipHeight(), sy = G.billY - th;
+    tab.classList.toggle("inside", !G.wide);
+    tab.style.top = sy + "px";
+    tab.style.left = G.wide ? (G.x + G.w + 12) + "px" : (G.x + G.w - 6) + "px";
+    tab.style.transform = G.wide ? "" : "translateX(-100%)";
+    tab.style.setProperty("--reach", (G.wide ? G.w + 12 : G.w - 86) + "px");
+    var eff = Math.round(R.eff * 10) / 10;
+    $("tabPct").textContent = (S.bill ? eff : S.tip) + "%";
+    $("tabAmt").textContent = money(R.tipC) + (G.wide ? " tip" : "");
+    tab.setAttribute("aria-valuenow", S.tip);
+    tab.setAttribute("aria-valuetext", S.tip + " percent, " + money(R.tipC));
+    $("tipOut").textContent = S.tip + "%";
+    $("frOut").textContent = n;
+    $("total").textContent = money(R.total);
+    $("frMinus").disabled = n <= MINN; $("frPlus").disabled = n >= MAXN;
+    $("tipMinus").disabled = S.tip <= 0; $("tipPlus").disabled = S.tip >= MAXTIP;
+    $("even").disabled = S.w.every(function (x) { return Math.abs(x - 1 / n) < 0.002; });
+    labelAll();
+  }
 
-  $("#bill").addEventListener("input", e => {
-    const raw = e.target.value.replace(/[$,\s]/g, "");
-    const v = Number(raw), ok = raw !== "" && isFinite(v) && v >= 0 && v <= 99999.99;
-    $("#billErr").hidden = ok;
-    e.target.setAttribute("aria-invalid", ok ? "false" : "true");
-    if (ok) { st.bill = Math.round(v * 100); touched(); kick(); }
+  function update(slosh) {
+    R = calc();
+    if (!G) measure();
+    var th = tipHeight();
+    if (P.tipH !== null && slosh !== false && !RM.matches) {
+      var d = th - P.tipH;
+      for (var i = 0; i < S.w.length; i++) {
+        P.off[i] = Math.max(-80, Math.min(80, P.off[i] - d));
+        P.amp[i] = Math.min(5, P.amp[i] + Math.abs(d) * 0.22);
+      }
+    }
+    P.tipH = th;
+    layout(); wake();
+  }
+
+  /* ---------- drawing ---------- */
+  function readColours() {
+    var cs = getComputedStyle(document.documentElement);
+    ["counter", "glass-edge", "glint", "shade", "bill-top", "bill-deep", "tip-top", "tip-deep", "muted", "ink"].forEach(function (k) {
+      C[k] = cs.getPropertyValue("--" + k).trim();
+    });
+    C.mono = cs.getPropertyValue("--mono").trim();
+    C.dark = cs.colorScheme.indexOf("dark") === 0 || cs.getPropertyValue("color-scheme").trim() === "dark";
+  }
+  function tankPath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y); ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.closePath();
+  }
+  function surfaceY(x, i, xl, xr) {
+    var u = ((x - xl) / Math.max(1, xr - xl)) * 2 - 1;
+    var wob = P.tilt[i] * u + P.amp[i] * Math.sin(x * 0.05 + P.t * 7 + i * 1.7);
+    var yi = G.billY + 0.3 * (P.tilt[i] * u + P.amp[i] * Math.sin(x * 0.05 + P.t * 5 + i));
+    var ys = G.billY - (P.tipH + P.off[i]) + wob;
+    return [Math.min(ys, yi), yi];
+  }
+  function draw() {
+    var g = G, b = bounds(), n = S.w.length, i, x;
+    ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
+    ctx.clearRect(0, 0, g.W, g.H);
+    var tipFrac = Math.min(1, P.tipH / (g.billH * 0.5));
+
+    // shadow and coloured caustic on the counter, away from the lamp
+    var sh = ctx.createLinearGradient(0, g.y + g.h - 6, 0, g.y + g.h + 40);
+    sh.addColorStop(0, C.shade); sh.addColorStop(1, "transparent");
+    ctx.save(); ctx.globalAlpha = C.dark ? 0.7 : 0.3; ctx.fillStyle = sh;
+    ctx.transform(1, 0, 0.35, 1, -(g.y + g.h) * 0.35, 0);
+    ctx.fillRect(g.x + 6, g.y + g.h - 6, g.w, 46); ctx.restore();
+    var ca = ctx.createLinearGradient(0, g.y + g.h, 0, g.y + g.h + 34);
+    ca.addColorStop(0, C["tip-top"]); ca.addColorStop(1, "transparent");
+    ctx.save(); ctx.globalAlpha = (C.dark ? 0.5 : 0.6) * (0.25 + 0.75 * tipFrac); ctx.fillStyle = ca;
+    ctx.transform(1, 0, 0.35, 1, -(g.y + g.h) * 0.35, 0);
+    ctx.fillRect(g.x + g.w * 0.08, g.y + g.h, g.w * 0.88, 34); ctx.restore();
+
+    // glass body
+    tankPath(g.x, g.y, g.w, g.h, 16);
+    ctx.save(); ctx.globalAlpha = C.dark ? 0.1 : 0.34; ctx.fillStyle = C.glint; ctx.fill(); ctx.restore();
+
+    // liquids, clipped to the inside of the tank
+    ctx.save();
+    tankPath(g.ix, g.y - 2, g.iw, g.ib - g.y + 2, 10); ctx.clip();
+    var gb = ctx.createLinearGradient(0, g.billY, 0, g.ib);
+    gb.addColorStop(0, C["bill-top"]); gb.addColorStop(1, C["bill-deep"]);
+    var gt = ctx.createLinearGradient(0, g.billY - Math.max(P.tipH, 1), 0, g.billY);
+    gt.addColorStop(0, C["tip-top"]); gt.addColorStop(1, C["tip-deep"]);
+    for (i = 0; i < n; i++) {
+      var xl = b[i], xr = b[i + 1], top = [], mid = [];
+      for (x = xl; x < xr; x += 5) { var p = surfaceY(x, i, xl, xr); top.push([x, p[0]]); mid.push([x, p[1]]); }
+      var pe = surfaceY(xr, i, xl, xr); top.push([xr, pe[0]]); mid.push([xr, pe[1]]);
+      ctx.beginPath(); ctx.moveTo(xl, g.ib + 2);
+      mid.forEach(function (q) { ctx.lineTo(q[0], q[1]); });
+      ctx.lineTo(xr, g.ib + 2); ctx.closePath(); ctx.fillStyle = gb; ctx.fill();
+      ctx.beginPath();
+      top.forEach(function (q, k) { if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+      for (var k = mid.length - 1; k >= 0; k--) ctx.lineTo(mid[k][0], mid[k][1]);
+      ctx.closePath(); ctx.globalAlpha = 0.94; ctx.fillStyle = gt; ctx.fill(); ctx.globalAlpha = 1;
+      // light caught under the tip layer, bleeding into the bill
+      var gl = ctx.createLinearGradient(0, g.billY, 0, g.billY + g.billH * 0.3);
+      gl.addColorStop(0, C["tip-top"]); gl.addColorStop(1, "transparent");
+      ctx.globalAlpha = 0.3 * tipFrac; ctx.fillStyle = gl; ctx.fillRect(xl, g.billY, xr - xl, g.billH * 0.3); ctx.globalAlpha = 1;
+      // meniscus and the line where the layers meet
+      ctx.beginPath(); top.forEach(function (q, k) { if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+      ctx.strokeStyle = C.glint; ctx.lineWidth = 2; ctx.globalAlpha = 0.85; ctx.stroke();
+      ctx.beginPath(); mid.forEach(function (q, k) { if (k) ctx.lineTo(q[0], q[1] + 1); else ctx.moveTo(q[0], q[1] + 1); });
+      ctx.lineWidth = 1; ctx.globalAlpha = 0.4; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    // the lamp is upper left: lit near side, shaded far side
+    var lit = ctx.createLinearGradient(g.ix, 0, g.ix + g.iw, 0);
+    lit.addColorStop(0, C.glint); lit.addColorStop(0.3, "transparent");
+    ctx.globalAlpha = 0.16; ctx.fillStyle = lit; ctx.fillRect(g.ix, g.y, g.iw, g.ih);
+    var dk = ctx.createLinearGradient(g.ix, 0, g.ix + g.iw, 0);
+    dk.addColorStop(0.55, "transparent"); dk.addColorStop(1, C.shade);
+    ctx.globalAlpha = 0.3; ctx.fillStyle = dk; ctx.fillRect(g.ix, g.y, g.iw, g.ih);
+    var floor = ctx.createLinearGradient(0, g.ib - g.billH * 0.35, 0, g.ib);
+    floor.addColorStop(0, "transparent"); floor.addColorStop(1, C.shade);
+    ctx.globalAlpha = 0.28; ctx.fillStyle = floor; ctx.fillRect(g.ix, g.ib - g.billH * 0.35, g.iw, g.billH * 0.35);
+    ctx.globalAlpha = 1;
+
+    // pane walls between friends
+    for (i = 1; i < n; i++) {
+      x = b[i];
+      ctx.globalAlpha = 0.3; ctx.fillStyle = C.glint; ctx.fillRect(x - 2.5, g.y, 5, g.ih);
+      ctx.globalAlpha = 0.9; ctx.fillRect(x - 2.5, g.y, 1, g.ih);
+      ctx.globalAlpha = 0.45; ctx.fillStyle = C.shade; ctx.fillRect(x + 2.5, g.y, 1.5, g.ih);
+      ctx.globalAlpha = 0.14; ctx.fillRect(x + 4, g.billY - P.tipH, 14, g.billH + P.tipH);
+    }
+    ctx.globalAlpha = 1;
+
+    // sheen on the front glass, following the pointer
+    var sx = P.sheen === null ? g.x + g.w * 0.2 : P.sheen;
+    ctx.save(); ctx.transform(1, 0, -0.28, 1, (g.y + g.ih / 2) * 0.28, 0);
+    var she = ctx.createLinearGradient(sx - 130, 0, sx + 130, 0);
+    she.addColorStop(0, "transparent"); she.addColorStop(0.42, C.glint); she.addColorStop(0.5, "transparent");
+    she.addColorStop(0.58, C.glint); she.addColorStop(0.7, "transparent");
+    ctx.globalAlpha = C.dark ? 0.1 : 0.17; ctx.fillStyle = she; ctx.fillRect(sx - 130, g.y, 260, g.ih); ctx.restore();
+    ctx.restore();
+
+    // thick glass base and outline
+    var bg = ctx.createLinearGradient(0, g.ib, 0, g.y + g.h);
+    bg.addColorStop(0, C.glint); bg.addColorStop(0.25, C["bill-top"]); bg.addColorStop(1, C["glass-edge"]);
+    ctx.save(); tankPath(g.x, g.y, g.w, g.h, 16); ctx.clip();
+    ctx.globalAlpha = 0.5; ctx.fillStyle = bg; ctx.fillRect(g.x, g.ib, g.w, g.y + g.h - g.ib);
+    ctx.globalAlpha = 0.8; ctx.fillStyle = C.glint; ctx.fillRect(g.x, g.ib, g.w, 1);
+    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(g.x, g.y + g.h - 16);
+    ctx.quadraticCurveTo(g.x, g.y + g.h, g.x + 16, g.y + g.h); ctx.lineTo(g.x + g.w - 16, g.y + g.h);
+    ctx.quadraticCurveTo(g.x + g.w, g.y + g.h, g.x + g.w, g.y + g.h - 16); ctx.lineTo(g.x + g.w, g.y);
+    ctx.strokeStyle = C["glass-edge"]; ctx.lineWidth = 2; ctx.stroke();
+    ctx.globalAlpha = 0.9; ctx.strokeStyle = C.glint; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(g.x + 2.5, g.y); ctx.lineTo(g.x + 2.5, g.y + g.h - 18); ctx.stroke();
+    ctx.fillStyle = C.glint; ctx.fillRect(g.x - 2, g.y - 2, 9, 3); ctx.fillRect(g.x + g.w - 7, g.y - 2, 9, 3);
+    ctx.globalAlpha = 1;
+
+    // graduations: tip percent above the bill line
+    ctx.font = "11px " + C.mono; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillStyle = C.muted; ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+    for (var p5 = 0; p5 <= 50; p5 += 5) {
+      var ty = Math.round(g.billY - g.billH * p5 / 100) + 0.5, major = p5 % 10 === 0;
+      ctx.beginPath(); ctx.moveTo(g.x - (major ? 14 : 8), ty); ctx.lineTo(g.x - 3, ty); ctx.stroke();
+      if (major && (g.wide || p5 % 20 === 0)) ctx.fillText(p5 ? p5 + (g.wide ? "%" : "") : (g.wide ? "bill" : "0"), g.x - 18, ty);
+    }
+  }
+
+  function step() {
+    raf = 0;
+    var live = false, n = S.w.length, i;
+    if (RM.matches) {
+      for (i = 0; i < P.off.length; i++) { P.off[i] = P.vel[i] = P.tilt[i] = P.tv[i] = P.amp[i] = 0; }
+      P.sheen = P.sheenTo;
+    } else {
+      P.t += 1 / 60;
+      for (i = 0; i < n; i++) {
+        P.vel[i] = (P.vel[i] + (0 - P.off[i]) * (0.07 + i * 0.006)) * 0.87; P.off[i] += P.vel[i];
+        P.tv[i] = (P.tv[i] + (0 - P.tilt[i]) * 0.09) * 0.88; P.tilt[i] += P.tv[i];
+        P.amp[i] *= 0.965;
+        if (Math.abs(P.off[i]) > 0.05 || Math.abs(P.vel[i]) > 0.05 || Math.abs(P.tilt[i]) > 0.05 || Math.abs(P.tv[i]) > 0.05 || P.amp[i] > 0.08) live = true;
+        else { P.off[i] = P.vel[i] = P.tilt[i] = P.tv[i] = P.amp[i] = 0; }
+      }
+      if (P.sheenTo !== null) {
+        if (P.sheen === null) P.sheen = G.x + G.w * 0.2;
+        P.sheen += (P.sheenTo - P.sheen) * 0.12;
+        if (Math.abs(P.sheenTo - P.sheen) > 0.5) live = true;
+      }
+    }
+    draw();
+    if (live) wake();
+  }
+  function wake() { if (!raf) raf = requestAnimationFrame(step); }
+
+  /* ---------- hands ---------- */
+  function setTip(v) { v = Math.max(0, Math.min(MAXTIP, Math.round(v))); if (v !== S.tip) { S.tip = v; update(); } }
+  function moveWall(i, pos, dxPx) { // pos: where the wall sits, 0..1 across the tank
+    var lo = 0, k;
+    for (k = 0; k < i; k++) lo += S.w[k];
+    var hi = lo + S.w[i] + S.w[i + 1];
+    pos = Math.max(lo + MINW, Math.min(hi - MINW, pos));
+    S.w[i] = pos - lo; S.w[i + 1] = hi - pos;
+    if (!RM.matches && dxPx) { // squeezed side rises, both lean with the push
+      var d = Math.max(-6, Math.min(6, dxPx * 0.25));
+      P.off[i] -= d; P.off[i + 1] += d; P.tv[i] += d * 0.5; P.tv[i + 1] += d * 0.5;
+    }
+    update(false);
+  }
+  function dragWall(el, i) {
+    var lastX = 0;
+    el.addEventListener("pointerdown", function (e) {
+      el.setPointerCapture(e.pointerId); el.classList.add("drag"); lastX = e.clientX; e.preventDefault(); el.focus();
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (!el.classList.contains("drag")) return;
+      var r = stage.getBoundingClientRect();
+      moveWall(i, (e.clientX - r.left - G.ix) / G.iw, e.clientX - lastX); lastX = e.clientX;
+    });
+    ["pointerup", "pointercancel"].forEach(function (t) { el.addEventListener(t, function () { el.classList.remove("drag"); }); });
+    el.addEventListener("keydown", function (e) {
+      var d = { ArrowLeft: -0.01, ArrowDown: -0.01, ArrowRight: 0.01, ArrowUp: 0.01, PageDown: -0.05, PageUp: 0.05 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      var lo = 0; for (var k = 0; k <= i; k++) lo += S.w[k];
+      moveWall(i, lo + d, d * 400);
+    });
+  }
+  tab.addEventListener("pointerdown", function (e) { tab.setPointerCapture(e.pointerId); tab.classList.add("drag"); e.preventDefault(); tab.focus(); });
+  tab.addEventListener("pointermove", function (e) {
+    if (!tab.classList.contains("drag")) return;
+    var r = stage.getBoundingClientRect();
+    setTip((G.billY - (e.clientY - r.top)) / G.billH * 100);
   });
-  $("#bill").addEventListener("keydown", e => {
-    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-    e.preventDefault();
-    st.bill = Math.min(9999999, Math.max(0, st.bill + (e.key === "ArrowUp" ? 100 : -100) * (e.shiftKey ? 10 : 1)));
-    e.target.value = (st.bill / 100).toFixed(2); $("#billErr").hidden = true; e.target.setAttribute("aria-invalid", "false"); touched(); kick();
+  ["pointerup", "pointercancel"].forEach(function (t) { tab.addEventListener(t, function () { tab.classList.remove("drag"); }); });
+  tab.addEventListener("keydown", function (e) {
+    var d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key];
+    if (e.key === "Home") { e.preventDefault(); setTip(0); }
+    else if (e.key === "End") { e.preventDefault(); setTip(MAXTIP); }
+    else if (d) { e.preventDefault(); setTip(S.tip + d); }
   });
-  $("#bill").addEventListener("blur", e => { if ($("#billErr").hidden) e.target.value = (st.bill / 100).toFixed(2); });
-  $("#round").addEventListener("change", e => { st.round = e.target.checked; kick(); });
-  $("#more").addEventListener("click", () => {
-    if (people.length >= MAXN) return;
-    addPerson(false); build(); kick(); say(people[people.length - 1].name + " added. " + people.length + " friends.");
-    if ($("#more").disabled) $("#less").focus();
-  });
-  $("#less").addEventListener("click", () => {
-    if (people.length <= MINN) return;
-    const p = people[people.length - 1]; removePerson(p.id); build(); kick(); say(p.name + " removed. " + people.length + " friends.");
-    if ($("#less").disabled) $("#more").focus();
-  });
-  $("#even").addEventListener("click", () => { evenOut(); $("#more").disabled ? $("#less").focus() : $("#more").focus(); });
-  $("#copy").addEventListener("click", async () => {
-    const c = compute();
-    const lines = people.map((p, i) => p.name + "  " + money(c.pay[i]) + "  (" + money(c.bills[i]) + " + " + money(c.tips[i]) + " tip)");
-    lines.push("Bill " + money(st.bill) + " + tip " + money(c.tip) + " = " + money(c.total));
-    try { await navigator.clipboard.writeText(lines.join("\n")); say("Copied " + people.length + " amounts and the total."); }
-    catch (err) { say("Copying is blocked here. Read the amounts off the slabs."); }
+  stage.addEventListener("pointermove", function (e) {
+    if (!G) return;
+    P.sheenTo = e.clientX - stage.getBoundingClientRect().left; wake();
   });
 
-  // the lamp follows the pointer over the table
-  stage.addEventListener("pointermove", e => {
-    if (e.pointerType === "touch") return;
-    const r = stage.getBoundingClientRect();
-    light.home = false; light.tx = e.clientX - r.left; light.ty = e.clientY - r.top; kick();
+  $("tipMinus").addEventListener("click", function () { setTip(S.tip - 1); });
+  $("tipPlus").addEventListener("click", function () { setTip(S.tip + 1); });
+  $("frPlus").addEventListener("click", function () {
+    var n = S.w.length; if (n >= MAXN) return;
+    S.w = S.w.map(function (x) { return x * n / (n + 1); }); S.w.push(1 / (n + 1));
+    var free = POOL.filter(function (p) { return S.names.indexOf(p) < 0; });
+    S.names.push(free[0] || "Friend " + (n + 1));
+    build(); P.amp[n] = RM.matches ? 0 : 4; update(false);
   });
-  stage.addEventListener("pointerleave", () => { light.home = true; kick(); });
-  addEventListener("resize", () => { cache.clear(); kick(); });
-  narrow.addEventListener("change", () => { labels(); kick(); });
+  $("frMinus").addEventListener("click", function () {
+    var n = S.w.length; if (n <= MINN) return;
+    S.w.pop(); S.names.pop();
+    var sum = S.w.reduce(function (a, b) { return a + b; }, 0);
+    S.w = S.w.map(function (x) { return x / sum; });
+    build(); update(false);
+  });
+  $("even").addEventListener("click", function () {
+    var n = S.w.length; S.w = S.w.map(function () { return 1 / n; });
+    if (!RM.matches) for (var i = 0; i < n; i++) { P.tv[i] += (i % 2 ? 1 : -1) * 2; P.amp[i] = 3; }
+    update(false);
+  });
+  $("round").addEventListener("change", function (e) { S.round = e.target.checked; update(); });
+  $("bill").addEventListener("input", function (e) {
+    var raw = e.target.value.replace(/[$,\s]/g, ""), err = $("billErr");
+    if (/^\d{1,6}(\.\d{0,2})?$/.test(raw) || /^\.\d{1,2}$/.test(raw)) {
+      S.bill = Math.round(parseFloat(raw) * 100);
+      e.target.removeAttribute("aria-invalid"); err.textContent = ""; update();
+    } else if (raw === "") {
+      S.bill = 0; e.target.removeAttribute("aria-invalid"); err.textContent = ""; update();
+    } else {
+      e.target.setAttribute("aria-invalid", "true");
+      err.textContent = "Type the bill as a number with up to two decimals, like 84.50.";
+    }
+  });
 
-  for (let i = 0; i < 4; i++) addPerson(true);
-  people.forEach(p => { p.x = p.w; });
-  tipEvents();
-  build();
-  setTip(st.tip);
-  frame();
+  /* ---------- start ---------- */
+  function refit() { measure(); P.tipH = null; update(false); draw(); }
+  readColours(); measure(); build();
+  R = calc(); P.tipH = tipHeight();
+  if (!RM.matches) for (var i = 0; i < S.w.length; i++) { P.off[i] = -10 - i * 2; P.amp[i] = 3; } // the pour settles once
+  layout(); draw(); wake();
+  if (window.ResizeObserver) new ResizeObserver(refit).observe(stage); else window.addEventListener("resize", refit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { readColours(); wake(); });
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  var retheme = function () { readColours(); wake(); };
+  if (mq.addEventListener) mq.addEventListener("change", retheme);
+  new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 })();
 </script>
 </body>

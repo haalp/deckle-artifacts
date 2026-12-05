@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monthly Budget Glass</title>
+<!-- material: a wide glass tank holding a density column, one layer of liquid per envelope; thick walls, etched graduations, a meniscus, a coloured shadow where light passes through the liquid
+     light:    one lamp, upper left; the sheen on the glass follows the pointer, and the coloured shadow on the bench shrinks as the money drains
+     bold:     the whole stage is the tank, and the figure for money left is set as tall as a hand inside it, changing colour where the liquid crosses it and losing weight as the month is spent
+     at rest:  the tank is lit and part drained on day 21, with the level line of every day so far etched on the glass and the even-pace line running under the surface -->
+<!-- concept map
+     tank, full            = the month's spending money (take-home less rent and savings)
+     one layer of liquid   = what is left in one envelope
+     top layer             = the buffer, which drains first when another envelope overspends
+     etched stepped line   = the level at the end of each day so far
+     dashed diagonal       = an even pace from full on the 1st to empty on the 30th
+     ruler under the tank  = the days; its bars are that day's spending -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* language: bench glass. Enamel bench, one tank, liquid ramp from cobalt to sea green, vermilion for the day and the pace.
+     layout: the tank fills the stage; the day ruler sits under it on the same scale; envelopes in a side sheet. */
+  --bench: #e4eaed;
+  --bench-hi: #f3f6f7;
+  --sheet: #f6f8f9;
+  --ink: #0f1c24;
+  --ink-2: #475862;
+  --rule: #c2cdd3;
+  --glass-edge: #8499a4;
+  --glint: #ffffff;
+  --shade: #0a1820;
+  --liq-deep: #1b3fae;
+  --liq-light: #0d7f72;
+  --on-liq: #ffffff;
+  --accent: #d8401f;
+  --accent-ink: #a82c11;
+  --font-display: "Bricolage Grotesque", "Avenir Next Condensed", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bench: #0b1317;
+    --bench-hi: #16232a;
+    --sheet: #111c22;
+    --ink: #e4edf0;
+    --ink-2: #93a6b0;
+    --rule: #25353e;
+    --glass-edge: #5f7682;
+    --glint: #eaf6ff;
+    --shade: #000408;
+    --liq-deep: #4d7dff;
+    --liq-light: #35d6b4;
+    --on-liq: #05121a;
+    --accent: #ff6b45;
+    --accent-ink: #ff8f72;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bench: #0b1317;
+  --bench-hi: #16232a;
+  --sheet: #111c22;
+  --ink: #e4edf0;
+  --ink-2: #93a6b0;
+  --rule: #25353e;
+  --glass-edge: #5f7682;
+  --glint: #eaf6ff;
+  --shade: #000408;
+  --liq-deep: #4d7dff;
+  --liq-light: #35d6b4;
+  --on-liq: #05121a;
+  --accent: #ff6b45;
+  --accent-ink: #ff8f72;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bench);
+  background-image: radial-gradient(120% 90% at 8% -10%, var(--bench-hi), var(--bench) 62%);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.35;
+}
+body::before { /* grain on the enamel */
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .07; z-index: 5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono, .lab { font-family: var(--font-mono); font-size: 11px; letter-spacing: .02em; color: var(--ink-2); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 24rem; }
+
+/* stage */
+.stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.stage-head {
+  position: absolute; z-index: 2; top: 0; left: 0; right: 0;
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 28px;
+  padding: 20px 28px 0;
+}
+h1 { font-size: 1.6rem; font-weight: 640; letter-spacing: -.02em; line-height: 1.05; font-stretch: 88%; text-wrap: balance; }
+h1 span { font-weight: 300; }
+.sample { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); margin-top: 5px; }
+.key { display: flex; gap: 18px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); padding-bottom: 6px; }
+.key li { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.key i { width: 22px; height: 0; border-top: 1.5px solid var(--ink-2); }
+.key .k-pace i { border-top: 1.5px dashed var(--accent); }
+.daybox { display: flex; align-items: center; gap: 8px; }
+.daybox output { font-family: var(--font-mono); font-size: 13px; font-weight: 500; min-width: 6.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.btn {
+  font-family: var(--font-mono); font-size: 11px; padding: 6px 10px; border-radius: 3px; cursor: pointer;
+  background: var(--sheet); border: 1px solid var(--rule); border-bottom-color: var(--glass-edge);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--shade) 14%, transparent);
+}
+.btn:hover { border-color: var(--glass-edge); }
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn:disabled { opacity: .45; cursor: default; }
+#glass { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+#ruler {
+  position: absolute; z-index: 2; height: 54px; display: flex; cursor: ew-resize; touch-action: none; user-select: none;
+  border-top: 1px solid var(--glass-edge);
+}
+#ruler .d { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; border-left: 1px solid var(--rule); }
+#ruler .d:first-child { border-left-color: var(--glass-edge); }
+#ruler .d:last-child { border-right: 1px solid var(--glass-edge); }
+#ruler .d.we { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+#ruler .d i { display: block; width: 56%; min-height: 0; background: transparent; border: 1px solid var(--glass-edge); border-top: 0; }
+#ruler .d.past i { background: var(--ink); border-color: var(--ink); }
+#ruler .d b { position: absolute; bottom: 2px; font: 400 10px/1 var(--font-mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+#ruler .d.cur b { color: var(--ink); font-weight: 500; }
+#ruler .d.cur::after {
+  content: ""; position: absolute; right: -2px; top: -7px; bottom: 0; width: 3px; background: var(--accent); border-radius: 1px;
+}
+#ruler.narrow .d b { display: none; }
+#ruler.narrow .d:nth-child(5n) b, #ruler.narrow .d:first-child b { display: block; }
+.hint { position: absolute; z-index: 2; font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); }
+
+/* side sheet */
+.panel {
+  min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 20px 20px 16px;
+  background: var(--sheet); border-left: 1px solid var(--rule);
+  box-shadow: -14px 0 30px -22px color-mix(in srgb, var(--shade) 55%, transparent);
+  position: relative; z-index: 3;
+}
+.ledger { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; font-size: 13px; }
+.ledger dt { color: var(--ink-2); }
+.ledger dd { font-family: var(--font-mono); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.ledger .sum { border-top: 1px solid var(--ink); padding-top: 4px; margin-top: 2px; color: var(--ink); font-weight: 640; }
+.status { font-size: 13px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 3px; }
+.status strong { font-weight: 640; }
+.status.behind strong { color: var(--accent-ink); }
+h2 { font-size: 1rem; font-weight: 640; letter-spacing: -.01em; display: flex; justify-content: space-between; align-items: baseline; }
+h2 small { font: 400 11px var(--font-mono); color: var(--ink-2); }
+#list { border-top: 1px solid var(--rule); }
+.row {
+  display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 3px; align-items: center;
+  padding: 5px 8px 6px; border-bottom: 1px solid var(--rule); cursor: pointer; position: relative;
+}
+.row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.row[aria-selected="true"] { background: var(--ink); color: var(--sheet); }
+.row .sw { width: 12px; height: 12px; border-radius: 2px; box-shadow: inset 0 2px 0 color-mix(in srgb, var(--glint) 40%, transparent); }
+.row .nm { font-size: 14px; font-weight: 520; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .amt { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+.row .meter { grid-column: 2; height: 4px; background: color-mix(in srgb, currentColor 18%, transparent); position: relative; }
+.row .meter .fill { position: absolute; left: 0; top: 0; bottom: 0; background: currentColor; }
+.row .meter .pace { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--accent); }
+.row .sub { font-family: var(--font-mono); font-size: 11px; opacity: .78; text-align: right; white-space: nowrap; }
+.row.over .sub { opacity: 1; font-weight: 500; }
+.detail { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.detail-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+h3 { font-size: 1rem; font-weight: 640; }
+.field { display: grid; gap: 3px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); }
+.field span.box { display: flex; align-items: center; gap: 4px; border: 1px solid var(--glass-edge); border-radius: 3px; padding: 0 8px; background: var(--bench-hi); color: var(--ink); }
+.field input { width: 5.2em; border: 0; background: transparent; padding: 5px 0; font-family: var(--font-mono); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.field input:focus-visible { outline-offset: 6px; }
+.entries {
+  flex: 1 1 auto; min-height: 3.5rem; overflow-y: auto; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  scrollbar-width: thin; scrollbar-color: var(--glass-edge) transparent;
+}
+.entries li { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) auto; gap: 8px; padding: 4px 8px; font-size: 13px; border-bottom: 1px dotted var(--rule); }
+.entries li:last-child { border-bottom: 0; }
+.entries .when, .entries .amt { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; align-self: center; }
+.entries .amt { color: var(--ink); }
+.entries .empty { display: block; color: var(--ink-2); padding: 10px 8px; }
+#dTotal { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: transform 90ms ease-out, border-color 120ms ease-out; }
+  .row { transition: background-color 120ms ease-out; }
+  .row .meter .fill { transition: width 260ms cubic-bezier(.2, .7, .2, 1); }
+  .row .meter .pace { transition: left 260ms cubic-bezier(.2, .7, .2, 1); }
+}
+
+@media (max-width: 960px) {
+  html, body { height: auto; }
+  .app { height: auto; display: block; }
+  .stage { height: 600px; }
+  .stage-head { padding: 16px 16px 0; }
+  .key { order: 3; }
+  .panel { border-left: 0; border-top: 1px solid var(--rule); padding: 16px; }
+  .entries { max-height: 16rem; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage" id="stage" aria-label="The glass">
+    <header class="stage-head" id="head">
+      <div>
+        <h1>Spending money <span>November 2026</span></h1>
+        <p class="sample">Sample data, not a real account</p>
+      </div>
+      <ul class="key" aria-label="Lines etched on the glass">
+        <li class="k-level"><i></i>level at each day's end</li>
+        <li class="k-pace"><i></i>even pace</li>
+      </ul>
+      <div class="daybox">
+        <span class="lab" id="dayLab">Day shown</span>
+        <button class="btn" id="prev" type="button">&larr; Earlier</button>
+        <output id="dayOut" for="ruler"></output>
+        <button class="btn" id="next" type="button">Later &rarr;</button>
+      </div>
+    </header>
+    <canvas id="glass" role="img" aria-label="Tank of spending money"></canvas>
+    <div id="ruler" role="slider" tabindex="0" aria-labelledby="dayLab" aria-valuemin="1" aria-valuemax="30" aria-valuenow="21"></div>
+    <p class="hint" id="hint">Drag the ruler or press &larr; &rarr; on it to move the day. Bars are each day's spending. Click a layer to open its envelope.</p>
+    <p class="sr" id="live" aria-live="polite"></p>
+  </section>
+
+  <aside class="panel" aria-label="Envelopes">
+    <dl class="ledger">
+      <dt>Take-home pay</dt><dd>$3,800</dd>
+      <dt>Rent, paid on the 1st</dt><dd>&minus;$1,450</dd>
+      <dt>Savings, moved on the 1st</dt><dd>&minus;$400</dd>
+      <dt class="sum">Spending money, a full glass</dt><dd class="sum" id="capOut"></dd>
+    </dl>
+    <p class="status" id="status"></p>
+    <h2>Envelopes <small>top of the glass first</small></h2>
+    <ul id="list" role="listbox" tabindex="0" aria-label="Envelopes, top of the glass first"></ul>
+    <section class="detail" aria-live="off">
+      <div class="detail-head">
+        <h3 id="dName"></h3>
+        <label class="field" for="budget">Monthly budget
+          <span class="box">$<input id="budget" type="number" min="0" max="5000" step="10" inputmode="numeric"></span>
+        </label>
+      </div>
+      <ul class="entries" id="entries" tabindex="0" aria-label="Entries in this envelope"></ul>
+      <p id="dTotal"></p>
+    </section>
+  </aside>
+</div>
+
+<script>
+(() => {
+  // ---------- sample data ----------
+  const YEAR = 2026, MONTH = 10, DAYS = 30; // November 2026
+  const TAKE_HOME = 3800, SET_ASIDE = 1450 + 400;
+  // bottom of the glass first
+  const CATS = [
+    { id: 'groc',   name: 'Groceries',               budget: 520 },
+    { id: 'bills',  name: 'Bills and subscriptions', budget: 280 },
+    { id: 'eat',    name: 'Eating out',              budget: 260 },
+    { id: 'fun',    name: 'Fun',                     budget: 240 },
+    { id: 'trans',  name: 'Transport',               budget: 180 },
+    { id: 'home',   name: 'Household',               budget: 150 },
+    { id: 'health', name: 'Health',                  budget: 120 },
+    { id: 'else',   name: 'Everything else',         budget: 200 }
+  ];
+  const TX = [
+    [1,'trans','Monthly bus pass',64],[2,'groc','Weekly shop',96.40],[2,'eat','Coffee',4.20],[3,'bills','Phone plan',38],
+    [3,'fun','Cinema',14],[4,'eat','Lunch, noodle bar',13.50],[4,'home','Cleaning supplies',18.60],[5,'groc','Bakery',12.50],
+    [5,'health','Pharmacy',16.40],[6,'trans','Bike repair',35],[6,'else','Birthday gift',35],[7,'eat','Dinner for two',68],
+    [8,'bills','Electricity',86],[8,'fun','Paperback',11.99],[9,'groc','Weekly shop',104.15],[10,'eat','Coffee and pastry',7.80],
+    [10,'home','Light bulbs',9.90],[11,'trans','Train, day return',28.40],[12,'bills','Internet',55],[12,'eat','Takeaway pizza',24],
+    [13,'groc','Market stall',23],[13,'health','Gym, monthly',39],[14,'eat','Birthday dinner',92],[14,'fun','Concert ticket',58],
+    [15,'bills','Streaming, two services',27],[15,'else','Haircut',28],[16,'groc','Weekly shop',88.70],[16,'home','Laundry',12],
+    [17,'eat','Lunch',11.90],[18,'trans','Taxi home',17.50],[19,'groc','Corner shop',14.20],[19,'eat','Takeaway curry',31.50],
+    [20,'bills','Water',41],[20,'fun','Board game',32.50],[21,'eat','Brunch',27],[22,'home','Frying pan',34],
+    [22,'health','Dentist check-up',55],[23,'groc','Weekly shop',101.35],[23,'else','Dry cleaning, coat',19],[24,'eat','Coffee',4.20],
+    [25,'trans','Train, day return',28.40],[26,'bills','Cloud storage',3],[27,'groc','Market stall',19.50],[27,'fun','Museum',16],
+    [28,'eat','Dinner',46],[29,'home','Laundry',12],[29,'else','Postage',8.40],[30,'groc','Weekly shop',72.80]
+  ];
+
+  // ---------- state ----------
+  let day = 21, sel = 'groc';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = (s) => document.querySelector(s);
+  const stage = $('#stage'), head = $('#head'), canvas = $('#glass'), ctx = canvas.getContext('2d');
+  const ruler = $('#ruler'), hint = $('#hint'), list = $('#list');
+
+  const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const WDL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const dow = (d) => new Date(YEAR, MONTH, d).getDay();
+  const dateShort = (d) => WD[dow(d)] + ' ' + d + ' Nov';
+  const fmt0 = (n) => (n < -0.5 ? '−' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+  const fmt2 = (n) => '$' + n.toFixed(2);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const cap = () => CATS.reduce((a, c) => a + c.budget, 0);
+  const spentBy = (id, d) => TX.reduce((a, t) => a + (t[1] === id && t[0] <= d ? t[3] : 0), 0);
+  const spentOn = (d) => TX.reduce((a, t) => a + (t[0] === d ? t[3] : 0), 0);
+
+  function stateAt(d) {
+    const rem = CATS.map((c) => c.budget - spentBy(c.id, d));
+    const layers = rem.map((r) => Math.max(0, r));
+    let over = rem.reduce((a, r) => a + Math.max(0, -r), 0);
+    const lent = CATS.map(() => 0);
+    for (let i = layers.length - 1; i >= 0 && over > 0.001; i--) { // the top of the glass drains first
+      const t = Math.min(layers[i], over); layers[i] -= t; lent[i] = t; over -= t;
+    }
+    const net = rem.reduce((a, r) => a + r, 0);
+    return { rem, layers, lent, net };
+  }
+  const paceAt = (d) => cap() * (1 - d / DAYS);
+
+  // ---------- colour ----------
+  let T = {};
+  function hex(h) { h = h.trim().replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
+  const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  function readTokens() {
+    const cs = getComputedStyle(document.documentElement);
+    const g = (n) => cs.getPropertyValue(n).trim();
+    ['bench', 'ink', 'ink-2', 'rule', 'glass-edge', 'glint', 'shade', 'liq-deep', 'liq-light', 'on-liq', 'accent', 'accent-ink']
+      .forEach((n) => { T[n] = hex(g('--' + n)); });
+    T.display = g('--font-display'); T.mono = g('--font-mono');
+  }
+  const layerColour = (i) => mix(T['liq-deep'], T['liq-light'], i / (CATS.length - 1));
+
+  // ---------- geometry ----------
+  let W = 0, H = 0, V = null, I = null, narrow = false;
+  function layout() {
+    const r = stage.getBoundingClientRect();
+    W = Math.max(280, r.width); H = Math.max(360, r.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    narrow = W < 640;
+    const top = head.offsetHeight + (narrow ? 20 : 30);
+    const left = narrow ? 56 : 92, right = narrow ? 16 : 214, bottom = narrow ? 128 : 112;
+    V = { x: left, y: top, w: W - left - right, h: H - top - bottom };
+    const wall = 7;
+    I = { x: V.x + wall, y: V.y, w: V.w - wall * 2, h: V.h - wall };
+    ruler.style.left = I.x + 'px'; ruler.style.width = I.w + 'px'; ruler.style.top = (V.y + V.h + 12) + 'px';
+    ruler.classList.toggle('narrow', I.w / DAYS < 17);
+    hint.style.left = (narrow ? 16 : I.x) + 'px'; hint.style.right = '16px'; hint.style.top = (V.y + V.h + 12 + 54 + 8) + 'px';
+    sheen.x = sheen.t = I.x + I.w * 0.16;
+  }
+
+  // ---------- motion state ----------
+  let disp = null, dispNet = 0, tgt = null;
+  const s1 = { x: 0, v: 0 }, s2 = { x: 0, v: 0 }, sheen = { x: 0, t: 0 };
+  let raf = 0;
+  function kick(deltaAmount) {
+    if (reduced.matches || !I) return;
+    const px = Math.abs(deltaAmount) * (I.h * 0.95 / cap());
+    const dir = deltaAmount < 0 ? 1 : -1;
+    s1.v += dir * clamp(px * 0.012, 0.12, 0.5);
+    s2.v += dir * clamp(px * 0.008, 0.08, 0.35);
+  }
+  function run() { if (!raf) raf = requestAnimationFrame(tick); }
+  function tick() {
+    raf = 0;
+    let busy = false;
+    if (reduced.matches) {
+      disp = tgt.layers.slice(); dispNet = tgt.net; s1.x = s1.v = s2.x = s2.v = 0; sheen.x = sheen.t;
+    } else {
+      for (let i = 0; i < disp.length; i++) {
+        const d = tgt.layers[i] - disp[i];
+        if (Math.abs(d) > 0.3) { disp[i] += d * 0.16; busy = true; } else disp[i] = tgt.layers[i];
+      }
+      const dn = tgt.net - dispNet;
+      if (Math.abs(dn) > 0.5) { dispNet += dn * 0.2; busy = true; } else dispNet = tgt.net;
+      s1.v = (s1.v + (0 - s1.x) * 0.05) * 0.94; s1.x += s1.v;
+      s2.v = (s2.v + (0 - s2.x) * 0.12) * 0.92; s2.x += s2.v;
+      if (Math.abs(s1.x) + Math.abs(s1.v) + Math.abs(s2.x) + Math.abs(s2.v) > 0.004) busy = true; else { s1.x = s1.v = s2.x = s2.v = 0; }
+      const ds = sheen.t - sheen.x;
+      if (Math.abs(ds) > 0.5) { sheen.x += ds * 0.12; busy = true; } else sheen.x = sheen.t;
+    }
+    draw();
+    if (busy) run();
+  }
+
+  // ---------- drawing ----------
+  function tankPath(x, y, w, h, rb) {
+    const p = new Path2D();
+    p.moveTo(x, y); p.lineTo(x, y + h - rb); p.quadraticCurveTo(x, y + h, x + rb, y + h);
+    p.lineTo(x + w - rb, y + h); p.quadraticCurveTo(x + w, y + h, x + w, y + h - rb); p.lineTo(x + w, y); p.closePath();
+    return p;
+  }
+  const hitLayers = [];
+  function draw() {
+    if (!V) return;
+    const C = cap(), bottom = I.y + I.h, scale = I.h * 0.95 / C;
+    const yOf = (amt) => bottom - amt * scale;
+    const xOf = (d) => I.x + (d / DAYS) * I.w;
+    const total = disp.reduce((a, v) => a + v, 0);
+    const wob = (x, f) => { const xn = ((x - I.x) / I.w) * 2 - 1; return (s1.x * xn * 15 + s2.x * Math.cos(Math.PI * xn) * 7) * f; };
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineJoin = 'round';
+
+    // 1. shadows on the bench: the glass, then the colour the light picks up in the liquid
+    const frac = clamp(total / C, 0, 1);
+    ctx.save();
+    ctx.shadowColor = rgba(T.shade, 0.3); ctx.shadowBlur = 34; ctx.shadowOffsetX = 9000 + 22; ctx.shadowOffsetY = 20;
+    ctx.fillStyle = rgba(T.shade, 1);
+    ctx.fillRect(V.x - 9000 + 8, V.y + V.h - 26, V.w - 4, 30);
+    const mid = mix(T['liq-deep'], T['liq-light'], 0.4);
+    ctx.shadowColor = rgba(mid, 0.2 + 0.5 * frac); ctx.shadowBlur = 46; ctx.shadowOffsetX = 9000 + 40; ctx.shadowOffsetY = 34;
+    ctx.fillRect(V.x - 9000 + 30, V.y + V.h - 20 - 60 * frac, V.w * (0.5 + 0.45 * frac), 26 + 60 * frac);
+    ctx.restore();
+
+    // 2. glass body
+    const outer = tankPath(V.x, V.y, V.w, V.h, 30), inner = tankPath(I.x, I.y, I.w, I.h, 23);
+    let g = ctx.createLinearGradient(V.x, 0, V.x + V.w, 0);
+    g.addColorStop(0, rgba(T.glint, 0.5)); g.addColorStop(0.08, rgba(T.glint, 0.16)); g.addColorStop(0.5, rgba(T.shade, 0.03));
+    g.addColorStop(0.93, rgba(T.shade, 0.07)); g.addColorStop(1, rgba(T.shade, 0.16));
+    ctx.fillStyle = g; ctx.fill(outer);
+
+    // 3. liquid
+    ctx.save(); ctx.clip(inner);
+    hitLayers.length = 0;
+    let cum = 0, selBand = null;
+    const surface = [];
+    for (let i = 0; i < CATS.length; i++) {
+      const lo = cum, hi = cum + disp[i]; cum = hi;
+      const fLo = lo < 0.01 ? 0 : 0.45, fHi = hi >= total - 0.01 ? 1 : 0.45;
+      if (CATS[i].id === sel) selBand = { lo, hi, fLo, fHi, i };
+      if (disp[i] < 0.4) continue;
+      hitLayers.push({ id: CATS[i].id, y0: yOf(hi), y1: yOf(lo) });
+      const col = layerColour(i);
+      const p = new Path2D();
+      for (let x = I.x; x <= I.x + I.w + 6; x += 6) { const y = yOf(hi) + wob(x, fHi); x === I.x ? p.moveTo(x, y) : p.lineTo(x, y); }
+      for (let x = I.x + I.w + 6; x >= I.x - 6; x -= 6) p.lineTo(x, yOf(lo) + wob(x, fLo) + 0.6);
+      p.closePath();
+      const lg = ctx.createLinearGradient(0, yOf(hi), 0, yOf(lo));
+      lg.addColorStop(0, rgba(mix(col, T.glint, 0.16), 1)); lg.addColorStop(1, rgba(mix(col, T.shade, 0.1), 1));
+      ctx.fillStyle = lg; ctx.fill(p);
+      if (CATS[i].id === sel) { ctx.fillStyle = rgba(T.glint, 0.2); ctx.fill(p); }
+      // interface line
+      ctx.beginPath();
+      for (let x = I.x; x <= I.x + I.w + 6; x += 6) { const y = yOf(hi) + wob(x, fHi); x === I.x ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      ctx.strokeStyle = rgba(T.glint, fHi === 1 ? 0.95 : 0.3); ctx.lineWidth = fHi === 1 ? 2 : 1; ctx.stroke();
+    }
+    // the body of liquid as one shape, for the surface and for splitting the figure
+    const liquid = new Path2D();
+    for (let x = I.x - 6; x <= I.x + I.w + 6; x += 6) { const y = yOf(total) + wob(x, 1); x === I.x - 6 ? liquid.moveTo(x, y) : liquid.lineTo(x, y); }
+    liquid.lineTo(I.x + I.w + 6, bottom + 4); liquid.lineTo(I.x - 6, bottom + 4); liquid.closePath();
+    if (total > 0.4) {
+      // meniscus seen from below, and the roundness of the volume
+      ctx.save(); ctx.clip(liquid);
+      const sy = yOf(total);
+      let mg = ctx.createLinearGradient(0, sy - 16, 0, sy + 22);
+      mg.addColorStop(0, rgba(T.glint, 0)); mg.addColorStop(0.45, rgba(T.glint, 0.34)); mg.addColorStop(1, rgba(T.glint, 0));
+      ctx.fillStyle = mg; ctx.fillRect(I.x, sy - 16, I.w, 40);
+      let vg = ctx.createLinearGradient(I.x, 0, I.x + I.w, 0);
+      vg.addColorStop(0, rgba(T.glint, 0.26)); vg.addColorStop(0.3, rgba(T.glint, 0)); vg.addColorStop(0.72, rgba(T.shade, 0)); vg.addColorStop(1, rgba(T.shade, 0.3));
+      ctx.fillStyle = vg; ctx.fillRect(I.x, I.y, I.w, I.h);
+      let bg = ctx.createLinearGradient(0, bottom - 40, 0, bottom);
+      bg.addColorStop(0, rgba(T.shade, 0)); bg.addColorStop(1, rgba(T.shade, 0.28));
+      ctx.fillStyle = bg; ctx.fillRect(I.x, bottom - 40, I.w, 40);
+      // the day's line, standing in the liquid
+      ctx.strokeStyle = rgba(T['on-liq'], 0.55); ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
+      ctx.beginPath(); ctx.moveTo(xOf(day) + 0.5, I.y); ctx.lineTo(xOf(day) + 0.5, bottom); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+    }
+    // selected layer: bright edges
+    if (selBand && selBand.hi - selBand.lo >= 0.4) {
+      ctx.strokeStyle = rgba(T['on-liq'], 0.9); ctx.lineWidth = 1.25;
+      [[selBand.hi, selBand.fHi], [selBand.lo, selBand.fLo]].forEach(([a, f]) => {
+        ctx.beginPath();
+        for (let x = I.x; x <= I.x + I.w + 6; x += 6) { const y = yOf(a) + wob(x, f); x === I.x ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+        ctx.stroke();
+      });
+    }
+    // 4. sheen on the glass, following the pointer
+    const sx = clamp(sheen.x, I.x + 20, I.x + I.w - 20);
+    let sg = ctx.createLinearGradient(sx - 34, 0, sx + 34, 0);
+    sg.addColorStop(0, rgba(T.glint, 0)); sg.addColorStop(0.5, rgba(T.glint, 0.3)); sg.addColorStop(1, rgba(T.glint, 0));
+    ctx.fillStyle = sg; ctx.fillRect(sx - 34, I.y, 68, I.h);
+    sg = ctx.createLinearGradient(sx + 48, 0, sx + 60, 0);
+    sg.addColorStop(0, rgba(T.glint, 0)); sg.addColorStop(0.5, rgba(T.glint, 0.13)); sg.addColorStop(1, rgba(T.glint, 0));
+    ctx.fillStyle = sg; ctx.fillRect(sx + 48, I.y, 12, I.h);
+    ctx.restore();
+
+    // 5. edges and rim
+    ctx.strokeStyle = rgba(T['glass-edge'], 0.95); ctx.lineWidth = 1.5; ctx.stroke(outer);
+    ctx.strokeStyle = rgba(T['glass-edge'], 0.45); ctx.lineWidth = 1; ctx.stroke(inner);
+    ctx.strokeStyle = rgba(T.glint, 0.85); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(V.x + 2.5, V.y + 4); ctx.lineTo(V.x + 2.5, V.y + V.h - 34); ctx.stroke();
+    ctx.fillStyle = rgba(T['glass-edge'], 1);
+    ctx.fillRect(V.x - 5, V.y - 5, 17, 5); ctx.fillRect(V.x + V.w - 12, V.y - 5, 17, 5);
+    ctx.fillStyle = rgba(T.glint, 0.7); ctx.fillRect(V.x - 5, V.y - 5, 17, 1.5);
+
+    // 6. graduations, in dollars
+    ctx.font = '400 11px ' + T.mono; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+    const major = C > 6000 ? 2000 : C > 3000 ? 1000 : 500, minor = major / 5;
+    for (let a = 0; a <= C + 0.01; a += minor) {
+      const y = Math.round(yOf(a)) + 0.5, isMajor = Math.abs(a % major) < 0.01, isHalf = Math.abs(a % (major / 2)) < 0.01;
+      if (y > bottom - 14) { if (!isMajor) continue; }
+      const len = isMajor ? 26 : isHalf ? 16 : 9;
+      const inLiquid = a < total;
+      ctx.strokeStyle = inLiquid ? rgba(T['on-liq'], 0.7) : rgba(T['glass-edge'], 1); ctx.lineWidth = 1;
+      const x0 = I.x + (y > bottom - 20 ? 14 : 0);
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + len, y); ctx.stroke();
+      if (isMajor) { ctx.fillStyle = rgba(T['ink-2'], 1); ctx.fillText('$' + a.toLocaleString('en-US'), V.x - 10, y); }
+    }
+    if (C % major > major * 0.3 || C % major === 0) {
+      const y = Math.round(yOf(C)) + 0.5;
+      ctx.strokeStyle = rgba(T.ink, 1); ctx.beginPath(); ctx.moveTo(I.x - 7, y); ctx.lineTo(I.x, y); ctx.stroke();
+      if (C % major !== 0) { ctx.fillStyle = rgba(T.ink, 1); ctx.fillText('$' + C.toLocaleString('en-US'), V.x - 10, y); }
+    }
+
+    // 7. etched lines: level at each day's end, and an even pace
+    ctx.save(); ctx.clip(inner);
+    ctx.strokeStyle = rgba(T.accent, 1); ctx.lineWidth = 1.25; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.moveTo(xOf(0), yOf(C)); ctx.lineTo(xOf(DAYS), yOf(0)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = rgba(T['ink-2'], 1); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(xOf(0), yOf(C));
+    let prev = C;
+    for (let d = 1; d <= day; d++) {
+      const n = Math.max(0, netAt[d]);
+      ctx.lineTo(xOf(d), yOf(prev)); ctx.lineTo(xOf(d), d === day ? yOf(total) : yOf(n)); prev = n;
+    }
+    ctx.stroke();
+    ctx.restore();
+    const py = yOf(paceAt(day));
+    ctx.fillStyle = rgba(T.accent, 1); ctx.beginPath(); ctx.arc(xOf(day), py, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = rgba(T.glint, 0.9); ctx.lineWidth = 1.25; ctx.stroke();
+
+    // 8. the figure, ink above the surface and light inside the liquid
+    const size = clamp(I.w * 0.2, 54, 156);
+    const wght = Math.round(220 + 560 * clamp(dispNet / C, 0, 1));
+    const fx = I.x + I.w - (narrow ? 16 : 30), fy = V.y + (narrow ? 20 : 30);
+    const figure = (colour, colour2) => {
+      ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.font = '500 ' + (narrow ? 11 : 12) + 'px ' + T.mono; ctx.fillStyle = colour2;
+      ctx.fillText('left to spend, end of ' + dateShort(day), fx, fy + 4);
+      ctx.font = wght + ' ' + size + 'px ' + T.display;
+      try { ctx.fontStretch = 'semi-condensed'; ctx.letterSpacing = (-size * 0.03) + 'px'; } catch (e) {}
+      ctx.fillStyle = colour; ctx.fillText(fmt0(dispNet), fx, fy + 10 + size * 0.84);
+      try { ctx.fontStretch = 'normal'; ctx.letterSpacing = '0px'; } catch (e) {}
+      ctx.font = '400 ' + (narrow ? 11 : 12) + 'px ' + T.mono; ctx.fillStyle = colour2;
+      ctx.fillText(dispNet < 0 ? 'over the month’s spending money' : 'of ' + fmt0(C) + ' spending money', fx, fy + 10 + size * 0.84 + 24);
+    };
+    const neg = dispNet < -0.5;
+    figure(rgba(neg ? T['accent-ink'] : T.ink, 1), rgba(T['ink-2'], 1));
+    ctx.save(); ctx.clip(inner); ctx.clip(liquid);
+    figure(rgba(T['on-liq'], 1), rgba(T['on-liq'], 1));
+    ctx.restore();
+
+    // 9. labels beside the glass
+    if (!narrow) {
+      const bx = V.x + V.w + 12;
+      ctx.font = '400 11px ' + T.mono; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = rgba(T.accent, 1);
+      ctx.beginPath(); ctx.moveTo(V.x + V.w + 2, py); ctx.lineTo(V.x + V.w + 10, py - 5); ctx.lineTo(V.x + V.w + 10, py + 5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = rgba(T['accent-ink'], 1);
+      ctx.fillText('even pace ' + fmt0(paceAt(day)), bx + 8, py);
+      if (selBand) {
+        const yt = yOf(selBand.hi), yb = yOf(selBand.lo);
+        ctx.strokeStyle = rgba(T.ink, 1); ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.moveTo(bx - 6, yt); ctx.lineTo(bx, yt); ctx.lineTo(bx, yb); ctx.lineTo(bx - 6, yb); ctx.stroke();
+        let ly = (yt + yb) / 2;
+        if (Math.abs(ly - py) < 16) ly = py + (ly >= py ? 16 : -16);
+        ly = clamp(ly, V.y + 8, V.y + V.h - 8);
+        const c = CATS[selBand.i];
+        ctx.fillStyle = rgba(T.ink, 1);
+        ctx.fillText(c.name, bx + 8, ly);
+        ctx.fillStyle = rgba(T['ink-2'], 1);
+        ctx.fillText(fmt0(tgt.layers[selBand.i]) + ' left', bx + 8, ly + (ly + 15 > py - 8 && ly < py ? -15 : 15));
+      }
+    }
+  }
+
+  // ---------- side sheet ----------
+  let netAt = [];
+  function rebuildHistory() { netAt = []; for (let d = 0; d <= DAYS; d++) netAt.push(stateAt(d).net); }
+
+  function renderRuler() {
+    const max = Math.max(...Array.from({ length: DAYS }, (_, i) => spentOn(i + 1)));
+    let h = '';
+    for (let d = 1; d <= DAYS; d++) {
+      const w = dow(d), bar = Math.round((spentOn(d) / max) * 30);
+      h += '<span class="d' + (w === 0 || w === 6 ? ' we' : '') + (d <= day ? ' past' : '') + (d === day ? ' cur' : '') + '"><i style="height:' + bar + 'px"></i><b>' + d + '</b></span>';
+    }
+    ruler.innerHTML = h;
+    ruler.setAttribute('aria-valuenow', day);
+    ruler.setAttribute('aria-valuetext', WDL[dow(day)] + ' ' + day + ' November, ' + fmt0(tgt.net) + ' left');
+    $('#dayOut').textContent = dateShort(day);
+    $('#prev').disabled = day <= 1; $('#next').disabled = day >= DAYS;
+  }
+
+  function renderPanel() {
+    const C = cap(), st = tgt;
+    $('#capOut').textContent = fmt0(C);
+    const lead = st.net - paceAt(day), status = $('#status');
+    status.classList.toggle('behind', lead < -0.5);
+    status.innerHTML = 'By the end of ' + dateShort(day) + ' you are <strong>' + fmt0(Math.abs(lead)) + (lead >= -0.5 ? ' ahead of' : ' behind') + '</strong> an even pace, which would leave ' + fmt0(paceAt(day)) + '.';
+    let h = '';
+    for (let i = CATS.length - 1; i >= 0; i--) {
+      const c = CATS[i], spent = c.budget - st.rem[i], over = st.rem[i] < -0.005;
+      const col = layerColour(i);
+      const sub = over ? fmt0(-st.rem[i]) + ' over budget'
+        : st.lent[i] > 0.005 ? 'of ' + fmt0(c.budget) + ', ' + fmt0(st.lent[i]) + ' lent'
+        : 'of ' + fmt0(c.budget);
+      h += '<li class="row' + (over ? ' over' : '') + '" role="option" id="opt-' + c.id + '" data-id="' + c.id + '" aria-selected="' + (c.id === sel) + '">' +
+        '<span class="sw" style="background:' + rgba(col, 1) + '"></span><span class="nm">' + c.name + '</span>' +
+        '<span class="amt">' + fmt0(st.layers[i]) + ' left</span>' +
+        '<span class="meter"><span class="fill" style="width:' + (c.budget ? clamp(spent / c.budget, 0, 1) * 100 : 100) + '%"></span><span class="pace" style="left:' + (day / DAYS) * 100 + '%"></span></span>' +
+        '<span class="sub">' + sub + '</span></li>';
+    }
+    list.innerHTML = h;
+    list.setAttribute('aria-activedescendant', 'opt-' + sel);
+    const ci = CATS.findIndex((c) => c.id === sel), c = CATS[ci];
+    $('#dName').textContent = c.name;
+    const b = $('#budget'); if (document.activeElement !== b) b.value = c.budget;
+    const rows = TX.filter((t) => t[1] === sel && t[0] <= day).sort((a, b2) => b2[0] - a[0]);
+    $('#entries').innerHTML = rows.length
+      ? rows.map((t) => '<li><span class="when">' + dateShort(t[0]) + '</span><span>' + t[2] + '</span><span class="amt">' + fmt2(t[3]) + '</span></li>').join('')
+      : '<li class="empty">Nothing spent on ' + c.name + ' by ' + dateShort(day) + '. Move the day later to see entries.</li>';
+    const spent = spentBy(sel, day);
+    $('#dTotal').textContent = 'Spent ' + fmt2(spent) + ' of ' + fmt0(c.budget) + ' by ' + dateShort(day) + ' · ' + rows.length + (rows.length === 1 ? ' entry' : ' entries');
+    canvas.setAttribute('aria-label', 'Tank of spending money. ' + fmt0(st.net) + ' left of ' + fmt0(C) + ' at the end of ' + dateShort(day) + '. Even pace would leave ' + fmt0(paceAt(day)) + '.');
+  }
+
+  function update(opts) {
+    const before = tgt ? tgt.net : null;
+    tgt = stateAt(day);
+    if (!disp) { disp = tgt.layers.slice(); dispNet = tgt.net; }
+    if (opts && opts.slosh && before !== null) kick(tgt.net - before);
+    renderRuler(); renderPanel(); run();
+  }
+  function setDay(d) { d = clamp(Math.round(d), 1, DAYS); if (d === day) return; day = d; update({ slosh: true }); $('#live').textContent = dateShort(day) + ', ' + fmt0(tgt.net) + ' left'; }
+  function select(id) { if (id === sel) return; sel = id; renderPanel(); run(); }
+
+  // ---------- input ----------
+  $('#prev').addEventListener('click', () => setDay(day - 1));
+  $('#next').addEventListener('click', () => setDay(day + 1));
+  ruler.addEventListener('keydown', (e) => {
+    const k = e.key; let d = day;
+    if (k === 'ArrowLeft' || k === 'ArrowDown') d--; else if (k === 'ArrowRight' || k === 'ArrowUp') d++;
+    else if (k === 'PageDown') d -= 7; else if (k === 'PageUp') d += 7; else if (k === 'Home') d = 1; else if (k === 'End') d = DAYS; else return;
+    e.preventDefault(); setDay(d);
+  });
+  const dayFromX = (e) => { const r = ruler.getBoundingClientRect(); return Math.ceil(((e.clientX - r.left) / r.width) * DAYS); };
+  let dragging = false;
+  ruler.addEventListener('pointerdown', (e) => { dragging = true; try { ruler.setPointerCapture(e.pointerId); } catch (err) {} setDay(dayFromX(e)); });
+  ruler.addEventListener('pointermove', (e) => { if (dragging) setDay(dayFromX(e)); });
+  ['pointerup', 'pointercancel'].forEach((n) => ruler.addEventListener(n, () => { dragging = false; }));
+
+  list.addEventListener('click', (e) => { const li = e.target.closest('.row'); if (li) select(li.dataset.id); });
+  list.addEventListener('keydown', (e) => {
+    const order = CATS.map((c) => c.id).reverse(); let i = order.indexOf(sel);
+    if (e.key === 'ArrowDown') i++; else if (e.key === 'ArrowUp') i--; else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = order.length - 1; else return;
+    e.preventDefault(); select(order[clamp(i, 0, order.length - 1)]);
+  });
+  $('#budget').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value); if (!isFinite(v)) return;
+    CATS.find((c) => c.id === sel).budget = clamp(Math.round(v), 0, 5000);
+    rebuildHistory(); update({ slosh: true });
+  });
+  $('#budget').addEventListener('blur', (e) => { e.target.value = CATS.find((c) => c.id === sel).budget; });
+
+  const layerAt = (e) => {
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (!I || x < I.x || x > I.x + I.w) return null;
+    const hit = hitLayers.find((l) => y >= l.y0 && y <= l.y1); return hit ? hit.id : null;
+  };
+  canvas.addEventListener('click', (e) => { const id = layerAt(e); if (id) select(id); });
+  stage.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    canvas.style.cursor = layerAt(e) ? 'pointer' : 'default';
+    if (reduced.matches || !I) return;
+    sheen.t = clamp(e.clientX - r.left, I.x + 30, I.x + I.w - 70); run();
+  });
+
+  // ---------- start ----------
+  function refresh() { readTokens(); layout(); renderPanel(); draw(); }
+  readTokens(); rebuildHistory(); layout(); update();
+  draw();
+  new ResizeObserver(() => { layout(); draw(); }).observe(stage);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refresh);
+  new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); draw(); });
+})();
+</script>
+</body>
+</html>

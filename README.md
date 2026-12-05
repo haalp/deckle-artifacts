@@ -15,7 +15,7 @@ Artifacts tend to come out looking the same: a purple gradient, Inter, emoji in 
 5. **Hero and craft.** One hero on the stage, drawn in code, driven by real data, moving with weight. One material, one light, type with drama, detail that is true.
 6. **Tokens first.** The plan is written as a `:root` block; everything is built from it.
 7. **Lint.** `sloplint.mjs` reports each finding with its line, measures body-text contrast and flags default scrollbars. Zero dependencies.
-8. **Look and revise once.** `shots.mjs` renders at 1440 by 900 and at phone width and lists anything that scrolls. Claude holds the render to an eight-question bar (concept, thumbnail, swap, hero, light, zoom, sibling, use) and makes one revision.
+8. **Look and revise, up to three times.** `shots.mjs` renders at 1440 by 900 and at phone width and lists anything that scrolls. Claude holds the render to an eight-question bar (concept, thumbnail, swap, hero, light, zoom, sibling, use) and a poster test, strengthens the weakest region and deletes one thing on each pass.
 
 ## Proof
 
@@ -82,7 +82,7 @@ What this shows and what it does not:
 
 Four ordinary prompts, each run twice by the same model (Claude Fable 5.2) on the same day, in two fresh contexts that had never seen this repository. The left run got the prompt alone. The right run got the same prompt plus one instruction: read `skills/deckle/SKILL.md` and follow it. Each picture is that run's single attempt. Nothing was picked from several tries or edited afterwards, flaws included. Screenshots are 1440 by 900, straight after load.
 
-This is the second round for the right-hand column. The first round came out original but flat, so we added the "commit before you code" step to the skill and ran the same four prompts again in new contexts. The first round is kept, untouched, in [docs/comparison](docs/comparison/README.md#round-one).
+This is the third round for the right-hand column. Round one came out original but flat, so we added the "commit before you code" step. Round two was bolder but crowded, so we added "then subtract" and up to three look-and-revise passes. Each round ran the same four prompts in new contexts, and the earlier rounds are kept, untouched, in [docs/comparison](docs/comparison/README.md#earlier-rounds).
 
 | Prompt | Prompt alone | With deckle |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ What changed, measured on the eight files:
 | Layout | a centred card or column in all 4 | the full window in all 4 |
 | Opens with something to look at | 3 of 4 (the tip calculator opens at $0.00) | 4 of 4 |
 
-Read it fairly. The plain runs are competent, and one of them (the receipt) has an idea of its own. The linter is this repository's own, so the first row partly measures agreement with our rules. Four prompts and one run each is a demonstration, not a benchmark. The deckle runs took four to eight minutes each against one to three, and they have faults we left in: the hiragana sign has a stray yellow mark in its bottom-left corner and an unexplained white square on its red band. The exact prompts, the per-file lint output and the method are in [docs/comparison](docs/comparison/README.md).
+Read it fairly. The plain runs are competent, and one of them (the receipt) has an idea of its own. The linter is this repository's own, so the first row partly measures agreement with our rules. Four prompts and one run each is a demonstration, not a benchmark. The deckle runs took four and a half to seven minutes each against one to three. Changing the skill between rounds and rerunning is tuning against these four prompts, so treat the right-hand column as what the skill can do, not as a held-out test. The exact prompts, the per-file lint output and the method are in [docs/comparison](docs/comparison/README.md).
 
 ## Redesigning an existing artifact
 
@@ -202,7 +202,7 @@ skills/deckle-windows/SKILL.md     Windows behaviour with an original look; inst
 examples/                          six artifacts that pass
 examples/analog/                   seven more, in analog languages
 docs/screenshots/                  the renders shown above
-docs/comparison/                   the same four prompts with and without the skill, as run (two rounds)
+docs/comparison/                   the same four prompts with and without the skill, as run (three rounds)
 test/                              slop fixture and smoke test
 ```
 
