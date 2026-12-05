@@ -19,7 +19,12 @@ Artifacts tend to come out looking the same: a purple gradient, Inter, emoji in 
 
 ## Proof
 
-Six artifacts Claude built by following this skill. No two share a concept, a material, a typeface or a silhouette. Each fills the window with nothing scrolling at 1440 by 900, opens in a working state, is drawn entirely in code with no image files, and is a single HTML file in `examples/`. Open them and use them.
+Seven artifacts Claude built by following this skill. No two share a concept, a material, a typeface or a silhouette. Each fills the window with nothing scrolling at 1440 by 900, opens in a working state, is drawn entirely in code with no image files, and is a single HTML file in `examples/`. Open them and use them.
+
+### Paper Orchard
+*Today's list as a pop-up orchard you can turn by hand.* A real 3D model made of flat cut card: trees are two sheets slotted at right angles, a task is a sapling, and finishing it makes the tree blossom and throws confetti into the model's own space. A shallow lens keeps the middle sharp. No library, no image files, no canvas: CSS 3D transforms and SVG drawn in code.
+
+[![Paper Orchard](docs/screenshots/paper-orchard.png)](examples/paper-orchard.html)
 
 ### Thin Time
 *A focus timer made of type.* The numerals lose weight as the session runs out, fat at the start and a hairline at the end, and a slab of colour crosses the window to cover what is gone. The digit that just changed is pinched and springs back. Drag across the time to move it.
@@ -199,7 +204,7 @@ skills/deckle/
   scripts/shots.mjs                phone and desktop screenshots
 skills/deckle-macos/SKILL.md       Mac behaviour with an original look; installing as an app
 skills/deckle-windows/SKILL.md     Windows behaviour with an original look; installing as an app
-examples/                          six artifacts that pass
+examples/                          seven artifacts that pass
 examples/analog/                   seven more, in analog languages
 docs/screenshots/                  the renders shown above
 docs/comparison/                   the same four prompts with and without the skill, as run (three rounds)

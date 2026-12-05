@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Orchard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- material: cut card. Every piece is a flat sheet with fibre grain and a darker cut edge; trees are two sheets slotted at right angles.
+     light:    a lamp above and behind the left shoulder. Pieces drop soft shadows on the table, and a shallow lens keeps only the middle sharp.
+     bold:     the whole window is one real 3D model you turn by hand; there is no flat interface under it.
+     at rest:  the model drifts round slowly, the trees lean in a draught, and a petal falls now and then. -->
+<style>
+  /* Concept: today's list as a pop-up orchard on a table. A task is a sapling; finishing it makes the tree blossom.
+     Mapping: sapling = to do, blossom tree = done, tag on a stick = the task's words, signboard = how many are left, confetti = one finished.
+     Language: papercraft model seen through a macro lens. Geometry: hand-cut curves, nothing ruled. Type: a soft serif for the sign, a plain sans for tags.
+     Colour: chalk card with five blossom inks. Motion: things grow with a paper spring; the model has inertia when you turn it.
+     Single theme on purpose: it is a paper model under a lamp. Hero: the orchard. */
+  :root {
+    --table: #2d55c9; --table-2: #1b3391; --table-3: #4f7be6; --card: #fbf6ee; --card-2: #f1e8da; --ink: #2b2a33; --soft: #6a6470; --edge: #b9a996; --cast: #101a44;
+    --bark: #3a3142; --leaf: #6fae8c; --leaf-2: #3f7f66; --stick: #c9a57a;
+    --b1: #f0705a; --b2: #f2b441; --b3: #49b8a6; --b4: #a68be0; --b5: #5aa6ea; --focus: #1c5fd6;
+    --display: "Young Serif", Georgia, "Times New Roman", serif; --body: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .3  0 0 0 0 .22  0 0 0 0 .15  0 0 0 .5 -.14'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; color: var(--ink); font: 400 0.95rem/1.4 var(--body); background: var(--table); }
+  .app { position: relative; height: 100%; overflow: clip; display: grid; grid-template-rows: minmax(0, 1fr) auto;
+    background: var(--grain), radial-gradient(120% 95% at 36% 22%, var(--table-3), var(--table) 48%, var(--table-2)); }
+
+  /* The model */
+  .stage { position: relative; min-height: 0; overflow: clip; perspective: 1500px; perspective-origin: 50% 20%; cursor: grab; touch-action: none; outline: none; }
+  .stage.turning { cursor: grabbing; }
+  .stage:focus-visible { box-shadow: inset 0 0 0 3px var(--focus); }
+  .world { position: absolute; left: 50%; top: 58%; width: 0; height: 0; transform-style: preserve-3d; --yaw: 0deg;
+    transform: scale3d(var(--s, 1), var(--s, 1), var(--s, 1)) rotateX(61deg) rotateZ(var(--yaw)); }
+  .world > * { position: absolute; left: 0; top: 0; }
+  .ground { width: 980px; height: 980px; margin: -490px 0 0 -490px; border-radius: 50%; background: var(--grain), radial-gradient(circle, var(--card) 0 58%, var(--card-2) 100%);
+    box-shadow: 0 0 0 3px var(--edge), 0 0 0 9px var(--card-2), 0 0 0 11px var(--edge), 34px 44px 70px 16px color-mix(in srgb, var(--cast) 60%, transparent); }
+  .ring { width: 640px; height: 640px; margin: -320px 0 0 -320px; border-radius: 50%; border: 3px dashed color-mix(in srgb, var(--edge) 70%, transparent); transform: translateZ(1px); }
+  .pad { width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; background: var(--grain), var(--card-2); box-shadow: 0 0 0 2px var(--edge), 3px 4px 6px color-mix(in srgb, var(--cast) 30%, transparent); }
+  .shade { border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--cast) 42%, transparent), transparent); pointer-events: none; }
+  .item { width: 0; height: 0; transform-style: preserve-3d; }
+  .plane { position: absolute; transform-origin: 50% 100%; transform: rotateX(-90deg); backface-visibility: visible; }
+  .plane.cross { transform: rotateZ(90deg) rotateX(-90deg); }
+  .plane svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; }
+  .bill { transform: rotateZ(calc(var(--yaw) * -1)); transform-style: preserve-3d; width: 0; height: 0; position: absolute; }
+
+  .tree .plane svg { animation: lean 5.5s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+  .tree.grown .plane svg { animation: grow 0.9s cubic-bezier(0.2, 1.5, 0.35, 1) both, lean 5.5s 0.9s ease-in-out infinite alternate; }
+  @keyframes lean { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg); } }
+  @keyframes grow { from { transform: scale(0.25, 0.1); } 60% { transform: scale(1.06, 1.1); } to { transform: scale(1); } }
+
+  /* Tag on a stick: the task itself, and the control that finishes it */
+  .tag { position: absolute; left: -75px; top: -92px; width: 150px; min-height: 44px; padding: 0.4rem 0.6rem; transform-origin: 50% 100%; transform: rotateX(-90deg) translateY(-34px);
+    border: 2px solid var(--edge); border-radius: 0.55rem 0.9rem 0.6rem 0.8rem; background: var(--grain), var(--card); color: var(--ink); font: 500 0.82rem/1.2 var(--body); text-align: left; cursor: pointer;
+    box-shadow: 0 -2px 0 color-mix(in srgb, var(--cast) 14%, transparent) inset; }
+  .tag::after { content: ""; position: absolute; left: 50%; top: 100%; width: 5px; height: 36px; margin-left: -2.5px; background: var(--stick); border: 1px solid var(--edge); }
+  .tag i { display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.4rem; border-radius: 50%; border: 2px solid var(--hue); vertical-align: -0.05rem; }
+  .tag[aria-pressed="true"] { color: var(--soft); text-decoration: line-through; }
+  .tag[aria-pressed="true"] i { background: var(--hue); }
+  .tag:hover { background: var(--grain), #fff; }
+  .tag:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* Signboard */
+  .sign { position: absolute; left: -150px; top: -250px; width: 300px; height: 190px; transform-origin: 50% 100%; transform: rotateX(-90deg) translateY(-60px); display: grid; place-items: center; align-content: center;
+    border: 3px solid var(--edge); border-radius: 1.6rem 2.2rem 1.5rem 2rem; background: var(--grain), var(--card); box-shadow: 0 -5px 0 color-mix(in srgb, var(--cast) 12%, transparent) inset; }
+  .sign::before, .sign::after { content: ""; position: absolute; top: 100%; width: 9px; height: 62px; background: var(--stick); border: 1px solid var(--edge); }
+  .sign::before { left: 56px; } .sign::after { right: 56px; }
+  .sign b { font: 400 8.6rem/0.8 var(--display); letter-spacing: -0.03em; }
+  .sign span { font: 500 0.95rem var(--body); color: var(--soft); margin-top: 0.5rem; }
+  .sun { position: absolute; left: -85px; top: -170px; width: 170px; height: 170px; transform-origin: 50% 100%; transform: rotateX(-90deg) translateY(var(--rise, 150px)); opacity: 0; transition: transform 1.4s cubic-bezier(0.2, 1.3, 0.3, 1), opacity 0.3s;
+    border-radius: 50%; background: var(--grain), var(--b2); border: 3px solid color-mix(in srgb, var(--b2) 60%, var(--bark)); }
+  .all-done .sun { --rise: -200px; opacity: 1; }
+
+  .bit { width: 12px; height: 16px; margin: -8px 0 0 -6px; border-radius: 2px 5px 3px 6px; pointer-events: none; }
+
+  /* One strip of everything else */
+  .strip { position: relative; display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1.25rem; background: var(--grain), var(--card); border-top: 2px solid var(--edge); }
+  .strip h1 { margin: 0 0.5rem 0 0; font: 400 1.25rem var(--display); white-space: nowrap; }
+  .strip form { display: flex; gap: 0.5rem; flex: 1 1 16rem; min-width: 0; max-width: 30rem; }
+  .strip label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .strip input { flex: 1; min-width: 0; height: 2.5rem; padding: 0 0.8rem; font: inherit; color: var(--ink); background: #fff; border: 2px solid var(--edge); border-radius: 0.6rem 0.8rem 0.6rem 0.7rem; }
+  .strip button { height: 2.5rem; padding: 0 1rem; font: 600 0.9rem var(--body); color: var(--ink); background: var(--card-2); border: 2px solid var(--edge); border-radius: 0.6rem 0.8rem 0.6rem 0.7rem; cursor: pointer; white-space: nowrap; }
+  .strip button.go { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .strip button:disabled { opacity: 0.45; cursor: default; }
+  .strip input:focus-visible, .strip button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .strip ul { display: none; list-style: none; margin: 0; padding: 0; gap: 0.4rem; flex-wrap: wrap; flex-basis: 100%; }
+  .strip ul button { height: 2.75rem; font-weight: 500; }
+  .strip ul button[aria-pressed="true"] { text-decoration: line-through; color: var(--soft); }
+  .strip p { margin: 0 0 0 auto; color: var(--soft); font-size: 0.82rem; text-align: right; }
+  @media (max-width: 760px) {
+    .strip { flex-wrap: wrap; } .strip ul { display: flex; } .strip p { margin: 0; text-align: left; flex-basis: 100%; }
+    .world { top: 62%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tree .plane svg, .tree.grown .plane svg { animation: none; } .sun { transition: none; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="card" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="7" result="t"/>
+    <feDiffuseLighting in="t" surfaceScale="1.1" diffuseConstant="1.05" lighting-color="#fff" result="l"><feDistantLight azimuth="225" elevation="58"/></feDiffuseLighting>
+    <feComposite in="l" in2="SourceAlpha" operator="in" result="lit"/>
+    <feBlend in="SourceGraphic" in2="lit" mode="multiply"/>
+  </filter>
+</svg>
+<div class="app" id="app">
+  <div class="stage" id="stage" tabindex="0" role="group" aria-label="The orchard. Drag, or use the left and right arrow keys, to turn it.">
+    <div class="world" id="world"></div>
+  </div>
+  <div class="strip">
+    <h1>Paper Orchard</h1>
+    <form id="plant">
+      <label for="task">A thing to do today</label>
+      <input id="task" maxlength="34" autocomplete="off" placeholder="Plant a thing to do today">
+      <button class="go" id="add">Plant</button>
+    </form>
+    <button id="clear">Clear finished</button>
+    <ul id="list" aria-label="Today, as a plain list"></ul>
+    <p id="note">Sample list. Drag to turn the orchard; press a tag to finish it.</p>
+  </div>
+</div>
+<script>
+(() => {
+  const world = document.getElementById('world'), stage = document.getElementById('stage'), app = document.getElementById('app');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = getComputedStyle(document.documentElement), tok = (n) => css.getPropertyValue(n).trim();
+  const HUES = ['--b1', '--b2', '--b3', '--b4', '--b5'].map(tok), BARK = tok('--bark'), LEAF = tok('--leaf'), LEAF2 = tok('--leaf-2'), CARD = tok('--card');
+  const SLOTS = 8, RING = 320, KEY = 'paper-orchard-v1';
+
+  // Seeded random, so the model is the same model every time it is opened.
+  const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const mix = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [p(a), p(b)]; return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  // A closed hand-cut curve through points on a wobbly ellipse.
+  const blob = (cx, cy, rx, ry, n, wob, r) => {
+    const pts = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, k = 1 - wob / 2 + r() * wob; return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]; });
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n; i++) { const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
+    return d + 'Z';
+  };
+  const svg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><g filter="url(#card)">${body}</g></svg>`;
+
+  const treeArt = (hue, seed) => { const r = rng(seed), base = mix(hue, CARD, 0.42), edge = mix(hue, BARK, 0.5); let petals = '';
+    for (let i = 0; i < 30; i++) { const a = r() * Math.PI * 2, k = Math.sqrt(r()) * 0.82, x = 110 + Math.cos(a) * 88 * k, y = 104 + Math.sin(a) * 84 * k, c = [mix(hue, BARK, 0.12), mix(hue, CARD, 0.85), mix(hue, BARK, 0.32)][i % 3];
+      petals += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(7 + r() * 5).toFixed(1)}" ry="${(4 + r() * 3).toFixed(1)}" transform="rotate(${(r() * 180).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${c}"/>`; }
+    return svg(220, 290, `<path d="${blob(110, 104, 100, 96, 11, 0.24, r)}" fill="${base}" stroke="${edge}" stroke-width="3"/>${petals}
+      <path d="M101,290 L104,176 L72,128 L82,122 L108,158 L112,96 L122,96 L120,150 L146,118 L154,126 L122,172 L121,290Z" fill="${BARK}"/>`); };
+  const saplingArt = (hue, seed) => { const r = rng(seed), tilt = (r() - 0.5) * 10;
+    return svg(90, 120, `<path d="M42,120 L44,58 L50,58 L49,120Z" fill="${BARK}"/>
+      <path d="M46,62 C20,58 10,36 14,22 C36,22 50,38 46,62Z" fill="${LEAF}" stroke="${LEAF2}" stroke-width="2.5" transform="rotate(${tilt.toFixed(1)} 46 62)"/>
+      <path d="M48,54 C72,48 82,26 76,10 C56,14 44,32 48,54Z" fill="${mix(LEAF, CARD, 0.3)}" stroke="${LEAF2}" stroke-width="2.5" transform="rotate(${(-tilt).toFixed(1)} 48 54)"/>
+      <circle cx="47" cy="50" r="6" fill="${hue}" stroke="${mix(hue, BARK, 0.4)}" stroke-width="2"/>`); };
+  const hillArt = (tint, seed) => { const r = rng(seed), a = 60 + r() * 50, b = 30 + r() * 60, c = 70 + r() * 50, line = mix(tint, BARK, 0.3);
+    const top = `M0,200 L0,${150 - b * 0.3} C60,${120 - a} 120,${120 - a} 170,${130 - b * 0.4} C210,${90 - c} 290,${70 - c * 0.4} 330,${120 - b * 0.2} C370,${100 - a * 0.5} 440,${110} 460,160 L460,200Z`;
+    return svg(460, 200, `<path d="${top}" fill="${tint}" stroke="${line}" stroke-width="3"/><path d="M40,200 C90,${150 - b * 0.4} 180,${150 - a * 0.3} 240,172 C300,${140 - c * 0.2} 380,150 430,200" fill="${mix(tint, CARD, 0.35)}" stroke="${line}" stroke-width="2"/>`); };
+  const bushArt = (tint, seed) => { const r = rng(seed); return svg(130, 80, `<path d="${blob(65, 48, 60, 38, 9, 0.3, r)}" fill="${tint}" stroke="${mix(tint, BARK, 0.35)}" stroke-width="2.5"/>` +
+    Array.from({ length: 7 }, () => `<circle cx="${(22 + r() * 86).toFixed(0)}" cy="${(26 + r() * 36).toFixed(0)}" r="4" fill="${CARD}" opacity="0.85"/>`).join('')); };
+  const tuftArt = (hue, seed) => { const r = rng(seed); let s = '';
+    for (let i = 0; i < 9; i++) { const x = 8 + i * 8 + r() * 4, h = 18 + r() * 26; s += `<path d="M${x},60 L${x + (r() - 0.5) * 14},${60 - h} L${x + 5},60Z" fill="${i % 2 ? LEAF : LEAF2}"/>`; }
+    for (let i = 0; i < 4; i++) s += `<circle cx="${14 + i * 18 + r() * 6}" cy="${14 + r() * 16}" r="6" fill="${hue}" stroke="${mix(hue, BARK, 0.4)}" stroke-width="1.5"/>`;
+    return svg(90, 60, s); };
+
+  const depthed = [];   // every piece the lens has to focus: { el, x, y, leaves, far }
+  const put = (x, y, rot, html, cls = '') => { const el = document.createElement('div'); el.className = 'item ' + cls; el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotateZ(${rot}deg)`; el.innerHTML = html; world.append(el); return el; };
+  const plane = (w, h, art, cross) => `<div class="plane${cross ? ' cross' : ''}" style="width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h}px">${art}</div>`;
+  const shade = (x, y, w, h) => { const s = document.createElement('div'); s.className = 'shade'; s.style.cssText = `width:${w}px;height:${h}px;margin:${-h / 2}px 0 0 ${-w / 2}px;transform:translate3d(${x + w * 0.16}px,${y + h * 0.22}px,2px)`; world.append(s); return s; };
+  const track = (el, x, y, far) => { const rec = { el, x, y, far, leaves: [...el.querySelectorAll('.plane, .sun')], blur: -1, show: true }; depthed.push(rec); return rec; };
+
+  // Scenery that does not change
+  world.insertAdjacentHTML('beforeend', '<div class="ground"></div><div class="ring"></div>');
+  const hr = rng(21), tints = ['#8fd3b6', '#c9a8ee', '#f79d86', '#8fc1f5', '#f6cf6b'];
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + hr() * 0.12, rad = i % 2 ? 560 : 640, x = Math.cos(a) * rad, y = Math.sin(a) * rad, w = 440 + hr() * 120, h = 190 + hr() * 80 + (i % 2 ? 0 : 70);
+    track(put(x, y, a * 180 / Math.PI + 90, plane(w, h, hillArt(tints[i % 5], 100 + i))), x, y, true); }
+  const pr = rng(5);
+  for (let i = 0; i < 26; i++) { const a = pr() * Math.PI * 2, rad = i < 9 ? 130 + pr() * 100 : 405 + pr() * 62, x = Math.cos(a) * rad, y = Math.sin(a) * rad, hue = HUES[i % 5];
+    shade(x, y, 70, 34);
+    if (i % 3 === 0) track(put(x, y, pr() * 180, plane(120, 74, bushArt(mix(hue, CARD, 0.35), 300 + i)) + plane(120, 74, bushArt(mix(hue, CARD, 0.35), 340 + i), true)), x, y);
+    else track(put(x, y, pr() * 180, plane(84, 56, tuftArt(hue, 400 + i)) + plane(84, 56, tuftArt(hue, 440 + i), true)), x, y); }
+
+  // Signboard and the sun behind it
+  const centre = put(0, 0, 0, '<div class="bill"><div class="item" style="transform:translate3d(0,-70px,0)"><div class="sun"></div></div></div><div class="bill"><div class="sign"><b id="left">0</b><span id="leftword">left today</span></div></div>');
+  shade(0, 6, 300, 90); track(centre, 0, 0);
+
+  // Tasks
+  const SAMPLE = [['Water the basil', true], ['Reply to Noor', true], ['Book the dentist', false], ['Back up the laptop', true], ['Walk before lunch', true], ['Fix the bike light', false], ['Read chapter nine', true]];
+  let tasks; try { tasks = JSON.parse(localStorage.getItem(KEY)); } catch { tasks = null; }
+  let sample = !Array.isArray(tasks);
+  if (sample) tasks = SAMPLE.map(([text, done], i) => ({ text, done, slot: i }));
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch { /* storage is a convenience */ } };
+  const slotXY = (slot) => { const a = (slot / SLOTS) * Math.PI * 2 - Math.PI / 2; return [Math.cos(a) * RING, Math.sin(a) * RING, a]; };
+  for (let i = 0; i < SLOTS; i++) { const [x, y] = slotXY(i), p = document.createElement('div'); p.className = 'pad'; p.style.transform = `translate3d(${x}px,${y}px,1.5px)`; world.append(p); }
+
+  const plots = new Map();   // slot -> { rec, shade }
+  const drawTask = (t, grew) => {
+    const old = plots.get(t.slot); if (old) { old.rec.el.remove(); old.sh.remove(); depthed.splice(depthed.indexOf(old.rec), 1); }
+    const [x, y, a] = slotXY(t.slot), hue = HUES[t.slot % 5], seed = 900 + t.slot * 17, tx = Math.cos(a) * 118, ty = Math.sin(a) * 118;
+    const art = t.done ? plane(236, 311, treeArt(hue, seed)) + plane(236, 311, treeArt(hue, seed + 5), true) : plane(74, 99, saplingArt(hue, seed)) + plane(74, 99, saplingArt(hue, seed + 5), true);
+    const el = put(x, y, 0, `<div class="item" style="transform:rotateZ(${t.slot * 23}deg);--d:${-t.slot * 0.7}s">${art}</div>
+      <div class="item" style="transform:translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0)"><div class="bill"><button class="tag" style="--hue:${hue}" aria-pressed="${t.done}"><i></i></button></div></div>`, 'tree' + (grew ? ' grown' : ''));
+    el.querySelector('.tag').append(t.text);
+    el.querySelector('.tag').addEventListener('click', () => toggle(t));
+    el.firstElementChild.addEventListener('click', () => toggle(t));
+    const sh = shade(x, y, t.done ? 190 : 70, t.done ? 96 : 36);
+    plots.set(t.slot, { rec: track(el, x, y), sh });
+  };
+  const count = () => { const left = tasks.filter((t) => !t.done).length; document.getElementById('left').textContent = left;
+    document.getElementById('leftword').textContent = tasks.length === 0 ? 'nothing planted' : left === 0 ? 'all in blossom' : 'left today';
+    const list = document.getElementById('list'); list.textContent = ''; for (const t of tasks) { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = t.text; b.setAttribute('aria-pressed', t.done); b.addEventListener('click', () => toggle(t, true)); li.append(b); list.append(li); }
+    app.classList.toggle('all-done', tasks.length > 0 && left === 0);
+    document.getElementById('add').disabled = tasks.length >= SLOTS; document.getElementById('clear').disabled = !tasks.some((t) => t.done);
+    document.getElementById('note').textContent = (sample ? 'Sample list. ' : '') + (tasks.length >= SLOTS ? 'The orchard is full; clear the finished ones.' : 'Drag to turn the orchard; press a tag to finish it.'); };
+  const toggle = (t, plain) => { if (moved > 6) return; t.done = !t.done; sample = false; drawTask(t, t.done); const [x, y] = slotXY(t.slot); if (t.done) burst(x, y, HUES[t.slot % 5], 46); count(); focus(true); save();
+    if (!plain) plots.get(t.slot).rec.el.querySelector('.tag').focus({ preventScroll: true });
+    if (t.done && tasks.every((k) => k.done)) setTimeout(() => HUES.forEach((h, i) => burst(Math.cos(i) * 150, Math.sin(i) * 150, h, 30)), 350); };
+  tasks.forEach((t) => drawTask(t, false));
+
+  document.getElementById('plant').addEventListener('submit', (e) => { e.preventDefault(); const input = document.getElementById('task'), text = input.value.trim(); if (!text || tasks.length >= SLOTS) return;
+    if (sample) { [...plots.values()].forEach((p) => { p.rec.el.remove(); p.sh.remove(); depthed.splice(depthed.indexOf(p.rec), 1); }); plots.clear(); tasks = []; sample = false; }
+    const used = new Set(tasks.map((t) => t.slot)); let slot = 0; while (used.has(slot)) slot++;
+    const t = { text, done: false, slot }; tasks.push(t); drawTask(t, true); input.value = ''; count(); focus(true); save();
+    const [x, y] = slotXY(slot); target = -Math.atan2(x, y) * 180 / Math.PI; });   // bring the new sapling to the front
+  document.getElementById('clear').addEventListener('click', () => { tasks.filter((t) => t.done).forEach((t) => { const p = plots.get(t.slot); p.rec.el.remove(); p.sh.remove(); depthed.splice(depthed.indexOf(p.rec), 1); plots.delete(t.slot); });
+    tasks = tasks.filter((t) => !t.done); sample = false; count(); save(); });
+
+  // Confetti: real pieces in the model's space
+  const bits = [];
+  const burst = (x, y, hue, n) => { if (still) return; const r = Math.random;
+    for (let i = 0; i < n; i++) { const el = document.createElement('div'); el.className = 'bit'; el.style.background = [hue, mix(hue, CARD, 0.6), tok('--b2'), CARD][i % 4]; world.append(el);
+      const a = r() * Math.PI * 2, v = 1.5 + r() * 4.5; bits.push({ el, x, y, z: 150 + r() * 80, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 5 + r() * 8, rx: r() * 360, ry: r() * 360, sx: 6 + r() * 12, sy: 6 + r() * 12, life: 1 }); } };
+  const stepBits = () => { for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i];
+      if (b.z > 3) { b.vz -= 0.32; b.vx *= 0.985; b.vy *= 0.985; b.x += b.vx; b.y += b.vy; b.z = Math.max(3, b.z + b.vz); b.rx += b.sx; b.ry += b.sy; if (b.z === 3) { b.rx = 0; b.ry = 0; } } else b.life -= 0.006;
+      b.el.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,${b.z.toFixed(1)}px) rotateX(${b.rx.toFixed(0)}deg) rotateY(${b.ry.toFixed(0)}deg)`; b.el.style.opacity = Math.min(1, b.life * 4).toFixed(2);
+      if (b.life <= 0) { b.el.remove(); bits.splice(i, 1); } } };
+
+  // The lens: sharp in the middle of the table, soft toward the back and the very front. Hills on the near side step out of the way.
+  let yaw = 24, target = 24, vel = 0, lastFocus = 999;
+  const focus = (force) => { if (!force && Math.abs(yaw - lastFocus) < 2) return; lastFocus = yaw; const t = yaw * Math.PI / 180, s = Math.sin(t), c = Math.cos(t);
+    for (const rec of depthed) { const d = rec.x * s + rec.y * c, blur = Math.round(Math.min(rec.far ? 5 : 3.5, Math.max(0, Math.abs(d - 170) - 150) / (d > 170 ? 90 : 130)) * 2) / 2, show = !(rec.far && d > 60);
+      if (blur !== rec.blur) { rec.blur = blur; for (const leaf of rec.leaves) leaf.style.filter = blur ? `blur(${blur}px)` : ''; }
+      if (show !== rec.show) { rec.show = show; rec.el.style.transition = 'opacity .5s'; rec.el.style.opacity = show ? 1 : 0; rec.el.style.pointerEvents = show ? '' : 'none'; } } };
+  const paint = () => { world.style.setProperty('--yaw', yaw.toFixed(2) + 'deg'); focus(false); };
+
+  // Turning by hand, with inertia
+  let drag = null, moved = 0, idle = !still, touched = false;
+  stage.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, yaw }; moved = 0; vel = 0; idle = false; touched = true; });
+  addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x; moved = Math.max(moved, Math.abs(dx)); if (moved > 6) stage.classList.add('turning');
+    const next = drag.yaw - dx * 0.28; vel = next - yaw; yaw = target = next; paint(); });
+  addEventListener('pointerup', () => { if (drag && moved > 6) target = yaw + vel * 9; drag = null; stage.classList.remove('turning'); setTimeout(() => { moved = 0; }, 0); });
+  stage.addEventListener('keydown', (e) => { if (e.target.closest('.tag') && !e.altKey && !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    if (e.key === 'ArrowLeft') { target += 22.5; idle = false; e.preventDefault(); } if (e.key === 'ArrowRight') { target -= 22.5; idle = false; e.preventDefault(); } });
+  // A tag that takes focus behind the model is brought round to the front.
+  stage.addEventListener('focusin', (e) => { const tag = e.target.closest('.tag'); if (!tag || drag) return; const rec = depthed.find((r) => r.el.contains(tag)); if (!rec) return;
+    const want = -Math.atan2(rec.x, rec.y) * 180 / Math.PI, turn = ((want - target) % 360 + 540) % 360 - 180; if (Math.abs(turn) > 50) { target += turn; idle = false; } });
+
+  const fit = () => { const r = stage.getBoundingClientRect(); world.style.setProperty('--s', Math.max(0.34, Math.min(r.width / 1000, r.height / 830, 1.25)).toFixed(3)); };
+  addEventListener('resize', fit); fit();
+
+  let petalAt = 0;
+  const frame = (now) => { if (idle && !drag) target -= 0.035; const d = target - yaw; if (Math.abs(d) > 0.01) { yaw += d * 0.085; paint(); }
+    if (bits.length) stepBits();
+    if (!still && now > petalAt) { petalAt = now + 1600 + Math.random() * 2200; const grown = tasks.filter((t) => t.done); if (grown.length) { const t = grown[Math.floor(Math.random() * grown.length)], [x, y] = slotXY(t.slot);
+        const el = document.createElement('div'); el.className = 'bit'; el.style.background = HUES[t.slot % 5]; world.append(el);
+        bits.push({ el, x: x + (Math.random() - 0.5) * 120, y: y + (Math.random() - 0.5) * 120, z: 190 + Math.random() * 50, vx: 0.5, vy: 0.3, vz: 0, rx: 0, ry: 0, sx: 3, sy: 5, life: 1 }); } }
+    requestAnimationFrame(frame); };
+  count(); paint(); focus(true); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

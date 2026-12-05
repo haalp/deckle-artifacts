@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 const lint = 'skills/deckle/scripts/sloplint.mjs';
 const cases = [
   ['test/fixtures/slop.html', 1],
+  ['examples/paper-orchard.html', 0],
   ['examples/thin-time.html', 0],
   ['examples/sticker-month.html', 0],
   ['examples/gamut.html', 0],
