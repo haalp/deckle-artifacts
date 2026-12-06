@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilnmouth — Small-batch hot sauce, rated by the cone</title>
+<meta name="description" content="Kilnmouth is a fictional small-batch hot sauce maker. Three sauces, fermented in stoneware and rated by the cone.">
+<style>
+  :root {
+    --bisque: #efe6d6;
+    --slip: #e4d8c3;
+    --ink: #221913;
+    --ink-soft: #5a4a3e;
+    --kiln: #1b1310;
+    --ember: #d9541e;
+    --line: rgba(34, 25, 19, .18);
+    --glaze: #8c2a1b;
+    --glaze-deep: #5e190f;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --wrap: 1120px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bisque);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; border-radius: 2px; }
+  .wrap { width: min(100% - 2.5rem, var(--wrap)); margin-inline: auto; }
+  .label {
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .skip {
+    position: absolute; left: -999px; top: 0; background: var(--ink); color: var(--bisque);
+    padding: .6rem 1rem; z-index: 10;
+  }
+  .skip:focus { left: 0; }
+
+  /* Header */
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .mark { display: flex; align-items: center; gap: .6rem; text-decoration: none; }
+  .mark svg { width: 30px; height: 30px; flex: none; }
+  .mark span { font-size: 1.35rem; letter-spacing: .01em; font-weight: 600; }
+  .nav { display: flex; gap: 1.75rem; flex-wrap: wrap; }
+  .nav a { text-decoration: none; padding-block: .4rem; border-bottom: 1px solid transparent; }
+  .nav a:hover { border-color: currentColor; }
+
+  /* Hero */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: center;
+    padding-block: clamp(3rem, 8vw, 6.5rem);
+  }
+  .hero h1 {
+    font-size: clamp(2.9rem, 7.4vw, 6rem);
+    line-height: .98;
+    letter-spacing: -.025em;
+    font-weight: 500;
+    text-wrap: balance;
+    margin-block: 1.25rem 1.5rem;
+  }
+  .hero h1 em { font-style: italic; color: var(--glaze); transition: color .4s; }
+  .lede { max-width: 34rem; font-size: 1.2rem; color: var(--ink-soft); }
+  .actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2.25rem; align-items: center; }
+  .btn {
+    display: inline-block; font: inherit; cursor: pointer; text-decoration: none;
+    padding: .85rem 1.5rem; border-radius: 999px; border: 1.5px solid var(--ink);
+    background: var(--ink); color: var(--bisque);
+    transition: transform .15s, background .2s, color .2s;
+  }
+  .btn:hover { background: var(--glaze); border-color: var(--glaze); }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover { background: var(--ink); color: var(--bisque); border-color: var(--ink); }
+
+  /* Shelf: bottle + picker */
+  .shelf {
+    position: relative;
+    background: var(--slip);
+    border-radius: 14rem 14rem 1rem 1rem;
+    padding: 3rem 1.5rem 1.5rem;
+    text-align: center;
+  }
+  .shelf::before {
+    content: ""; position: absolute; inset: .6rem; border: 1px solid var(--line);
+    border-radius: 13.5rem 13.5rem .6rem .6rem; pointer-events: none;
+  }
+  .bottle { width: min(46%, 170px); height: auto; display: block; margin-inline: auto; }
+  .bottle .body, .bottle .drip { fill: var(--glaze); transition: fill .4s; }
+  .bottle .shade { fill: var(--glaze-deep); transition: fill .4s; }
+  .picker { display: flex; justify-content: center; gap: .5rem; margin-top: 1.5rem; position: relative; }
+  .picker button {
+    font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase;
+    padding: .55rem .85rem; border-radius: 999px; cursor: pointer;
+    background: transparent; color: var(--ink); border: 1px solid var(--ink);
+  }
+  .picker button[aria-pressed="true"] { background: var(--ink); color: var(--bisque); }
+  .shelf-note { margin-top: 1rem; font-style: italic; color: var(--ink-soft); min-height: 3.2em; position: relative; }
+
+  /* Ticker strip */
+  .strip { border-block: 1px solid var(--line); }
+  .strip ul { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .strip li { padding: 1.4rem 1rem 1.4rem 0; }
+  .strip li + li { padding-left: 1.25rem; border-left: 1px solid var(--line); }
+  .strip b { display: block; font-size: 1.9rem; font-weight: 500; line-height: 1.1; }
+  .strip span { color: var(--ink-soft); }
+
+  /* Sections */
+  section { padding-block: clamp(3.5rem, 8vw, 6.5rem); }
+  .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: end; margin-bottom: 3rem; }
+  .head h2 { font-size: clamp(2rem, 4.4vw, 3.4rem); line-height: 1.05; letter-spacing: -.02em; font-weight: 500; text-wrap: balance; margin-top: .75rem; }
+  .head p { color: var(--ink-soft); max-width: 30rem; }
+
+  /* Sauces */
+  .sauces { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1.5px solid var(--ink); }
+  .sauce { padding: 2rem 1.75rem 2rem 0; display: flex; flex-direction: column; }
+  .sauce + .sauce { padding-left: 1.75rem; border-left: 1px solid var(--line); }
+  .swatch { height: 9rem; border-radius: .5rem; background: var(--c); position: relative; overflow: hidden; margin-bottom: 1.5rem; }
+  .swatch::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.28), transparent 55%),
+      radial-gradient(90% 70% at 90% 110%, rgba(0,0,0,.35), transparent 60%);
+  }
+  .swatch .label { position: absolute; left: 1rem; bottom: .8rem; color: #fff; z-index: 1; }
+  .cones { display: flex; gap: .3rem; align-items: flex-end; height: 1.6rem; }
+  .cones i {
+    width: .7rem; height: 1.5rem; display: block;
+    background: var(--line); clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    transform-origin: 50% 100%;
+  }
+  .cones i.on { background: var(--c); }
+  .cones i.on:nth-child(2) { transform: rotate(14deg); }
+  .cones i.on:nth-child(3) { transform: rotate(32deg); }
+  .sauce h3 { font-size: 2.1rem; font-weight: 500; letter-spacing: -.015em; line-height: 1.1; margin-block: 1rem .25rem; }
+  .sauce .cone-name { color: var(--ink-soft); }
+  .sauce p.desc { margin-block: 1rem 1.25rem; }
+  .sauce dl { border-top: 1px solid var(--line); margin-top: auto; }
+  .sauce dl div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .6rem; border-bottom: 1px solid var(--line); }
+  .sauce dt { color: var(--ink-soft); flex: none; }
+  .sauce dd { text-align: right; }
+  .sauce .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; }
+  .price { font-size: 1.5rem; }
+  .price small { font-family: var(--mono); font-size: .7rem; letter-spacing: .1em; color: var(--ink-soft); }
+  .link { background: none; border: 0; padding: .4rem 0; font: inherit; color: var(--ink); cursor: pointer; border-bottom: 1.5px solid var(--ink); text-decoration: none; }
+  .link:hover { color: var(--glaze); border-color: var(--glaze); }
+
+  /* Firing schedule */
+  .dark {
+    background:
+      radial-gradient(60rem 26rem at 85% 115%, rgba(217, 84, 30, .38), transparent 70%),
+      var(--kiln);
+    color: var(--bisque);
+  }
+  .dark .head p, .dark .muted { color: #bfae9c; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; counter-reset: step; border-top: 1px solid rgba(239, 230, 214, .25); }
+  .steps li { padding: 2rem 2rem 0 0; position: relative; }
+  .steps li + li { padding-left: 2rem; border-left: 1px solid rgba(239, 230, 214, .25); }
+  .steps .label { color: var(--ember); filter: brightness(1.25); }
+  .steps h3 { font-size: 1.7rem; font-weight: 500; margin-block: .6rem .6rem; }
+  .steps .temp { font-size: clamp(2.6rem, 5vw, 4rem); line-height: 1; font-weight: 500; letter-spacing: -.02em; margin-top: 1.75rem; }
+  .steps .temp small { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; display: block; margin-top: .5rem; color: #bfae9c; font-weight: 400; }
+
+  /* Batch ledger */
+  .ledger { width: 100%; border-collapse: collapse; }
+  .ledger caption { text-align: left; color: var(--ink-soft); padding-bottom: 1rem; }
+  .ledger th, .ledger td { text-align: left; padding: .95rem 1rem .95rem 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+  .ledger thead th { font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 400; border-bottom: 1.5px solid var(--ink); }
+  .ledger td:first-child { font-family: var(--mono); font-size: .9rem; }
+  .status { font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; padding: .25rem .6rem; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+  .status.rest { color: #8a5a12; }
+  .status.open { color: #3d6150; }
+  .status.gone { color: var(--ink-soft); }
+  .table-scroll { overflow-x: auto; }
+
+  /* Signup */
+  .signup { background: var(--slip); }
+  .signup .inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+  .signup h2 { font-size: clamp(2rem, 4.4vw, 3.4rem); line-height: 1.05; letter-spacing: -.02em; font-weight: 500; margin-block: .75rem 1rem; text-wrap: balance; }
+  .signup p { color: var(--ink-soft); max-width: 30rem; }
+  form label { display: block; margin-bottom: .5rem; }
+  .field { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .field input {
+    flex: 1 1 14rem; font: inherit; color: var(--ink); background: var(--bisque);
+    border: 1.5px solid var(--ink); border-radius: 999px; padding: .85rem 1.25rem; min-width: 0;
+  }
+  .field input::placeholder { color: #8b7a6c; }
+  .form-msg { margin-top: 1rem; min-height: 1.6em; font-style: italic; color: var(--ink); }
+  .fine { font-size: .9rem; margin-top: .5rem; }
+
+  /* Footer */
+  footer { padding-block: 2.5rem; border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; color: var(--ink-soft); font-size: .95rem; }
+
+  @media (max-width: 860px) {
+    .hero, .head, .signup .inner { grid-template-columns: 1fr; }
+    .shelf { max-width: 26rem; margin-inline: auto; width: 100%; }
+    .sauces, .steps { grid-template-columns: 1fr; }
+    .sauce, .sauce + .sauce { padding: 2rem 0; border-left: 0; }
+    .sauce + .sauce { border-top: 1px solid var(--line); }
+    .steps li, .steps li + li { padding: 2rem 0; border-left: 0; }
+    .steps li + li { border-top: 1px solid rgba(239, 230, 214, .25); }
+    .strip ul { grid-template-columns: repeat(2, 1fr); }
+    .strip li:nth-child(3) { padding-left: 0; border-left: 0; }
+    .strip li:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .nav { gap: 1rem; font-size: .95rem; }
+  }
+  @media (max-width: 520px) {
+    .top { flex-direction: column; align-items: flex-start; gap: .5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="wrap top">
+  <a class="mark" href="#" aria-label="Kilnmouth home">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M3 29V15C3 7.8 8.8 2 16 2s13 5.800 13 13v14z" fill="#221913"/>
+      <path d="M10 29v-9a6 6 0 0 1 12 0v9z" fill="#d9541e"/>
+      <path d="M16 29c-2.200 0-3.500-1.600-3.500-3.600 0-2.600 2.300-3.600 3.100-6.400 2.200 2 3.900 3.800 3.900 6.400 0 2-1.300 3.600-3.500 3.600z" fill="#efe6d6"/>
+    </svg>
+    <span>Kilnmouth</span>
+  </a>
+  <nav class="nav" aria-label="Primary">
+    <a href="#sauces">Sauces</a>
+    <a href="#firing">How we fire</a>
+    <a href="#ledger">Batch ledger</a>
+    <a href="#list">Batch list</a>
+  </nav>
+</header>
+
+<main id="main">
+  <div class="wrap hero">
+    <div>
+      <p class="label">Small-batch hot sauce · 240 bottles a firing</p>
+      <h1>Heat you can read <em>by the cone.</em></h1>
+      <p class="lede">Potters judge a firing by how far a clay cone bends. We borrowed the idea. Every Kilnmouth sauce is fermented in stoneware, charred over hardwood, and rated on three cones, so you know the heat before you open the bottle.</p>
+      <div class="actions">
+        <a class="btn" href="#sauces">See the three sauces</a>
+        <a class="btn ghost" href="#list">Join the batch list</a>
+      </div>
+    </div>
+
+    <div class="shelf">
+      <svg class="bottle" viewBox="0 0 120 300" role="img" aria-labelledby="bt">
+        <title id="bt">Illustration of a Kilnmouth sauce bottle</title>
+        <rect x="46" y="4" width="28" height="22" rx="3" fill="#221913"/>
+        <rect x="50" y="26" width="20" height="46" fill="#cdbfa6"/>
+        <path class="body" d="M50 72h20c0 26 32 32 32 66v136a18 18 0 0 1-18 18H36a18 18 0 0 1-18-18V138c0-34 32-40 32-66z"/>
+        <path class="shade" d="M84 292a18 18 0 0 0 18-18V138c0-20-11-30-20-40 4 12 6 22 6 40v136c0 10-2 18-4 18z"/>
+        <path class="drip" d="M50 40h20v20c0 5-3 6-3 12s-4 6-4 0 1-8-3-8-2 12-5 12-5-5-5-14z"/>
+        <rect x="26" y="162" width="68" height="88" rx="2" fill="#efe6d6"/>
+        <path d="M44 214v-18a16 16 0 0 1 32 0v18z" fill="#221913"/>
+        <path d="M60 214c-4 0-6-3-6-6 0-5 4-6 5-11 4 4 7 6 7 11 0 3-2 6-6 6z" fill="#d9541e"/>
+        <rect x="38" y="224" width="44" height="3" fill="#221913"/>
+        <rect x="46" y="233" width="28" height="2" fill="#5a4a3e"/>
+      </svg>
+      <div class="picker" role="group" aria-label="Preview a sauce">
+        <button type="button" data-k="bisque" aria-pressed="false">Bisque</button>
+        <button type="button" data-k="celadon" aria-pressed="false">Celadon</button>
+        <button type="button" data-k="oxblood" aria-pressed="true">Oxblood</button>
+      </div>
+      <p class="shelf-note" id="shelf-note" aria-live="polite">Oxblood, three cones. Smoked habanero, dried cherry, black garlic.</p>
+    </div>
+  </div>
+
+  <div class="strip">
+    <ul class="wrap">
+      <li><b>21 days</b><span>in the crock before anything meets a flame</span></li>
+      <li><b>240</b><span>bottles in a batch, then the kiln goes cold</span></li>
+      <li><b>3 cones</b><span>one heat scale, printed on every label</span></li>
+      <li><b>5 fl oz</b><span>148 ml, numbered by hand</span></li>
+    </ul>
+  </div>
+
+  <section id="sauces">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <p class="label">The range</p>
+          <h2>Three sauces, named for the glazes they look like.</h2>
+        </div>
+        <p>We make three and only three. Each one gets its own firing, so one or two are usually resting while the third is on the shelf.</p>
+      </div>
+
+      <div class="sauces">
+        <article class="sauce" style="--c:#c8862a">
+          <div class="swatch"><span class="label">No. 1</span></div>
+          <div class="cones" role="img" aria-label="Heat: one cone of three"><i class="on"></i><i></i><i></i></div>
+          <h3>Bisque</h3>
+          <p class="cone-name label">One cone · gentle</p>
+          <p class="desc">Bright and savoury, with a slow warmth that stays out of the way. The one for eggs, rice and anyone who says they do not like hot sauce.</p>
+          <dl>
+            <div><dt>Peppers</dt><dd>Fresno, yellow wax</dd></div>
+            <div><dt>Also in it</dt><dd>Carrot, white miso, rice vinegar</dd></div>
+            <div><dt>Ferment</dt><dd>21 days</dd></div>
+          </dl>
+          <div class="foot">
+            <span class="price">$12 <small>/ 5 FL OZ</small></span>
+            <a class="link" href="#list">Tell me when it opens</a>
+          </div>
+        </article>
+
+        <article class="sauce" style="--c:#5c8571">
+          <div class="swatch"><span class="label">No. 2</span></div>
+          <div class="cones" role="img" aria-label="Heat: two cones of three"><i class="on"></i><i class="on"></i><i></i></div>
+          <h3>Celadon</h3>
+          <p class="cone-name label">Two cones · steady</p>
+          <p class="desc">Green, sharp and grassy. The heat arrives early and leaves cleanly. Built for tacos, grilled fish and anything that wants acid.</p>
+          <dl>
+            <div><dt>Peppers</dt><dd>Serrano, charred poblano</dd></div>
+            <div><dt>Also in it</dt><dd>Tomatillo, green garlic, lime leaf</dd></div>
+            <div><dt>Ferment</dt><dd>21 days</dd></div>
+          </dl>
+          <div class="foot">
+            <span class="price">$12 <small>/ 5 FL OZ</small></span>
+            <a class="link" href="#list">Tell me when it opens</a>
+          </div>
+        </article>
+
+        <article class="sauce" style="--c:#8c2a1b">
+          <div class="swatch"><span class="label">No. 3</span></div>
+          <div class="cones" role="img" aria-label="Heat: three cones of three"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+          <h3>Oxblood</h3>
+          <p class="cone-name label">Three cones · full firing</p>
+          <p class="desc">Dark, smoky and properly hot. Sweetness up front, then a long burn. Use a few drops on stews, noodles and good cheddar.</p>
+          <dl>
+            <div><dt>Peppers</dt><dd>Smoked habanero, chile de árbol</dd></div>
+            <div><dt>Also in it</dt><dd>Dried cherry, black garlic, cider vinegar</dd></div>
+            <div><dt>Ferment</dt><dd>28 days</dd></div>
+          </dl>
+          <div class="foot">
+            <span class="price">$14 <small>/ 5 FL OZ</small></span>
+            <a class="link" href="#list">Tell me when it opens</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="firing" class="dark">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <p class="label">The firing schedule</p>
+          <h2>Slow, then very hot, then left alone.</h2>
+        </div>
+        <p>A batch takes about six weeks from the day the peppers arrive. Most of that time is waiting, which is the part we refuse to shorten.</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <p class="label">Stage 01</p>
+          <h3>Ferment</h3>
+          <p class="muted">Peppers are salted and packed into stoneware crocks, weighted down and left in a cool room until they turn sour and deep.</p>
+          <p class="temp">3 weeks<small>IN THE CROCK</small></p>
+        </li>
+        <li>
+          <p class="label">Stage 02</p>
+          <h3>Fire</h3>
+          <p class="muted">A share of each batch is charred over hardwood embers, then blended back in. That is where the smoke comes from. Nothing is added from a bottle.</p>
+          <p class="temp">1 day<small>OVER THE EMBERS</small></p>
+        </li>
+        <li>
+          <p class="label">Stage 03</p>
+          <h3>Rest</h3>
+          <p class="muted">Bottled, numbered and set aside so the vinegar settles down. We open the batch only when it tastes finished.</p>
+          <p class="temp">2 weeks<small>ON THE RACK</small></p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="ledger">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <p class="label">Batch ledger</p>
+          <h2>What is in the kiln right now.</h2>
+        </div>
+        <p>Every bottle carries a batch number. This is the same list we keep on the workshop wall.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="ledger">
+          <caption>Sample entries for this design concept</caption>
+          <thead>
+            <tr><th scope="col">Batch</th><th scope="col">Sauce</th><th scope="col">Stage</th><th scope="col">Bottles</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>KM-041</td><td>Oxblood</td><td>Resting, week 1 of 2</td><td>240</td><td><span class="status rest">Resting</span></td></tr>
+            <tr><td>KM-040</td><td>Celadon</td><td>Finished</td><td>240</td><td><span class="status open">Kiln open</span></td></tr>
+            <tr><td>KM-039</td><td>Bisque</td><td>Fermenting, day 9</td><td>240</td><td><span class="status rest">In the crock</span></td></tr>
+            <tr><td>KM-038</td><td>Oxblood</td><td>Finished</td><td>240</td><td><span class="status gone">All gone</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="list" class="signup">
+    <div class="wrap inner">
+      <div>
+        <p class="label">The batch list</p>
+        <h2>Hear about a batch the day the kiln opens.</h2>
+        <p>One short email per firing: which sauce, how many bottles, and when it opens. Nothing between batches.</p>
+      </div>
+      <form id="signup" novalidate>
+        <label for="email" class="label">Email address</label>
+        <div class="field">
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="form-msg">
+          <button class="btn" type="submit">Add me to the list</button>
+        </div>
+        <p class="form-msg" id="form-msg" role="status"></p>
+        <p class="fine">This page is a design concept. The form does not send or store anything.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Kilnmouth is a fictional brand created for a design concept. Nothing here is for sale.</p>
+    <p class="label">Fermented · Fired · Rested</p>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var sauces = {
+      bisque:  { glaze: '#c8862a', deep: '#8f5a12', text: '#9a5f10', note: 'Bisque, one cone. Fresno, carrot, white miso.' },
+      celadon: { glaze: '#5c8571', deep: '#39594a', text: '#3d6150', note: 'Celadon, two cones. Serrano, tomatillo, lime leaf.' },
+      oxblood: { glaze: '#8c2a1b', deep: '#5e190f', text: '#8c2a1b', note: 'Oxblood, three cones. Smoked habanero, dried cherry, black garlic.' }
+    };
+    var root = document.documentElement;
+    var note = document.getElementById('shelf-note');
+    var buttons = document.querySelectorAll('.picker button');
+    var accent = document.querySelector('.hero h1 em');
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var s = sauces[b.dataset.k];
+        root.style.setProperty('--glaze', s.glaze);
+        root.style.setProperty('--glaze-deep', s.deep);
+        accent.style.color = s.text;
+        note.textContent = s.note;
+        buttons.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      });
+    });
+
+    var form = document.getElementById('signup');
+    var msg = document.getElementById('form-msg');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = form.elements.email;
+      if (!input.value.trim() || !input.checkValidity()) {
+        msg.textContent = 'Enter an email address like name@example.com.';
+        input.focus();
+        return;
+      }
+      msg.textContent = 'That would put you on the list. This is a demo, so nothing was sent.';
+      form.reset();
+    });
+  })();
+</script>
+</body>
+</html>

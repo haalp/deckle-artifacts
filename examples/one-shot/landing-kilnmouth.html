@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilnmouth Hot Sauce</title>
+<!-- material: firebrick wall with mortar joints and grain; an incandescent ember field computed per pixel
+               behind it; a dark glass bottle, part translucent, rim-lit from behind
+     light:    one source, the fire inside the mouth. It spills over the wall and the lettering, its colour
+               follows the chosen firing (dull red, orange, white heat), and it flares where the pointer stokes it
+     bold:     the name is split by the kiln mouth itself, Kiln [fire] mouth, and the whole window takes
+               the colour of the firing; the hottest sauce turns the page nearly white-gold, not redder
+     at rest:  the ember bed is already burning, the wall is lit by it, and the first cone has slumped -->
+<!-- deckle-allow: theme-by-accident One theme on purpose: a kiln is looked into from the dark, so the page is firelit only -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,100..900,0..100,0..1&family=Fragment+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Language "Firebox": soot and firebrick lit by one fire. Arch and courses, no radius elsewhere.
+     Soft old-style display letters that swell with heat; mono labels.
+     Layout: one kiln mouth in the middle of the wall, the name split around it, one strip of firings below. */
+  color-scheme: dark;
+  --soot: #14100e;
+  --soot-deep: #0a0706;
+  --brick: #3a2620;
+  --brick-dark: #241713;
+  --mortar: #0e0a09;
+  --bone: #f1e8da;
+  --ash: #b9ab9a;
+  --rule: #4a3a32;
+  --glass: #1c2a22;
+  --label: #d9ccb6;
+  --fire-1: #b3260c;
+  --fire-2: #f08a1c;
+  --fire-3: #ffe7a6;
+  --sauce-1: #7c1408;
+  --sauce-2: #b5520a;
+  --sauce-3: #c9a24a;
+  --glow: 190 44 12;      /* set by script from the firing */
+  --sauce: var(--sauce-1);
+  --lx: 50%; --ly: 58%;   /* where the spill light sits */
+  --soft: 20; --wg: 600;  /* letter softness and weight, driven by heat */
+  --display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: "Fragment Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--soot);
+  color: var(--bone);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.app {
+  height: 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+/* ground: the wall */
+.wall, .spill { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.wall .face { fill: var(--brick-dark); }
+.wall .bond { stroke: var(--mortar); stroke-width: 3; fill: none; }
+.wall .lip { stroke: var(--brick); stroke-width: 1; fill: none; }
+.wall .grain { opacity: 0.5; mix-blend-mode: overlay; }
+.spill {
+  background:
+    radial-gradient(ellipse 46% 62% at var(--lx) var(--ly), rgb(var(--glow) / 0.62), rgb(var(--glow) / 0.2) 45%, transparent 78%),
+    linear-gradient(to top, rgb(var(--glow) / 0.16), transparent 30%),
+    radial-gradient(ellipse 90% 90% at 50% 55%, transparent 40%, var(--soot-deep) 100%);
+  mix-blend-mode: hard-light;
+}
+
+.top {
+  display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: 0.9rem 1.5rem 0;
+  color: var(--ash);
+  letter-spacing: 0.02em;
+}
+
+/* stage */
+.stage {
+  container-type: size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  padding-top: 0.75rem;
+  min-height: 0;
+}
+.stage > * { --aw: min(40cqw, 84cqh); --fs: min(9.1cqw, 21cqh); --gap: 2.4cqw; }
+
+.side { padding-top: calc(var(--aw) * 0.5 - var(--fs) * 0.72); min-width: 0; }
+.side.left { text-align: right; padding-right: var(--gap); padding-left: 1.5rem; }
+.side.right { padding-left: var(--gap); padding-right: 1.5rem; }
+.word {
+  display: block;
+  font-family: var(--display);
+  font-size: var(--fs);
+  line-height: 0.82;
+  letter-spacing: -0.035em;
+  font-variation-settings: "opsz" 144, "wght" var(--wg), "SOFT" var(--soft), "WONK" 1;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--bone) 78%, rgb(var(--glow)));
+}
+.left .word { text-shadow: -0.045em 0.03em 0 rgb(10 7 6 / 0.55); }   /* shadows fall away from the mouth */
+.right .word { text-shadow: 0.045em 0.03em 0 rgb(10 7 6 / 0.55); }
+.block { margin-top: calc(var(--fs) * 0.38); max-width: 21rem; display: inline-block; text-align: inherit; }
+.block h2, .block .cone {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 2.5rem;
+  line-height: 1;
+  font-weight: 500;
+  font-variation-settings: "opsz" 72, "SOFT" 60, "WONK" 0;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.block p { margin: 0.7rem 0 0; color: var(--bone); }
+.block .quiet { color: var(--ash); }
+
+/* the kiln */
+.kiln { width: var(--aw); position: relative; --rt: calc(var(--aw) * 0.068); }
+.ring {
+  position: absolute; inset: 0;
+  border-radius: calc(var(--aw) / 2) calc(var(--aw) / 2) 0 0;
+  overflow: hidden;
+  background: repeating-conic-gradient(from -90deg at 50% calc(var(--aw) / 2), var(--mortar) 0 0.55deg, var(--brick) 0.55deg 7.5deg);
+  box-shadow: 0 0 0 1px var(--mortar), 0 1.2rem 3rem var(--soot-deep);
+}
+.ring::before {   /* jambs: level courses below the springline */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--aw) / 2);
+  background: repeating-linear-gradient(to top, var(--brick) 0 1.75rem, var(--mortar) 1.75rem 1.9rem);
+}
+.ring::after {    /* the fire on the inner faces of the bricks */
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 62% 70% at 50% 62%, rgb(var(--glow) / 0.85) 55%, rgb(var(--glow) / 0.25) 80%, transparent 100%);
+  mix-blend-mode: hard-light;
+}
+.mouth {
+  position: absolute; inset: var(--rt) var(--rt) 0 var(--rt);
+  border-radius: calc(var(--aw) / 2) calc(var(--aw) / 2) 0 0;
+  overflow: hidden;
+  background: var(--soot-deep);
+  box-shadow: 0 0 0 0.3rem color-mix(in oklab, var(--brick), rgb(var(--glow)) 62%), 0 0 0 0.38rem var(--mortar);
+  cursor: crosshair;
+}
+.mouth canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vault {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 105% 78% at 50% 100%, transparent 52%, rgb(10 7 6 / 0.82) 100%);
+  box-shadow: inset 0 1.6rem 2.4rem var(--soot-deep), inset 0 0 1.2rem var(--soot-deep);
+}
+.sill {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3.4%;
+  background: linear-gradient(var(--brick-dark), var(--soot-deep));
+  border-top: 1px solid rgb(var(--glow) / 0.9);
+}
+.bottle { position: absolute; bottom: 3.2%; left: 50%; height: 60%; transform: translateX(-66%); overflow: visible; }
+.bottle .glassfill { fill: var(--glass); fill-opacity: 0.5; }
+.bottle .saucefill { fill: var(--sauce); fill-opacity: 0.9; }
+.bottle .cap { fill: var(--soot-deep); }
+.bottle .rim { fill: none; stroke: rgb(var(--glow)); stroke-width: 2.2; stroke-linejoin: round; }
+.bottle .gloss { stroke: var(--bone); stroke-opacity: 0.3; stroke-width: 3; stroke-linecap: round; fill: none; }
+.bottle .paper { fill: var(--label); }
+.bottle text { fill: var(--soot); text-anchor: middle; }
+.bottle .lname { font-family: var(--display); font-weight: 650; font-size: 15px; }
+.bottle .lsub { font-family: var(--mono); font-size: 6.6px; letter-spacing: 0.08em; }
+.bottle .lrule { stroke: var(--soot); stroke-width: 0.8; }
+.cones { position: absolute; bottom: 3.2%; left: 60%; width: 29%; overflow: visible; }
+.cones .pad, .cones .c { fill: var(--soot-deep); stroke: rgb(var(--glow)); stroke-width: 1.3; stroke-linejoin: round; }
+
+/* strip */
+.strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  align-items: stretch;
+  padding: 0 1.5rem 1.1rem;
+  border-top: 1px solid var(--rule);
+  background: linear-gradient(rgb(10 7 6 / 0.72), var(--soot-deep));
+}
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+legend { float: left; width: 100%; grid-column: 1 / -1; padding: 0.6rem 0 0.45rem; color: var(--ash); }
+.fire { position: relative; min-width: 0; }
+.fire input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.fire label {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.8rem; align-items: center;
+  height: 100%;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-left-width: 0;
+  background: transparent;
+}
+.fire:first-of-type label { border-left-width: 1px; }
+.fire .chip { width: 1.6rem; height: 2.3rem; border-radius: 0.8rem 0.8rem 0 0; background: radial-gradient(ellipse 90% 80% at 50% 100%, var(--f), var(--soot-deep) 115%); box-shadow: 0 0 0 2px var(--brick), 0 0 0 3px var(--mortar); }
+.fire b { display: block; font-family: var(--display); font-weight: 550; font-size: 1.5rem; line-height: 1.1; font-variation-settings: "opsz" 48, "SOFT" 60; }
+.fire small { display: block; font-size: 0.75rem; color: var(--ash); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fire input:hover + label { background: rgb(var(--glow) / 0.1); }
+.fire input:active + label { transform: translateY(1px); }
+.fire input:checked + label { background: rgb(var(--glow) / 0.2); border-color: rgb(var(--glow)); box-shadow: inset 0 3px 0 rgb(var(--glow)); }
+.fire input:checked + label small { color: var(--bone); }
+.fire input:focus-visible + label { outline: 2px solid var(--bone); outline-offset: 3px; }
+
+.crate { display: grid; grid-template-columns: auto auto; column-gap: 1rem; align-items: center; align-content: end; }
+.crate .say { grid-column: 1 / -1; padding: 0.6rem 0 0.45rem; color: var(--ash); margin: 0; }
+.slots { display: grid; grid-template-columns: repeat(3, 1.15rem); gap: 0.3rem; padding: 0.35rem; border: 1px solid var(--rule); background: var(--soot-deep); }
+.slots i { width: 1.15rem; height: 1.15rem; border-radius: 50%; border: 1px solid var(--rule); background: var(--soot); }
+.slots i.in { border-color: var(--bone); background: var(--f); }
+.btns { display: grid; gap: 0.35rem; }
+button {
+  font: inherit; color: var(--soot); background: var(--bone);
+  border: 1px solid var(--bone); padding: 0.5rem 0.9rem; cursor: pointer; text-align: left;
+}
+button.plain { background: transparent; color: var(--bone); border-color: var(--rule); padding: 0.25rem 0.9rem; }
+button:hover { background: var(--fire-3); border-color: var(--fire-3); color: var(--soot); }
+button:active { transform: translateY(1px); }
+button:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
+button:disabled { background: transparent; color: var(--ash); border-color: var(--rule); cursor: default; transform: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fire label, button { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+}
+
+/* narrow windows: stack and let the page scroll */
+@media (max-width: 960px) {
+  html, body, .app { height: auto; }
+  .app { display: block; overflow: clip; }
+  .stage { container-type: inline-size; display: block; padding: 1rem 1rem 0; }
+  .stage > * { --aw: min(78cqw, 26rem); }
+  .word { display: none; }
+  .sr.name {
+    position: static; width: auto; height: auto; clip-path: none; margin: 0 0 1rem;
+    font-family: var(--display); font-size: 17cqw; line-height: 0.9; letter-spacing: -0.035em; font-weight: 600;
+    font-variation-settings: "opsz" 144, "wght" var(--wg), "SOFT" var(--soft), "WONK" 1;
+    color: color-mix(in oklab, var(--bone) 78%, rgb(var(--glow)));
+  }
+  .kiln { height: calc(var(--aw) * 1.3); margin: 0 auto; }
+  .side, .side.left, .side.right { padding: 0; text-align: left; }
+  .side.left { margin-bottom: 1.25rem; }
+  .side.right { margin: 1.25rem 0 1.5rem; }
+  .block { margin-top: 0; max-width: none; display: block; }
+  .strip { grid-template-columns: minmax(0, 1fr); padding: 0 1rem 1.25rem; }
+  fieldset { grid-template-columns: minmax(0, 1fr); }
+  .fire label { border-left-width: 1px; border-top-width: 0; }
+  .fire:first-of-type label { border-top-width: 1px; }
+  .crate { justify-content: start; }
+  .top { padding: 0.9rem 1rem 0; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <svg class="wall" aria-hidden="true">
+    <defs>
+      <pattern id="bond" width="132" height="76" patternUnits="userSpaceOnUse">
+        <path class="bond" d="M0 1.5H132M0 39.5H132M1.5 0V38M67.5 38V76"/>
+        <path class="lip" d="M4 5H130M4 43H65M71 43H132"/>
+      </pattern>
+      <filter id="grain" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7"/>
+        <feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0.9 0 0 0 0"/>
+      </filter>
+    </defs>
+    <rect class="face" width="100%" height="100%"/>
+    <rect width="100%" height="100%" fill="url(#bond)"/>
+    <rect class="grain" width="100%" height="100%" filter="url(#grain)"/>
+  </svg>
+  <div class="spill" aria-hidden="true"></div>
+
+  <header class="top">
+    <span>Small-batch hot sauce in three firings</span>
+    <span>A fictional brand. Sample page, nothing here is for sale.</span>
+  </header>
+
+  <main class="stage">
+    <h1 class="sr name">Kilnmouth</h1>
+
+    <div class="side left">
+      <span class="word" aria-hidden="true">Kiln</span>
+      <div class="block">
+        <h2 id="sName">Bisque</h2>
+        <p id="sNote">Sweet first, then a low steady warmth. The one for eggs and for people who say they do not like hot sauce.</p>
+      </div>
+    </div>
+
+    <div class="kiln">
+      <div class="ring" aria-hidden="true"></div>
+      <div class="mouth" id="mouth">
+        <canvas id="fire" width="96" height="132" aria-hidden="true"></canvas>
+        <div class="vault"></div>
+        <svg class="cones" viewBox="0 0 120 100" role="img" aria-labelledby="conesT">
+          <title id="conesT">Three firing cones; one has slumped</title>
+          <polygon class="c" id="c0" points="-7,0 7,0 1.6,-74 -1.6,-74"/>
+          <polygon class="c" id="c1" points="-7,0 7,0 1.6,-74 -1.6,-74"/>
+          <polygon class="c" id="c2" points="-7,0 7,0 1.6,-74 -1.6,-74"/>
+          <path class="pad" d="M4 86h112l-5 14H9z"/>
+        </svg>
+        <svg class="bottle" viewBox="0 0 120 340" role="img" aria-labelledby="botT">
+          <title id="botT">A bottle of Kilnmouth sauce standing in the kiln mouth</title>
+          <path class="glassfill" d="M47 26h26v52c0 20 29 26 29 58v186a14 14 0 0 1-14 14H32a14 14 0 0 1-14-14V136c0-32 29-38 29-58z"/>
+          <path class="saucefill" d="M47 66h26v12c0 20 29 26 29 58v186a14 14 0 0 1-14 14H32a14 14 0 0 1-14-14V136c0-32 29-38 29-58z"/>
+          <path class="rim" d="M47 26h26v52c0 20 29 26 29 58v186a14 14 0 0 1-14 14H32a14 14 0 0 1-14-14V136c0-32 29-38 29-58z"/>
+          <rect class="cap" x="43" y="2" width="34" height="26" rx="3"/>
+          <path class="rim" d="M43 28V5a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3v23"/>
+          <rect class="paper" x="18" y="176" width="84" height="104"/>
+          <text class="lsub" x="60" y="196">KILNMOUTH</text>
+          <path class="lrule" d="M30 204h60M30 252h60"/>
+          <text class="lname" id="lName" x="60" y="233">Bisque</text>
+          <text class="lsub" id="lCone" x="60" y="268">CONE 04</text>
+          <path class="gloss" id="gloss" d="M30 150v168"/>
+        </svg>
+        <div class="sill"></div>
+      </div>
+    </div>
+
+    <div class="side right">
+      <span class="word" aria-hidden="true">mouth</span>
+      <div class="block">
+        <p class="cone" id="sCone">Cone 04</p>
+        <p id="sIn">Fresno chilli, roasted carrot, cider vinegar, sea salt.</p>
+        <p class="quiet" id="sDown">One cone of three down.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="strip">
+    <fieldset>
+      <legend>Choose a firing. Move over the fire to stoke it.</legend>
+      <div class="fire" style="--f: var(--fire-1)">
+        <input type="radio" name="firing" id="f0" value="0" checked>
+        <label for="f0"><span class="chip"></span><span><b>Bisque</b><small>cone 04 · mild, sweet</small></span></label>
+      </div>
+      <div class="fire" style="--f: var(--fire-2)">
+        <input type="radio" name="firing" id="f1" value="1">
+        <label for="f1"><span class="chip"></span><span><b>Glaze</b><small>cone 6 · bright, building</small></span></label>
+      </div>
+      <div class="fire" style="--f: var(--fire-3)">
+        <input type="radio" name="firing" id="f2" value="2">
+        <label for="f2"><span class="chip"></span><span><b>White Heat</b><small>cone 10 · very hot</small></span></label>
+      </div>
+    </fieldset>
+    <div class="crate">
+      <p class="say" id="crateSay" aria-live="polite">Crate of six, empty. No checkout on this page.</p>
+      <div class="slots" id="slots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="btns">
+        <button type="button" id="add">Add a Bisque</button>
+        <button type="button" id="clear" class="plain" disabled>Empty the crate</button>
+      </div>
+    </div>
+  </footer>
+  <p class="sr" id="live" aria-live="polite"></p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var SAUCES = [
+    { name: "Bisque", cone: "Cone 04", heat: 0.1, down: 1,
+      note: "Sweet first, then a low steady warmth. The one for eggs and for people who say they do not like hot sauce.",
+      inside: "Fresno chilli, roasted carrot, cider vinegar, sea salt.",
+      said: "One cone of three down." },
+    { name: "Glaze", cone: "Cone 6", heat: 0.55, down: 2,
+      note: "Glossy and sharp, and it keeps building after you have put the fork down. Good on anything grilled.",
+      inside: "Habanero, charred pineapple, lime, sea salt.",
+      said: "Two cones of three down." },
+    { name: "White Heat", cone: "Cone 10", heat: 1, down: 3,
+      note: "Smoke and salt for a second, then the whole kiln. Use the tip of a spoon and wait.",
+      inside: "Ghost pepper, smoked garlic, white miso, rice vinegar.",
+      said: "All three cones down." }
+  ];
+  // incandescence: position on the ramp against colour, black through red and orange to white
+  var RAMP = [[0, 12, 6, 5], [0.2, 74, 10, 6], [0.4, 172, 30, 8], [0.58, 234, 86, 12], [0.74, 255, 162, 42], [0.88, 255, 224, 134], [1, 255, 250, 232]];
+  function ramp(u) {
+    if (u <= 0) return [12, 6, 5];
+    if (u >= 1) return [255, 250, 232];
+    for (var i = 1; i < RAMP.length; i++) {
+      if (u <= RAMP[i][0]) {
+        var a = RAMP[i - 1], b = RAMP[i], k = (u - a[0]) / (b[0] - a[0]);
+        return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k];
+      }
+    }
+    return [255, 250, 232];
+  }
+  var LUT = new Uint8Array(256 * 3);
+  for (var i = 0; i < 256; i++) { var c = ramp(i / 255); LUT[i * 3] = c[0]; LUT[i * 3 + 1] = c[1]; LUT[i * 3 + 2] = c[2]; }
+
+  var root = document.documentElement;
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $("fire"), ctx = canvas.getContext("2d");
+  var W = canvas.width, H = canvas.height, img = ctx.createImageData(W, H);
+  var mouth = $("mouth"), app = $("app");
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  var cur = 0;
+  var heat = { x: SAUCES[0].heat, v: 0 };
+  var cones = [{ x: 8, v: 0 }, { x: 8, v: 0 }, { x: 8, v: 0 }];
+  var stoke = { x: 0, target: 0, px: 0.5, py: 0.7 };
+  var UP = 7, DOWN = [68, 64, 60];
+
+  function coneTarget(i) { return i < SAUCES[cur].down ? DOWN[i] : UP; }
+
+  function drawFire(t) {
+    var d = img.data, gain = 0.42 + 0.58 * heat.x, p = 0;
+    for (var y = 0; y < H; y++) {
+      var ny = y / H;
+      for (var x = 0; x < W; x++) {
+        var nx = x / W;
+        var base = 0.3 + 0.7 * Math.pow(ny, 1.25) - Math.abs(nx - 0.5) * 0.3;
+        var n1 = Math.sin(nx * 7 + t * 0.6 + Math.sin(ny * 5 - t * 1.3) * 1.4);
+        var n2 = Math.sin(ny * 9 - t * 2.1 + Math.sin(nx * 6 + t * 0.5) * 1.7);
+        var n3 = Math.sin((nx + ny * 1.6) * 13 - t * 2.7);
+        var v = base + 0.17 * n1 * n2 + 0.06 * n3;
+        if (stoke.x > 0.01) {
+          var dx = nx - stoke.px, dy = (ny - stoke.py) * 1.35;
+          v += 0.42 * stoke.x * Math.exp(-(dx * dx + dy * dy) / 0.028);
+        }
+        var u = v * gain;
+        var k = (u <= 0 ? 0 : u >= 1 ? 255 : (u * 255) | 0) * 3;
+        d[p++] = LUT[k]; d[p++] = LUT[k + 1]; d[p++] = LUT[k + 2]; d[p++] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function paint() {
+    var g = ramp(0.86 * (0.42 + 0.58 * heat.x) + 0.1 * stoke.x);
+    root.style.setProperty("--glow", Math.round(g[0]) + " " + Math.round(g[1]) + " " + Math.round(g[2]));
+    root.style.setProperty("--soft", (heat.x * 100).toFixed(1));
+    root.style.setProperty("--wg", (540 + heat.x * 260).toFixed(0));
+    var xs = [70, 46, 22];   // the right-hand cone goes first
+    for (var i = 0; i < 3; i++) $("c" + i).setAttribute("transform", "translate(" + xs[i] + " 87) rotate(" + cones[i].x.toFixed(2) + ")");
+  }
+
+  function spring(s, target, k, damp) { s.v = (s.v + (target - s.x) * k) * damp; s.x += s.v; }
+
+  var raf = 0, last = 0, clock = 0;
+  function frame(now) {
+    raf = 0;
+    var dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; clock += dt;
+    spring(heat, SAUCES[cur].heat, 0.035, 0.84);
+    for (var i = 0; i < 3; i++) spring(cones[i], coneTarget(i), 0.022 - i * 0.004, 0.9);
+    stoke.x += (stoke.target - stoke.x) * 0.12;
+    drawFire(clock);
+    paint();
+    if (!document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function settle() {   // reduced motion: jump to the final state, one still frame
+    heat.x = SAUCES[cur].heat; heat.v = 0;
+    for (var i = 0; i < 3; i++) { cones[i].x = coneTarget(i); cones[i].v = 0; }
+    stoke.x = stoke.target;
+    drawFire(2.4); paint();
+  }
+  function run() {
+    if (still.matches) { if (raf) cancelAnimationFrame(raf); raf = 0; settle(); return; }
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  }
+
+  function choose(i) {
+    cur = i;
+    var s = SAUCES[i];
+    $("sName").textContent = s.name;
+    $("sNote").textContent = s.note;
+    $("sCone").textContent = s.cone;
+    $("sIn").textContent = s.inside;
+    $("sDown").textContent = s.said;
+    $("lName").textContent = s.name;
+    $("lName").style.fontSize = s.name.length > 7 ? "12.5px" : "";
+    $("lCone").textContent = s.cone.toUpperCase();
+    $("conesT").textContent = "Three firing cones. " + s.said;
+    root.style.setProperty("--sauce", "var(--sauce-" + (i + 1) + ")");
+    $("live").textContent = s.name + ", " + s.cone + ". " + s.inside;
+    syncCrate();
+    run();
+  }
+  [0, 1, 2].forEach(function (i) {
+    $("f" + i).addEventListener("change", function () { if (this.checked) choose(i); });
+  });
+
+  // the fire answers the pointer; the spill on the wall leans with it
+  app.addEventListener("pointermove", function (e) {
+    var r = mouth.getBoundingClientRect(), a = app.getBoundingClientRect();
+    var inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    stoke.target = inside ? 1 : 0;
+    if (inside) { stoke.px = (e.clientX - r.left) / r.width; stoke.py = (e.clientY - r.top) / r.height; }
+    var fx = (e.clientX - a.left) / a.width - 0.5, fy = (e.clientY - a.top) / a.height - 0.5;
+    root.style.setProperty("--lx", (50 + fx * 7).toFixed(2) + "%");
+    root.style.setProperty("--ly", (58 + fy * 6).toFixed(2) + "%");
+    $("gloss").setAttribute("transform", "translate(" + ((fx + 0.5) * 56).toFixed(1) + " 0)");
+    if (still.matches) settle();
+  });
+  app.addEventListener("pointerleave", function () { stoke.target = 0; if (still.matches) settle(); });
+
+  // the crate: held in memory only, sent nowhere
+  var crate = [];
+  var slots = $("slots").children;
+  function syncCrate() {
+    for (var i = 0; i < 6; i++) {
+      var has = i < crate.length;
+      slots[i].className = has ? "in" : "";
+      slots[i].style.setProperty("--f", has ? "var(--fire-" + (crate[i] + 1) + ")" : "");
+    }
+    var full = crate.length >= 6;
+    $("add").disabled = full;
+    $("add").textContent = full ? "Crate is full" : "Add a " + SAUCES[cur].name;
+    $("clear").disabled = crate.length === 0;
+    $("crateSay").textContent = crate.length === 0
+      ? "Crate of six, empty. No checkout on this page."
+      : "Crate " + crate.length + " of 6. No checkout on this page.";
+  }
+  $("add").addEventListener("click", function () { if (crate.length < 6) { crate.push(cur); syncCrate(); } });
+  $("clear").addEventListener("click", function () { crate = []; syncCrate(); $("add").focus(); });
+
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) run(); });
+  if (still.addEventListener) still.addEventListener("change", run);
+
+  cones[0].x = DOWN[0];
+  choose(0);
+  settle();   // complete on the first frame
+  run();
+})();
+</script>
+</body>
+</html>

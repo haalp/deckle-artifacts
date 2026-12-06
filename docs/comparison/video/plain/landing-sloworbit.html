@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apsides — a Slow Orbit compilation</title>
+<meta name="description" content="Apsides: twelve new recordings by twelve Slow Orbit artists. Double LP, cassette and digital, out 26 February 2027.">
+<style>
+  :root {
+    --paper: #ede6d6;
+    --paper-2: #e3dac6;
+    --ink: #1a212e;
+    --ink-soft: #4a5261;
+    --rule: #1a212e33;
+    --accent: #d2472a;
+    --accent-text: #a5330f;
+    --display: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --body: "Avenir Next", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #151b26;
+      --paper-2: #1d2532;
+      --ink: #ece5d5;
+      --ink-soft: #a9aeb6;
+      --rule: #ece5d533;
+      --accent: #e8603f;
+      --accent-text: #f0805f;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.55 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a:hover { color: var(--accent-text); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .wrap { max-width: 76rem; margin: 0 auto; padding: 0 clamp(1.25rem, 4vw, 3rem); }
+  .mono {
+    font: 0.75rem/1.4 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Header */
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .mark { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; }
+  .mark svg { width: 1.6rem; height: 1.6rem; }
+  .mark span { font: 600 0.8rem/1 var(--body); letter-spacing: 0.22em; text-transform: uppercase; }
+  .top nav { display: flex; gap: clamp(1rem, 3vw, 2rem); }
+  .top nav a { text-decoration: none; }
+  .top nav a:hover { text-decoration: underline; }
+
+  /* Hero */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: center;
+    padding-block: clamp(2rem, 6vw, 5rem);
+  }
+  .hero-copy > .mono { color: var(--accent-text); }
+  h1 {
+    margin: 0.5rem 0 0 -0.04em;
+    font: italic 400 clamp(4.25rem, 11.5vw, 9.75rem)/0.9 var(--display);
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 1.5rem 0 0;
+    max-width: 26ch;
+    font: 400 clamp(1.25rem, 2.2vw, 1.6rem)/1.25 var(--display);
+  }
+  .facts {
+    display: grid; grid-template-columns: repeat(2, auto); justify-content: start;
+    gap: 0.9rem 2.5rem;
+    margin: 2.25rem 0 0; padding: 1.25rem 0 0;
+    border-top: 1px solid var(--rule);
+  }
+  .facts div { display: grid; gap: 0.15rem; }
+  .facts dt { color: var(--ink-soft); }
+  .facts dd { margin: 0; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-top: 2.25rem; }
+  .btn {
+    display: inline-block;
+    padding: 0.9rem 1.6rem;
+    border: 1px solid var(--ink); border-radius: 999px;
+    background: var(--ink); color: var(--paper);
+    font: 600 0.95rem/1 var(--body);
+    text-decoration: none; cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: var(--accent-text); border-color: var(--accent-text); color: var(--paper); }
+
+  /* Orbit diagram */
+  .orbit { margin: 0; }
+  .orbit svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .ring { fill: none; stroke: var(--rule); stroke-width: 1; }
+  .spin { transform-origin: 0 0; animation: turn linear infinite; }
+  .held .spin { animation-play-state: paused; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  .dot { stroke: var(--ink); stroke-width: 1.5; transition: r 0.2s; }
+  .d1 .dot { fill: var(--accent); stroke: var(--accent); }
+  .d2 .dot { fill: var(--paper); }
+  .hit { fill: transparent; cursor: pointer; }
+  .body.is-on .dot { r: 10; stroke: var(--ink); stroke-width: 2.5; }
+  .ring.is-on { stroke: var(--ink); }
+  .disc { fill: var(--ink); }
+  .disc-label { fill: var(--accent); }
+  .disc-hole { fill: var(--paper); }
+  .orbit figcaption {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+    margin-top: 1rem; padding-top: 0.75rem;
+    border-top: 1px solid var(--rule);
+  }
+  #readout { margin: 0; color: var(--ink-soft); min-height: 2.8em; }
+  #hold {
+    flex: none; padding: 0.4rem 0.8rem;
+    border: 1px solid var(--rule); border-radius: 999px;
+    background: none; color: var(--ink); cursor: pointer;
+  }
+  #hold:hover { border-color: var(--ink); }
+  .legend { display: flex; gap: 1.25rem; margin-top: 0.5rem; color: var(--ink-soft); }
+  .legend i {
+    display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.4rem;
+    border-radius: 50%; border: 1.5px solid var(--ink); vertical-align: -0.05em;
+  }
+  .legend .l1 { background: var(--accent); border-color: var(--accent); }
+
+  /* Sections */
+  section { padding-block: clamp(3rem, 7vw, 5.5rem); border-top: 1px solid var(--rule); }
+  h2 {
+    margin: 0 0 2rem;
+    font: 400 clamp(2rem, 4.5vw, 3.25rem)/1.05 var(--display);
+    letter-spacing: -0.01em;
+  }
+  h2 em { color: var(--accent-text); }
+
+  /* Tracklist */
+  .discs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(2rem, 5vw, 4.5rem); }
+  .disc-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 0.75rem; border-bottom: 2px solid var(--ink);
+  }
+  .disc-head h3 { margin: 0; font: italic 400 1.6rem/1 var(--display); }
+  .disc-head span { color: var(--ink-soft); }
+  .disc-note { margin: 0.75rem 0 0; color: var(--ink-soft); font-size: 0.95rem; max-width: 40ch; }
+  ol.tracks { list-style: none; margin: 1rem 0 0; padding: 0; }
+  .track {
+    display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    align-items: baseline; gap: 0.5rem;
+    padding: 0.85rem 0.5rem; margin-inline: -0.5rem;
+    border-bottom: 1px solid var(--rule);
+    transition: background-color 0.15s;
+  }
+  .track.is-on { background: var(--paper-2); }
+  .track .n, .track .len { font: 0.8rem/1 var(--mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .track.is-on .n { color: var(--accent-text); }
+  .track .title { display: block; font: italic 400 1.3rem/1.2 var(--display); }
+  .track .artist { display: block; margin-top: 0.2rem; font-size: 0.9rem; color: var(--ink-soft); }
+
+  /* About */
+  .about { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: clamp(2rem, 6vw, 5rem); }
+  .about p { margin: 0 0 1.1em; max-width: 58ch; font-size: 1.08rem; }
+  .about p:first-of-type { font: 400 1.45rem/1.35 var(--display); }
+  .credits { margin: 0; align-self: start; border-top: 2px solid var(--ink); }
+  .credits div {
+    display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1rem;
+    padding: 0.8rem 0; border-bottom: 1px solid var(--rule);
+  }
+  .credits dt { color: var(--ink-soft); padding-top: 0.2em; }
+  .credits dd { margin: 0; }
+
+  /* Formats */
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend.vh, .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .formats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .format { position: relative; display: block; cursor: pointer; }
+  .format input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .card {
+    display: flex; flex-direction: column; height: 100%;
+    padding: 1.4rem; border: 1px solid var(--rule); border-radius: 4px;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .format:hover .card { border-color: var(--ink); }
+  .format input:checked + .card { border-color: var(--ink); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--ink); }
+  .format input:focus-visible + .card { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .card .mono { color: var(--accent-text); }
+  .card strong { margin-top: 0.5rem; font: 400 1.7rem/1.1 var(--display); }
+  .card ul { margin: 1rem 0 1.5rem; padding: 0; list-style: none; font-size: 0.95rem; color: var(--ink-soft); }
+  .card li { padding: 0.3rem 0; border-top: 1px solid var(--rule); }
+  .card .price { margin-top: auto; font: 400 1.5rem/1 var(--display); font-variant-numeric: tabular-nums; }
+  .order {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem;
+    margin-top: 1.5rem; padding-top: 1.5rem; border-top: 2px solid var(--ink);
+  }
+  .order p { margin: 0; }
+  #choice { font: 400 1.3rem/1.2 var(--display); }
+  #status { flex-basis: 100%; color: var(--ink-soft); min-height: 1.5em; }
+
+  footer { padding-block: 2.5rem 3.5rem; border-top: 1px solid var(--rule); color: var(--ink-soft); font-size: 0.9rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; }
+  footer p { margin: 0; max-width: 52ch; }
+
+  @media (max-width: 54rem) {
+    .hero, .about { grid-template-columns: minmax(0, 1fr); }
+    h1 { font-size: clamp(4.25rem, 22vw, 9rem); }
+    .orbit { max-width: 32rem; }
+    .formats { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 42rem) {
+    .discs { grid-template-columns: minmax(0, 1fr); }
+    .top nav a:not(:last-child) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .spin { animation: none; }
+    #hold { display: none; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="mark" href="#top" aria-label="Slow Orbit, home">
+    <svg viewBox="-16 -16 32 32" aria-hidden="true">
+      <ellipse rx="14" ry="6.5" fill="none" stroke="currentColor" stroke-width="1.5" transform="rotate(-24)"/>
+      <circle r="4" fill="currentColor"/>
+      <circle cx="11.6" cy="-8.4" r="2.4" fill="var(--accent)"/>
+    </svg>
+    <span>Slow Orbit</span>
+  </a>
+  <nav class="mono" aria-label="Page">
+    <a href="#tracks">Tracks</a>
+    <a href="#about">About</a>
+    <a href="#formats">Formats</a>
+  </nav>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div class="hero-copy">
+      <p class="mono">SO-040 · Compilation · Out 26 February 2027</p>
+      <h1>Apsides</h1>
+      <p class="sub">Twelve new recordings by twelve Slow Orbit artists, on one sleeve for the first time.</p>
+      <dl class="facts">
+        <div><dt class="mono">Running time</dt><dd>57 min 15 sec</dd></div>
+        <div><dt class="mono">Formats</dt><dd>2×LP, cassette, digital</dd></div>
+        <div><dt class="mono">Recorded</dt><dd>March–October 2026</dd></div>
+        <div><dt class="mono">Pressing</dt><dd>600 copies</dd></div>
+      </dl>
+      <div class="hero-actions">
+        <a class="btn" href="#formats">Choose a format</a>
+        <a href="#tracks">See the tracklist</a>
+      </div>
+    </div>
+
+    <figure class="orbit">
+      <svg id="system" viewBox="-300 -300 600 600" role="img" aria-label="Diagram of twelve orbits around a record, one per track on the compilation.">
+        <g id="rings"></g>
+        <circle class="disc" r="38"/>
+        <circle class="disc-label" r="15"/>
+        <circle class="disc-hole" r="2.5"/>
+        <g id="bodies"></g>
+      </svg>
+      <figcaption>
+        <div>
+          <p id="readout" class="mono">One body per track. Each takes its own running time to come round.</p>
+          <div class="legend mono"><span><i class="l1"></i>Disc one</span><span><i></i>Disc two</span></div>
+        </div>
+        <button id="hold" class="mono" type="button" aria-pressed="false">Hold</button>
+      </figcaption>
+    </figure>
+  </div>
+
+  <section id="tracks">
+    <div class="wrap">
+      <h2>Near side, <em>far side</em></h2>
+      <div class="discs">
+        <div data-disc="1">
+          <div class="disc-head"><h3>Disc one — Periapsis</h3><span class="mono">28:00</span></div>
+          <p class="disc-note">The close pass. Voices, room sound and short songs.</p>
+          <ol class="tracks">
+            <li class="track" data-len="4:12"><span class="n">01</span><span><span class="title">Kettle Light</span><span class="artist">Hollis Verrane</span></span><span class="len">4:12</span></li>
+            <li class="track" data-len="3:48"><span class="n">02</span><span><span class="title">Salt on the Dial</span><span class="artist">Pale Ferry Union</span></span><span class="len">3:48</span></li>
+            <li class="track" data-len="5:03"><span class="n">03</span><span><span class="title">Low Tide Arithmetic</span><span class="artist">Mirela Tosk</span></span><span class="len">5:03</span></li>
+            <li class="track" data-len="4:37"><span class="n">04</span><span><span class="title">Nine Mile Lamp</span><span class="artist">The Quiet Dredgers</span></span><span class="len">4:37</span></li>
+            <li class="track" data-len="3:59"><span class="n">05</span><span><span class="title">Borrowed Weather</span><span class="artist">Ivo Castellane &amp; the Night Ledger</span></span><span class="len">3:59</span></li>
+            <li class="track" data-len="6:21"><span class="n">06</span><span><span class="title">Paper Moons, Folded</span><span class="artist">Small Hours Cartography</span></span><span class="len">6:21</span></li>
+          </ol>
+        </div>
+        <div data-disc="2">
+          <div class="disc-head"><h3>Disc two — Apoapsis</h3><span class="mono">29:15</span></div>
+          <p class="disc-note">The long way out. Longer pieces, more tape, less singing.</p>
+          <ol class="tracks" start="7">
+            <li class="track" data-len="5:44"><span class="n">07</span><span><span class="title">Outbound, Unhurried</span><span class="artist">Thessaly Drift</span></span><span class="len">5:44</span></li>
+            <li class="track" data-len="4:05"><span class="n">08</span><span><span class="title">Greenhouse Radio</span><span class="artist">Bram Okonjo-Leith</span></span><span class="len">4:05</span></li>
+            <li class="track" data-len="3:32"><span class="n">09</span><span><span class="title">The Far Kitchen</span><span class="artist">Wendeline</span></span><span class="len">3:32</span></li>
+            <li class="track" data-len="4:50"><span class="n">10</span><span><span class="title">Slow Machines, Dreaming</span><span class="artist">Copperline Vespers</span></span><span class="len">4:50</span></li>
+            <li class="track" data-len="5:38"><span class="n">11</span><span><span class="title">Aphelion Waltz</span><span class="artist">Nell Varga Quartet</span></span><span class="len">5:38</span></li>
+            <li class="track" data-len="5:26"><span class="n">12</span><span><span class="title">Return Window</span><span class="artist">Marsh Lantern Choir</span></span><span class="len">5:26</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="wrap">
+      <h2>About the record</h2>
+      <div class="about">
+        <div>
+          <p>An apsis is the point where an orbiting body is nearest to, or farthest from, the thing it circles. This record has one of each.</p>
+          <p>Slow Orbit has released thirty-nine records since it started in a rented room above a bicycle repair shop. Apsides is the fortieth, and the first to put twelve of the label's artists on the same sleeve.</p>
+          <p>Nothing here is a reissue or an outtake. Each artist was asked for one new piece and given the same brief: record it somewhere you don't usually record. The results came back from a boat shed, a stairwell, a school gym on a Sunday and one kitchen.</p>
+          <p>Disc one runs at 45 rpm and stays close to the microphone. Disc two takes its time getting back.</p>
+        </div>
+        <dl class="credits">
+          <div><dt class="mono">Catalogue</dt><dd>SO-040</dd></div>
+          <div><dt class="mono">Release</dt><dd>Friday 26 February 2027</dd></div>
+          <div><dt class="mono">Sequenced by</dt><dd>The Slow Orbit office, over three evenings</dd></div>
+          <div><dt class="mono">Mastering</dt><dd>Idris Calloway-Venn at Low Room</dd></div>
+          <div><dt class="mono">Sleeve</dt><dd>Two-colour screenprint by Tern &amp; Bramble Press, with a 12-page booklet of recording notes</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="formats">
+    <div class="wrap">
+      <h2>Three ways <em>to hear it</em></h2>
+      <form id="order-form">
+        <fieldset>
+          <legend class="vh">Format</legend>
+          <div class="formats">
+            <label class="format">
+              <input type="radio" name="format" value="Double LP" data-price="£28" checked>
+              <span class="card">
+                <span class="mono">600 copies</span>
+                <strong>Double LP</strong>
+                <ul>
+                  <li>Two 180 g discs at 45 rpm</li>
+                  <li>Disc one vermilion, disc two bone</li>
+                  <li>Screenprinted gatefold and booklet</li>
+                  <li>Download included</li>
+                </ul>
+                <span class="price">£28</span>
+              </span>
+            </label>
+            <label class="format">
+              <input type="radio" name="format" value="Cassette" data-price="£9">
+              <span class="card">
+                <span class="mono">150 copies</span>
+                <strong>Cassette</strong>
+                <ul>
+                  <li>Chrome tape, one disc per side</li>
+                  <li>Hand-numbered card case</li>
+                  <li>Folded recording notes</li>
+                  <li>Download included</li>
+                </ul>
+                <span class="price">£9</span>
+              </span>
+            </label>
+            <label class="format">
+              <input type="radio" name="format" value="Digital" data-price="£8">
+              <span class="card">
+                <span class="mono">No limit</span>
+                <strong>Digital</strong>
+                <ul>
+                  <li>24-bit WAV or FLAC</li>
+                  <li>MP3 for the bus</li>
+                  <li>Booklet as a PDF</li>
+                  <li>Available on release day</li>
+                </ul>
+                <span class="price">£8</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+        <div class="order">
+          <p id="choice">Double LP, £28</p>
+          <button class="btn" type="submit">Reserve a copy</button>
+          <p id="status" class="mono" role="status"></p>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Slow Orbit is a fictional label and this page is a design concept. The artists, tracks and credits are invented, and nothing here is for sale.</p>
+    <p class="mono">Slow Orbit · SO-040 · Apsides</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var system = document.getElementById('system');
+  var rings = document.getElementById('rings');
+  var bodies = document.getElementById('bodies');
+  var readout = document.getElementById('readout');
+  var idle = readout.textContent;
+  var tracks = Array.prototype.slice.call(document.querySelectorAll('.track'));
+  var parts = [];
+
+  function el(name, attrs) {
+    var node = document.createElementNS(NS, name);
+    for (var k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
+  }
+
+  tracks.forEach(function (li, i) {
+    var len = li.dataset.len.split(':');
+    var secs = Number(len[0]) * 60 + Number(len[1]);
+    var disc = li.closest('[data-disc]').dataset.disc;
+    var r = 62 + i * 19;
+    var angle = (i * 137.5) % 360;
+
+    var ring = el('circle', { 'class': 'ring', r: r });
+    rings.appendChild(ring);
+
+    var placed = el('g', { 'class': 'body d' + disc, transform: 'rotate(' + angle + ')' });
+    var spin = el('g', { 'class': 'spin' });
+    spin.style.animationDuration = (secs * 0.4) + 's';
+    spin.appendChild(el('circle', { 'class': 'dot', cx: r, r: 6 }));
+    spin.appendChild(el('circle', { 'class': 'hit', cx: r, r: 16 }));
+    placed.appendChild(spin);
+    bodies.appendChild(placed);
+
+    var text = li.querySelector('.n').textContent + ' · ' +
+      li.querySelector('.artist').textContent + ' · ' +
+      li.querySelector('.title').textContent + ' · ' + li.dataset.len;
+    parts.push({ li: li, ring: ring, body: placed, text: text });
+
+    function on() { light(i); }
+    li.addEventListener('pointerenter', on);
+    li.addEventListener('pointerleave', clear);
+    li.addEventListener('click', on);
+    placed.addEventListener('pointerenter', on);
+    placed.addEventListener('pointerleave', clear);
+  });
+
+  function light(i) {
+    parts.forEach(function (p, j) {
+      var is = i === j;
+      p.li.classList.toggle('is-on', is);
+      p.ring.classList.toggle('is-on', is);
+      p.body.classList.toggle('is-on', is);
+    });
+    readout.textContent = parts[i].text;
+  }
+  function clear() {
+    parts.forEach(function (p) {
+      p.li.classList.remove('is-on');
+      p.ring.classList.remove('is-on');
+      p.body.classList.remove('is-on');
+    });
+    readout.textContent = idle;
+  }
+
+  var hold = document.getElementById('hold');
+  hold.addEventListener('click', function () {
+    var held = system.classList.toggle('held');
+    hold.setAttribute('aria-pressed', String(held));
+    hold.textContent = held ? 'Release' : 'Hold';
+  });
+
+  var form = document.getElementById('order-form');
+  var choice = document.getElementById('choice');
+  var status = document.getElementById('status');
+  form.addEventListener('change', function () {
+    var picked = form.querySelector('input:checked');
+    choice.textContent = picked.value + ', ' + picked.dataset.price;
+    status.textContent = '';
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    status.textContent = 'Concept page: checkout is not connected, so nothing was reserved or charged.';
+  });
+})();
+</script>
+</body>
+</html>

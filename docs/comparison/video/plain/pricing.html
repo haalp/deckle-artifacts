@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing — Marginalia</title>
+<meta name="description" content="Three plans for Marginalia, a note-taking app that keeps your second thoughts beside your first ones.">
+<style>
+  :root {
+    --paper: #f6f2e7;
+    --paper-2: #efe9da;
+    --ink: #1e1c17;
+    --muted: #645e51;
+    --rule: #d6cfbd;
+    --red: #b83a26;
+    --red-ink: #a23220;
+    --mark: #f3df6e;
+    --btn-text: #fffdf7;
+    --gutter: 190px;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #181714;
+      --paper-2: #201e1a;
+      --ink: #ece7d9;
+      --muted: #a39c8b;
+      --rule: #3a362e;
+      --red: #ea7460;
+      --red-ink: #ef8a78;
+      --mark: #6a5a12;
+      --btn-text: #181714;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  a { color: inherit; text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 2px; }
+
+  .sr {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+
+  /* The page is a sheet with a ruled margin: notes left, text right. */
+  .sheet {
+    position: relative;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+  .sheet::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    left: calc(28px + var(--gutter));
+    width: 1px;
+    background: var(--red);
+    opacity: .55;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: var(--gutter) minmax(0, 1fr);
+  }
+  .row > .body { padding: 0 0 0 40px; min-width: 0; }
+  .note {
+    padding: 0 22px 0 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--red-ink);
+    text-wrap: pretty;
+  }
+  .note p { margin: 0; transform: rotate(-1.2deg); transform-origin: left top; }
+  .note .arrow { display: block; margin-top: 4px; font-style: normal; }
+
+  /* Header */
+  header.row { padding-top: 26px; padding-bottom: 26px; align-items: center; }
+  .brand {
+    font-family: var(--serif);
+    font-size: 21px;
+    letter-spacing: .01em;
+    text-decoration: none;
+    display: inline-flex; align-items: baseline; gap: 8px;
+  }
+  .brand .pilcrow { color: var(--red); font-size: 20px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+  nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 26px; font-size: 14.5px; }
+  nav a { text-decoration: none; color: var(--muted); }
+  nav a:hover { color: var(--ink); }
+  nav a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+
+  /* Hero */
+  .hero { padding-top: 64px; padding-bottom: 52px; }
+  .hero .note { padding-top: 22px; }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(38px, 6vw, 68px);
+    line-height: 1.04;
+    letter-spacing: -.015em;
+    margin: 0 0 22px;
+    max-width: 15ch;
+    text-wrap: balance;
+  }
+  h1 em { font-style: italic; }
+  .lede { max-width: 54ch; margin: 0; font-size: 18px; color: var(--muted); text-wrap: pretty; }
+
+  /* Billing switch */
+  .billing {
+    border: 0; padding: 0; margin: 36px 0 0;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    padding: 3px;
+  }
+  .seg label { position: relative; cursor: pointer; }
+  .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .seg span {
+    display: block;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 14.5px;
+    transition: background-color .15s, color .15s;
+  }
+  .seg input:checked + span { background: var(--ink); color: var(--paper); }
+  .seg input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 3px; }
+  .save { font-family: var(--serif); font-style: italic; color: var(--red-ink); font-size: 15px; }
+
+  /* Plans: ledger columns, not cards */
+  .plans-row { padding-bottom: 72px; }
+  .plans-row .note { padding-top: 150px; }
+  .plans {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+  }
+  .plan {
+    padding: 30px 28px 34px;
+    display: flex; flex-direction: column;
+    border-left: 1px solid var(--rule);
+  }
+  .plan:first-child { border-left: 0; padding-left: 0; }
+  .plan:last-child { padding-right: 0; }
+  .plan.pick { background: var(--paper-2); }
+  .plan h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.1;
+    margin: 0 0 6px;
+  }
+  .pick h2 span {
+    background: linear-gradient(transparent 52%, var(--mark) 52%, var(--mark) 92%, transparent 92%);
+    padding: 0 6px; margin: 0 -6px;
+  }
+  .for { margin: 0 0 26px; color: var(--muted); font-size: 15px; min-height: 3.1em; text-wrap: pretty; }
+  .price { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+  .amount {
+    font-family: var(--serif);
+    font-size: 54px;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -.02em;
+  }
+  .per { color: var(--muted); font-size: 14.5px; }
+  .billed { margin: 8px 0 24px; color: var(--muted); font-size: 13.5px; min-height: 1.5em; }
+
+  .btn {
+    display: block; width: 100%;
+    font: inherit; font-size: 15.5px; font-weight: 600;
+    padding: 13px 18px;
+    border-radius: 6px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color .15s, color .15s, transform .08s;
+  }
+  .btn:hover { background: var(--ink); color: var(--paper); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--red); border-color: var(--red); color: var(--btn-text); }
+  .btn.primary:hover { filter: brightness(.92); background: var(--red); color: var(--btn-text); }
+
+  .plan ul { list-style: none; margin: 28px 0 0; padding: 0; font-size: 15px; }
+  .plan li { padding: 9px 0 9px 22px; border-top: 1px solid var(--rule); position: relative; }
+  .plan li::before {
+    content: ""; position: absolute; left: 2px; top: 1.05em;
+    width: 9px; height: 1.5px; background: var(--red);
+  }
+  .plan .lead-in { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 28px 0 -18px; }
+
+  .demo-status {
+    min-height: 1.6em;
+    margin: 18px 0 0;
+    font-family: var(--serif); font-style: italic;
+    color: var(--red-ink); font-size: 15px;
+  }
+
+  /* Comparison */
+  .section { padding-bottom: 76px; }
+  h2.sec {
+    font-family: var(--serif); font-weight: 400;
+    font-size: clamp(26px, 3.4vw, 36px); line-height: 1.15;
+    margin: 0 0 26px; letter-spacing: -.01em;
+  }
+  .section .note { padding-top: 8px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px; }
+  caption { text-align: left; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th:first-child, td:first-child { padding-left: 0; }
+  thead th {
+    font-family: var(--serif); font-weight: 400; font-size: 19px;
+    border-bottom: 2px solid var(--ink);
+    width: 21%;
+  }
+  thead th:first-child { width: 37%; }
+  tbody th { font-weight: 400; }
+  tbody tr.group th {
+    padding-top: 28px;
+    font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    border-bottom-color: var(--ink);
+  }
+  td { font-variant-numeric: tabular-nums; }
+  .yes { color: var(--red-ink); font-weight: 700; }
+  .no { color: var(--muted); }
+
+  /* FAQ */
+  details { border-top: 1px solid var(--rule); }
+  details:last-of-type { border-bottom: 1px solid var(--rule); }
+  summary {
+    cursor: pointer; list-style: none;
+    padding: 18px 34px 18px 0; position: relative;
+    font-family: var(--serif); font-size: 20px; line-height: 1.3;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "+"; position: absolute; right: 4px; top: 14px;
+    font-family: var(--sans); font-size: 24px; color: var(--red);
+    transition: transform .15s;
+  }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { margin: 0 0 20px; max-width: 62ch; color: var(--muted); text-wrap: pretty; }
+
+  footer.row { padding-top: 26px; padding-bottom: 46px; font-size: 13.5px; color: var(--muted); }
+  footer .body { border-top: 1px solid var(--rule); padding-top: 22px !important; }
+  footer p { margin: 0 0 6px; max-width: 70ch; }
+
+  @media (max-width: 980px) {
+    :root { --gutter: 140px; }
+    .plans { grid-template-columns: 1fr; }
+    .plan, .plan:first-child, .plan:last-child { border-left: 0; border-top: 1px solid var(--rule); padding: 28px 0 32px; }
+    .plan:first-child { border-top: 0; }
+    .plan.pick { padding-left: 20px; padding-right: 20px; margin: 0 -20px; }
+    .for { min-height: 0; }
+    .plans-row .note { padding-top: 40px; }
+  }
+  @media (max-width: 720px) {
+    .sheet { padding: 0 20px; }
+    .sheet::before { display: none; }
+    .row { grid-template-columns: 1fr; }
+    .row > .body { padding-left: 0; }
+    .note, .hero .note, .plans-row .note, .section .note {
+      order: 2; padding: 0 0 0 14px; margin: 26px 0 0;
+      border-left: 2px solid var(--red);
+    }
+    .note p { transform: none; }
+    .note .arrow { display: none; }
+    header .note { display: none; }
+    nav ul { gap: 18px; }
+    .hero { padding-top: 36px; }
+    .plan.pick { margin: 0 -20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="row">
+    <div class="note" aria-hidden="true"></div>
+    <div class="body topbar">
+      <a class="brand" href="#top" id="top"><span class="pilcrow" aria-hidden="true">¶</span>Marginalia</a>
+      <nav aria-label="Main">
+        <ul>
+          <li><a href="#plans" aria-current="page">Pricing</a></li>
+          <li><a href="#compare">Compare</a></li>
+          <li><a href="#questions">Questions</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="row hero">
+      <aside class="note"><p>Every note has a margin. That's where the second thought goes.</p></aside>
+      <div class="body">
+        <h1>Pay for the notebook, <em>not</em> the pages.</h1>
+        <p class="lede">Marginalia keeps your notes in plain text and your afterthoughts beside them. Start free, and move up only when you need more devices, more history, or more people.</p>
+
+        <fieldset class="billing">
+          <legend class="sr">Billing period</legend>
+          <div class="seg">
+            <label><input type="radio" name="billing" value="monthly"><span>Monthly</span></label>
+            <label><input type="radio" name="billing" value="annual" checked><span>Annual</span></label>
+          </div>
+          <span class="save">Annual saves 25%.</span>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="row plans-row" id="plans" aria-label="Plans">
+      <aside class="note">
+        <p>If you write alone, Folio is the one we'd choose. <span class="arrow" aria-hidden="true">&rarr;</span></p>
+      </aside>
+      <div class="body">
+        <div class="plans">
+
+          <article class="plan">
+            <h2><span>Scrap</span></h2>
+            <p class="for">For trying it out, or for keeping a small notebook forever.</p>
+            <p class="price"><span class="amount">$0</span><span class="per">always</span></p>
+            <p class="billed">No card needed.</p>
+            <button class="btn" type="button" data-plan="Scrap">Start with Scrap</button>
+            <ul>
+              <li>Up to 500 notes</li>
+              <li>2 devices, synced</li>
+              <li>Margin notes on any line</li>
+              <li>Plain-text and Markdown export</li>
+              <li>7 days of version history</li>
+            </ul>
+          </article>
+
+          <article class="plan pick">
+            <h2><span>Folio</span></h2>
+            <p class="for">For one person whose notes have become a working library.</p>
+            <p class="price">
+              <span class="amount" data-monthly="$8" data-annual="$6">$6</span>
+              <span class="per">per month</span>
+            </p>
+            <p class="billed" data-monthly="Billed monthly. Cancel any time." data-annual="Billed as $72 a year.">Billed as $72 a year.</p>
+            <button class="btn primary" type="button" data-plan="Folio">Choose Folio</button>
+            <p class="lead-in">Everything in Scrap, plus</p>
+            <ul>
+              <li>Unlimited notes and devices</li>
+              <li>Backlinks and a linked-notes map</li>
+              <li>Annotate PDFs and images</li>
+              <li>Full offline editing</li>
+              <li>1 year of version history</li>
+              <li>20 GB of attachments</li>
+            </ul>
+          </article>
+
+          <article class="plan">
+            <h2><span>Atelier</span></h2>
+            <p class="for">For teams that read and annotate each other's thinking.</p>
+            <p class="price">
+              <span class="amount" data-monthly="$12" data-annual="$9">$9</span>
+              <span class="per">per member, per month</span>
+            </p>
+            <p class="billed" data-monthly="Billed monthly, per member." data-annual="Billed as $108 per member a year.">Billed as $108 per member a year.</p>
+            <button class="btn" type="button" data-plan="Atelier">Choose Atelier</button>
+            <p class="lead-in">Everything in Folio, plus</p>
+            <ul>
+              <li>Shared notebooks with roles</li>
+              <li>Threaded margin comments</li>
+              <li>Single sign-on and admin controls</li>
+              <li>Unlimited version history</li>
+              <li>100 GB of attachments per member</li>
+            </ul>
+          </article>
+
+        </div>
+        <p class="demo-status" id="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="row section" id="compare">
+      <aside class="note"><p>The whole list, side by side, for people who read the fine print first.</p></aside>
+      <div class="body">
+        <h2 class="sec">What each plan includes</h2>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr">Feature comparison across Scrap, Folio and Atelier</caption>
+            <thead>
+              <tr><th scope="col">Feature</th><th scope="col">Scrap</th><th scope="col">Folio</th><th scope="col">Atelier</th></tr>
+            </thead>
+            <tbody>
+              <tr class="group"><th scope="colgroup" colspan="4">Writing</th></tr>
+              <tr><th scope="row">Notes</th><td>500</td><td>Unlimited</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Margin notes</th><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td></tr>
+              <tr><th scope="row">Backlinks and linked-notes map</th><td><span class="no" aria-hidden="true">&mdash;</span><span class="sr">Not included</span></td><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td></tr>
+              <tr><th scope="row">PDF and image annotation</th><td><span class="no" aria-hidden="true">&mdash;</span><span class="sr">Not included</span></td><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td></tr>
+
+              <tr class="group"><th scope="colgroup" colspan="4">Sync and storage</th></tr>
+              <tr><th scope="row">Devices</th><td>2</td><td>Unlimited</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Offline editing</th><td>Read only</td><td>Full</td><td>Full</td></tr>
+              <tr><th scope="row">Attachments</th><td>1 GB</td><td>20 GB</td><td>100 GB per member</td></tr>
+              <tr><th scope="row">Version history</th><td>7 days</td><td>1 year</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Plain-text and Markdown export</th><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td></tr>
+
+              <tr class="group"><th scope="colgroup" colspan="4">Working together</th></tr>
+              <tr><th scope="row">Share a note by link</th><td>View only</td><td>View and comment</td><td>View, comment, edit</td></tr>
+              <tr><th scope="row">Shared notebooks with roles</th><td><span class="no" aria-hidden="true">&mdash;</span><span class="sr">Not included</span></td><td><span class="no" aria-hidden="true">&mdash;</span><span class="sr">Not included</span></td><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td></tr>
+              <tr><th scope="row">Single sign-on and admin controls</th><td><span class="no" aria-hidden="true">&mdash;</span><span class="sr">Not included</span></td><td><span class="no" aria-hidden="true">&mdash;</span><span class="sr">Not included</span></td><td><span class="yes" aria-hidden="true">&#10003;</span><span class="sr">Included</span></td></tr>
+              <tr><th scope="row">Support</th><td>Help pages</td><td>Email</td><td>Priority email</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="row section" id="questions">
+      <aside class="note"><p>Short answers. No asterisks.</p></aside>
+      <div class="body">
+        <h2 class="sec">Questions people ask before paying</h2>
+
+        <details open>
+          <summary>What happens to my notes if I stop paying?</summary>
+          <p>They stay yours. Your account drops to Scrap, every note remains readable and exportable, and you can keep editing the 500 you opened most recently. Nothing is deleted.</p>
+        </details>
+        <details>
+          <summary>Can I switch plans or billing period later?</summary>
+          <p>Yes, at any time. Moving up takes effect immediately and you pay the difference for the rest of the period. Moving down takes effect when the current period ends.</p>
+        </details>
+        <details>
+          <summary>How are Atelier members counted?</summary>
+          <p>You pay for people who can edit. Anyone you invite to read or comment on a shared notebook is free, and seats you remove are credited to your next bill.</p>
+        </details>
+        <details>
+          <summary>Is there a refund if it isn't for me?</summary>
+          <p>Annual plans can be refunded in full within 30 days of purchase. Monthly plans can be cancelled whenever you like and run to the end of the month you paid for.</p>
+        </details>
+        <details>
+          <summary>Are my notes locked into Marginalia's format?</summary>
+          <p>No. Notes are stored as plain text with Markdown, and margin notes export as footnotes. Export is included on every plan, including the free one.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="row">
+    <div class="note" aria-hidden="true"></div>
+    <div class="body">
+      <p>Marginalia is a fictional product and this page is a design demonstration. Prices and features are illustrative, and nothing here can be purchased.</p>
+      <p>Prices shown in US dollars.</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var swaps = document.querySelectorAll('[data-monthly]');
+    var status = document.getElementById('status');
+
+    function setPeriod(period) {
+      swaps.forEach(function (el) { el.textContent = el.dataset[period]; });
+    }
+    document.querySelectorAll('input[name="billing"]').forEach(function (input) {
+      input.addEventListener('change', function () { if (input.checked) setPeriod(input.value); });
+      if (input.checked) setPeriod(input.value);
+    });
+
+    // No checkout exists: the plan buttons only say so.
+    document.querySelectorAll('.btn[data-plan]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        status.textContent = '';
+        setTimeout(function () {
+          status.textContent = btn.dataset.plan + ' selected. This is a demo page, so there is no checkout to continue to.';
+        }, 30);
+      });
+    });
+  })();
+</script>
+</body>
+</html>

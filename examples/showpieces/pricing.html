@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marginalia Plans</title>
+<!-- material: fluorescent marker ink soaked into a matt sheet. Laid in overlapping chisel-tip passes, so it is
+               darker where two passes cross, streaked along the stroke, pooled where the pen stopped. A clear
+               acrylic straightedge lies across it and casts a shadow.
+     light:    a reading lamp that follows the pointer. The ink fluoresces in a pool beneath it; in the dark
+               theme the lamp is ultraviolet and the ink is the only thing that emits.
+     bold:     the plan is the width of the margin. Ink floods from the left edge to the straightedge and covers
+               up to four fifths of the window, and each price is a numeral stretched to the width of its band.
+     at rest:  the middle plan is already inked, its numeral already heavy, the lamp already on the sheet. -->
+<!-- Language: "Fluorescent margin". A 24-column sheet, one marker ink, a straightedge, numerals as wide as the
+     room they are given. Layout: the margin takes 19 columns and the text takes 5, which is the product's point. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sheet: #eceff5;
+  --sheet-2: #e2e6ee;
+  --ink: #13151b;
+  --soft: #495062;
+  --hair: #c3c8d3;
+  --ghost: #7c8496;
+  --fluoro: #ff4f7b;
+  --fluoro-deep: #e3134f;
+  --on-fluoro: #1b030d;
+  --on-fluoro-soft: #4a0a20;
+  --lamp: rgba(255, 255, 255, 0.42);
+  --pool: rgba(255, 255, 255, 0.85);
+  --glow: rgba(255, 79, 123, 0);
+  --edge-body: rgba(255, 255, 255, 0.2);
+  --edge-light: rgba(255, 255, 255, 0.95);
+  --edge-dark: rgba(20, 24, 40, 0.28);
+  --cast: rgba(22, 16, 40, 0.3);
+  --grain: 0.5;
+  --ink-blend: multiply;
+  --display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "Newsreader", "Iowan Old Style", "Charter", Georgia, serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sheet: #0a0c13;
+    --sheet-2: #10131c;
+    --ink: #eceef4;
+    --soft: #a6adbd;
+    --hair: #2b3040;
+    --ghost: #6d7589;
+    --fluoro: #ff5c86;
+    --fluoro-deep: #ff2d68;
+    --on-fluoro: #16020a;
+    --on-fluoro-soft: #450a1e;
+    --lamp: rgba(255, 214, 226, 0.5);
+    --pool: rgba(96, 84, 255, 0.2);
+    --glow: rgba(255, 60, 110, 0.55);
+    --edge-body: rgba(190, 200, 255, 0.13);
+    --edge-light: rgba(225, 230, 255, 0.6);
+    --edge-dark: rgba(0, 0, 0, 0.5);
+    --cast: rgba(0, 0, 0, 0.6);
+    --grain: 0.25;
+    --ink-blend: normal;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sheet: #0a0c13;
+  --sheet-2: #10131c;
+  --ink: #eceef4;
+  --soft: #a6adbd;
+  --hair: #2b3040;
+  --ghost: #6d7589;
+  --fluoro: #ff5c86;
+  --fluoro-deep: #ff2d68;
+  --on-fluoro: #16020a;
+  --on-fluoro-soft: #450a1e;
+  --lamp: rgba(255, 214, 226, 0.5);
+  --pool: rgba(96, 84, 255, 0.2);
+  --glow: rgba(255, 60, 110, 0.55);
+  --edge-body: rgba(190, 200, 255, 0.13);
+  --edge-light: rgba(225, 230, 255, 0.6);
+  --edge-dark: rgba(0, 0, 0, 0.5);
+  --cast: rgba(0, 0, 0, 0.6);
+  --grain: 0.25;
+  --ink-blend: normal;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+html { scrollbar-width: thin; scrollbar-color: var(--ghost) transparent; }
+body {
+  background: var(--sheet);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+
+/* ---------- strip ---------- */
+.strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.7rem 1.75rem; background: var(--sheet-2);
+}
+.brand { margin: 0; font-family: var(--body); font-style: italic; font-weight: 500; font-size: 1.5rem; letter-spacing: -0.01em; line-height: 1; }
+.brand b { font-family: var(--display); font-style: normal; font-weight: 600; font-size: 0.875rem; margin-left: 0.6rem; color: var(--soft); }
+.billing { display: flex; align-items: center; gap: 0.75rem; font-family: var(--display); font-size: 0.8125rem; }
+.billing .hint { color: var(--soft); }
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 2px; padding: 2px; gap: 2px; }
+.seg button {
+  border: 0; background: transparent; padding: 0.3rem 0.85rem; border-radius: 1px; cursor: pointer;
+  font-weight: 600; font-stretch: 88%; letter-spacing: 0.02em;
+}
+.seg button:hover { background: var(--hair); }
+.seg button[aria-checked="true"] { background: var(--ink); color: var(--sheet); }
+.seg button:active { transform: translateY(1px); }
+
+/* ---------- ruler: the sheet's 24 columns ---------- */
+.ruler {
+  position: relative; height: 1.75rem; background: var(--sheet-2);
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--display); font-size: 0.625rem; font-stretch: 80%; color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.ruler i { position: absolute; bottom: 0; width: 1px; height: 0.4rem; background: var(--ghost); }
+.ruler i.half { height: 0.22rem; }
+.ruler i.stop { height: 100%; background: var(--ink); }
+.ruler span { position: absolute; bottom: 0.5rem; transform: translateX(-50%); font-style: normal; }
+.ruler span.stop { color: var(--ink); font-weight: 800; font-size: 0.75rem; bottom: 0.35rem; transform: translateX(0.35rem); }
+.ruler .how { position: absolute; right: 1.75rem; bottom: 0.4rem; transform: none; font-size: 0.6875rem; letter-spacing: 0.02em; color: var(--soft); background: var(--sheet-2); padding-left: 0.5rem; }
+
+/* ---------- stage ---------- */
+.stage {
+  position: relative; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 19fr) minmax(0, 5fr);
+  background: var(--sheet);
+  container-type: size;
+  overflow: hidden;
+}
+.stage::before { /* sheet grain */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--grain); z-index: 3; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .36 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.stage::after { /* the lamp on the bare sheet */
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(circle at var(--lx, 30%) var(--ly, 30%), var(--pool) 0, transparent 46rem);
+}
+#ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: var(--ink-blend); filter: drop-shadow(0 0 22px var(--glow)); }
+
+.margin { position: relative; z-index: 1; min-width: 0; min-height: 0; }
+#ink { z-index: 1; }
+.bands { height: 100%; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr) minmax(0, 6fr); }
+.bands.lit { position: absolute; inset: 0; pointer-events: none; clip-path: inset(0 100% 0 0); }
+
+.band {
+  position: relative; min-width: 0; min-height: 0; cursor: pointer;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+  padding: 1.5rem 2.6rem 1.4rem 1.75rem;
+  border-left: 1px solid var(--hair);
+}
+.band:first-child { border-left: 0; }
+.lit .band { border-left-color: transparent; }
+
+.pick {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.6rem; align-items: baseline;
+  text-align: left; background: none; border: 0; padding: 0; cursor: pointer;
+}
+.pick .mark { font-family: var(--display); font-weight: 800; font-size: 2.4rem; line-height: 0.8; width: 1.1rem; }
+.pick .name { font-family: var(--display); font-weight: 800; font-stretch: 75%; font-size: min(2.4rem, 2.7cqw); line-height: 0.9; letter-spacing: -0.01em; text-transform: uppercase; }
+.pick .sub { grid-column: 2; font-style: italic; font-size: 1rem; color: var(--soft); margin-top: 0.35rem; }
+.pick:hover .name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+.pick:active { transform: translateY(1px); }
+
+.notes { list-style: none; margin: 1.1rem 0 0; padding: 0; color: var(--soft); }
+.notes li { padding: 0.42rem 0 0.42rem 1.7rem; border-top: 1px solid var(--hair); position: relative; }
+.notes li::before { content: "+"; position: absolute; left: 0.2rem; top: 0.36rem; font-family: var(--display); font-weight: 700; }
+.band:first-child .notes li::before { content: "\00B7"; font-weight: 900; }
+
+.price { align-self: end; min-width: 0; }
+.unit { font-family: var(--display); font-size: 0.75rem; font-weight: 600; font-stretch: 88%; letter-spacing: 0.04em; color: var(--soft); margin: 0 0 0.5rem; }
+.num {
+  display: block; width: 100%; font-family: var(--display); font-size: min(55cqh, 34rem); line-height: 0.74;
+  font-variant-numeric: lining-nums; white-space: nowrap; height: 0.74em;
+  color: transparent; -webkit-text-stroke: 1.5px var(--ghost);
+}
+.num .g { display: inline-block; transform-origin: 0 100%; font-variation-settings: "wght" 250, "wdth" 100; will-change: transform; }
+
+/* the inked copy: same marks, written over the ink */
+.lit .pick, .lit .notes, .lit .unit { color: var(--on-fluoro); }
+.lit .pick .sub, .lit .notes, .lit .unit { color: var(--on-fluoro-soft); }
+.lit .notes li { border-top-color: var(--on-fluoro-soft); }
+.lit .num { color: var(--on-fluoro); -webkit-text-stroke: 0; }
+.lit .band .notes li::before { content: "\2713"; font-size: 0.85em; font-weight: 700; top: 0.5rem; }
+
+/* ---------- the text column ---------- */
+.text {
+  position: relative; z-index: 2; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column; padding: 1.5rem 1.75rem 1.4rem 2.1rem;
+  border-left: 1px solid var(--hair);
+}
+.text h1 { margin: 0; font-family: var(--display); font-weight: 800; font-stretch: 75%; font-size: clamp(2.4rem, 4.6cqw, 3.6rem); line-height: 0.9; letter-spacing: -0.01em; text-transform: uppercase; text-wrap: balance; }
+.text .lede { margin: 0.9rem 0 0; }
+.chosen { margin-top: auto; border-top: 1px solid var(--ink); padding-top: 0.8rem; }
+.chosen .which { font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: 1.25rem; text-transform: uppercase; margin: 0; }
+.chosen .cost { margin: 0.15rem 0 0.8rem; font-variant-numeric: tabular-nums; }
+.text { container-type: inline-size; }
+.cta {
+  width: 100%; border: 0; border-radius: 2px; padding: 0.85rem 1rem; cursor: pointer;
+  background: var(--ink); color: var(--sheet);
+  font-family: var(--display); font-weight: 700; font-stretch: 88%; font-size: 1rem; letter-spacing: 0.02em;
+  box-shadow: 0 2px 0 var(--ghost);
+}
+.cta:hover { background: var(--fluoro-deep); color: var(--sheet); }
+.cta:active { transform: translateY(2px); box-shadow: none; }
+.said { min-height: 1.3rem; margin: 0.5rem 0 0; font-size: 0.875rem; font-style: italic; color: var(--soft); }
+.fine { margin: 0.6rem 0 0; padding: 0; list-style: none; font-size: 0.8125rem; line-height: 1.35; color: var(--soft); }
+.fine li { padding-left: 1rem; text-indent: -1rem; }
+.fine li + li { margin-top: 0.3rem; }
+.fine b { font-family: var(--display); color: var(--ink); display: inline-block; width: 1rem; text-indent: 0; }
+
+/* ---------- the straightedge: clear acrylic, lying on the ink ---------- */
+.edge {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 46px; margin-left: -38px; z-index: 4;
+  cursor: ew-resize; touch-action: none; transform: translateX(0);
+}
+.edge::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 8px; width: 30px;
+  background: linear-gradient(90deg,
+    var(--edge-light) 0 1px, var(--edge-body) 1px 5px, transparent 5px 6px, var(--edge-body) 6px 24px,
+    var(--edge-light) 24px 25px, var(--edge-body) 25px 29px, var(--edge-dark) 29px 30px);
+  box-shadow: 10px 8px 18px -4px var(--cast), 2px 0 3px -1px var(--cast);
+}
+.edge .tag {
+  position: absolute; top: 50%; left: 56px; margin-top: -0.75rem; white-space: nowrap; pointer-events: none; opacity: 0;
+  font-family: var(--display); font-size: 0.75rem; font-weight: 600; font-stretch: 85%; letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums; color: var(--sheet); background: var(--ink); padding: 0.25rem 0.5rem; border-radius: 2px;
+}
+.edge.drag .tag, .edge:focus-visible .tag { opacity: 1; }
+.edge .grip {
+  position: absolute; top: 50%; left: 4px; width: 38px; height: 84px; margin-top: -42px; border-radius: 4px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 4px, var(--ghost) 4px 5px) 10px 17px / 18px 50px no-repeat,
+    linear-gradient(90deg, var(--soft), var(--ink) 28%, var(--ink));
+  box-shadow: inset 1px 1px 0 var(--ghost), 10px 8px 16px -3px var(--cast);
+}
+.edge:focus-visible { outline: none; }
+.edge:focus-visible .grip { outline: 2px solid var(--ink); outline-offset: 3px; }
+.edge.drag .grip { transform: scale(0.96); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .seg button, .cta, .pick, .edge .grip { transition: transform 90ms, background-color 120ms, color 120ms; }
+}
+
+/* ---------- narrow: the margin runs down the page instead of across it ---------- */
+@media (max-width: 900px) {
+  html, body { height: auto; }
+  body { overflow: auto; }
+  .app { height: auto; display: block; }
+  .strip { flex-wrap: wrap; padding: 0.8rem 1rem; }
+  .billing .hint { display: none; }
+  .ruler, .edge { display: none; }
+  .stage { display: block; container-type: normal; }
+  .bands { height: auto; grid-template-columns: minmax(0, 1fr); }
+  .bands.lit { clip-path: inset(0 0 100% 0); }
+  .band { grid-template-columns: minmax(0, 1fr) 7.5rem; grid-template-rows: auto auto; column-gap: 1rem; padding: 1.25rem 1rem 1.4rem; border-left: 0; border-top: 1px solid var(--hair); }
+  .band:first-child { border-top: 0; }
+  .pick { grid-column: 1; }
+  .notes { grid-column: 1; }
+  .price { grid-column: 2; grid-row: 1 / span 2; align-self: start; text-align: left; }
+  .num { font-size: 8.5rem; }
+  .pick .name { font-size: 1.8rem; }
+  .pick .mark { font-size: 1.8rem; }
+  .unit { margin-bottom: 0.4rem; }
+  .text { padding: 1.5rem 1rem 2rem; border-left: 0; border-top: 1px solid var(--ink); background: var(--sheet); }
+  .chosen { margin-top: 1.5rem; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="strip">
+    <p class="brand">Marginalia</p>
+    <div class="billing">
+      <span class="hint" id="billhint">Yearly billing gives two months free</span>
+      <div class="seg" role="radiogroup" aria-label="Billing period" id="seg">
+        <button type="button" role="radio" id="bill-month" aria-checked="true" data-bill="month">Monthly</button>
+        <button type="button" role="radio" id="bill-year" aria-checked="false" data-bill="year" tabindex="-1">Yearly</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="ruler" id="ruler" aria-hidden="true"></div>
+
+  <main class="stage" id="stage">
+    <canvas id="ink" aria-hidden="true"></canvas>
+
+    <div class="margin" id="margin">
+      <div class="bands" id="bands">
+        <section class="band" data-plan="0" aria-labelledby="p0">
+          <button type="button" class="pick" id="p0" aria-pressed="false">
+            <span class="mark" aria-hidden="true">*</span><span class="name">Gloss</span>
+            <span class="sub">One reader, one device</span>
+          </button>
+          <ul class="notes">
+            <li>Unlimited notes, kept as plain text files</li>
+            <li>Margin notes on any line</li>
+            <li>Search across every notebook</li>
+            <li>Export to Markdown or PDF</li>
+          </ul>
+          <div class="price">
+            <p class="unit">US$ a month, always</p>
+            <span class="num"><span class="g" data-num="0">0</span></span>
+          </div>
+        </section>
+        <section class="band" data-plan="1" aria-labelledby="p1">
+          <button type="button" class="pick" id="p1" aria-pressed="true">
+            <span class="mark" aria-hidden="true">&dagger;</span><span class="name">Scholia</span>
+            <span class="sub">Gloss, on every device you own</span>
+          </button>
+          <ul class="notes">
+            <li>Sync across phone, tablet and desktop</li>
+            <li>Margin notes on PDFs and web pages</li>
+            <li>Version history for 90 days</li>
+            <li>End-to-end encrypted backup</li>
+          </ul>
+          <div class="price">
+            <p class="unit">US$ a month</p>
+            <span class="num"><span class="g" data-num="1">6</span></span>
+          </div>
+        </section>
+        <section class="band" data-plan="2" aria-labelledby="p2">
+          <button type="button" class="pick" id="p2" aria-pressed="false">
+            <span class="mark" aria-hidden="true">&Dagger;</span><span class="name">Apparatus</span>
+            <span class="sub">Scholia, shared with a group</span>
+          </button>
+          <ul class="notes">
+            <li>Shared notebooks with roles</li>
+            <li>Replies threaded under a margin note</li>
+            <li>Version history without a limit</li>
+            <li>One bill for the whole group</li>
+          </ul>
+          <div class="price">
+            <p class="unit">US$ a person a month</p>
+            <span class="num"><span class="g" data-num="2">12</span></span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <aside class="text" aria-label="Your plan">
+      <h1>Priced by the margin</h1>
+      <p class="lede">The text is yours on every plan. What you pay for is the room beside it, and each plan keeps everything in the plans before it.</p>
+      <div class="chosen">
+        <p class="which" id="which">&dagger; Scholia</p>
+        <p class="cost" id="cost">$6 a month</p>
+        <button type="button" class="cta" id="cta">Choose Scholia</button>
+        <p class="said" id="said" role="status"></p>
+        <ul class="fine">
+          <li><b>*</b>Free with no card and no time limit.</li>
+          <li><b>&dagger;</b><span id="fine1">$6 charged each month. Cancel in settings and keep your files.</span></li>
+          <li><b>&Dagger;</b><span id="fine2">$12 a person charged each month.</span></li>
+          <li>Marginalia is a fictional product. These are sample prices.</li>
+        </ul>
+      </div>
+    </aside>
+
+    <div class="edge" id="edge" role="slider" tabindex="0" aria-label="Margin width, which sets the plan"
+         aria-valuemin="1" aria-valuemax="3" aria-valuenow="2" aria-valuetext="Scholia, 6 dollars a month">
+      <span class="tag" id="tag">margin 13 / 24</span>
+      <span class="grip" aria-hidden="true"></span>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  const COLS = 24, STOPS = [7, 13, 19];
+  const PLANS = [
+    { name: 'Gloss', mark: '*', month: 0, year: 0, per: '' },
+    { name: 'Scholia', mark: '†', month: 6, year: 5, per: '' },
+    { name: 'Apparatus', mark: '‡', month: 12, year: 10, per: ' a person' }
+  ];
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), margin = $('margin'), bands = $('bands'), edge = $('edge'), canvas = $('ink');
+  const ctx = canvas.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const narrow = matchMedia('(max-width: 900px)');
+
+  let sel = 1, bill = 'month', dragging = false;
+
+  /* the inked copy of the margin, clipped to wherever the ink has actually reached */
+  const lit = bands.cloneNode(true);
+  lit.classList.add('lit'); lit.removeAttribute('id'); lit.setAttribute('aria-hidden', 'true'); lit.inert = true;
+  lit.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  lit.querySelectorAll('[aria-labelledby]').forEach((n) => n.removeAttribute('aria-labelledby'));
+  lit.querySelectorAll('button').forEach((b) => { b.tabIndex = -1; });
+  margin.appendChild(lit);
+  const glyphs = [0, 1, 2].map((i) => [...margin.querySelectorAll('.g[data-num="' + i + '"]')]);
+  const baseBands = [...bands.querySelectorAll('.band')];
+
+  /* ruler: 24 columns, numbered, with the three stops marked */
+  (() => {
+    const r = $('ruler'); let h = '';
+    for (let c = 0; c <= COLS * 2; c++) {
+      const col = c / 2, stop = STOPS.indexOf(col);
+      if (col >= COLS - 4.5 && col < COLS) { if (c % 2 || col > COLS - 4.5) continue; }
+      h += '<i class="' + (c % 2 ? 'half' : stop >= 0 ? 'stop' : '') + '" style="left:' + (col / COLS * 100) + '%"></i>';
+      if (c % 2 === 0 && col > 0 && col < COLS) {
+        h += stop >= 0
+          ? '<span class="stop" style="left:' + (col / COLS * 100) + '%">' + PLANS[stop].mark + ' ' + col + '</span>'
+          : '<span style="left:' + (col / COLS * 100) + '%">' + col + '</span>';
+      }
+    }
+    r.innerHTML = h + '<span class="how">Drag the edge, or press ← →</span>';
+  })();
+
+  /* ---------- springs ---------- */
+  const ROWS_MAX = 14;
+  const rule = { x: 0, v: 0, t: 0 };
+  const ends = Array.from({ length: ROWS_MAX }, () => ({ x: 0, v: 0 }));
+  const weight = PLANS.map((_, i) => ({ x: i === sel ? 900 : 250, v: 0, t: i === sel ? 900 : 250 }));
+  const squeeze = PLANS.map(() => ({ x: 1, v: 0 }));
+  const lamp = { x: 0, y: 0, tx: 0, ty: 0, on: false };
+  let W = 0, H = 0, dpr = 1, rows = 9, raf = 0, colours = {};
+
+  /* deterministic texture for the marker passes */
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pass = Array.from({ length: ROWS_MAX }, () => ({
+    over: 5 + rnd() * 9, slant: 4 + rnd() * 4, jit: -15 + rnd() * 11, k: 0.07 + rnd() * 0.1, d: 0.7 + rnd() * 0.1, dy: (rnd() - 0.5) * 3,
+    a: 0.8 + rnd() * 0.14,
+    streaks: Array.from({ length: 13 }, (_, j) => j < 4
+      ? { y: rnd(), h: 8 + rnd() * 20, a: 0.025 + rnd() * 0.04, light: rnd() > 0.5 }
+      : { y: rnd(), h: 0.6 + rnd() * 1.2, a: 0, light: rnd() > 0.6 })
+  }));
+
+  function readColours() {
+    const cs = getComputedStyle(document.documentElement);
+    const g = (n) => cs.getPropertyValue(n).trim();
+    colours = { fluoro: g('--fluoro'), deep: g('--fluoro-deep'), lamp: g('--lamp'), dark: g('--ink-blend') === 'normal' };
+  }
+
+  function extentTarget() {
+    if (narrow.matches) { const b = baseBands[sel]; return b.offsetTop + b.offsetHeight; }
+    return STOPS[sel] / COLS * W;
+  }
+
+  function measure() {
+    W = stage.clientWidth; H = stage.clientHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    rows = Math.max(4, Math.min(ROWS_MAX, Math.round(H / 92)));
+    readColours();
+    rule.t = extentTarget(); rule.x = rule.t; rule.v = 0;
+    ends.forEach((e, i) => { e.x = rule.x + pass[i].jit + pass[i].slant; e.v = 0; });
+    if (!lamp.on) { lamp.x = lamp.tx = rule.x * 0.52; lamp.y = lamp.ty = (narrow.matches ? rule.x : H) * 0.3; }
+    chooseWidths(); place(); draw();
+  }
+
+  /* numerals take the width of their band: the width axis first, then the remainder by scale */
+  const wdth = [100, 100, 100];
+  function chooseWidths() {
+    glyphs.forEach((pair, i) => {
+      const g = pair[0], avail = g.parentElement.clientWidth;
+      g.style.transform = 'none';
+      g.style.fontVariationSettings = '"wght" 900, "wdth" 100';
+      const w = g.offsetWidth || 1;
+      wdth[i] = Math.max(62, Math.min(125, 100 * avail / w));
+    });
+    fit();
+  }
+  function fit() {
+    glyphs.forEach((pair, i) => {
+      const fv = '"wght" ' + Math.round(weight[i].x) + ', "wdth" ' + wdth[i].toFixed(1);
+      const g0 = pair[0];
+      g0.style.fontVariationSettings = fv; g0.style.transform = 'none';
+      const avail = g0.parentElement.clientWidth, w = g0.offsetWidth || 1;
+      const sx = Math.max(0.5, Math.min(2.2, avail / w));
+      const t = 'scale(' + sx.toFixed(4) + ',' + squeeze[i].x.toFixed(4) + ')';
+      pair.forEach((g) => { g.style.fontVariationSettings = fv; g.style.transform = t; g.style.fontWeight = Math.round(weight[i].x); });
+    });
+  }
+
+  function place() {
+    if (narrow.matches) {
+      lit.style.clipPath = 'inset(0 0 ' + Math.max(0, lit.offsetHeight - rule.x) + 'px 0)';
+      baseBands.forEach((b, i) => { b.querySelector('.num').style.clipPath = b.offsetTop + b.offsetHeight <= rule.x + 1 ? 'inset(0 0 100% 0)' : ''; });
+      stage.style.setProperty('--lx', lamp.x + 'px'); stage.style.setProperty('--ly', lamp.y + 'px');
+      return;
+    }
+    stage.style.setProperty('--lx', lamp.x.toFixed(1) + 'px'); stage.style.setProperty('--ly', lamp.y.toFixed(1) + 'px');
+    edge.style.transform = 'translateX(' + rule.x.toFixed(2) + 'px)';
+    let reach = Infinity;
+    for (let i = 0; i < rows; i++) reach = Math.min(reach, ends[i].x - pass[i].slant);
+    reach = Math.min(reach, margin.clientWidth);
+    lit.style.clipPath = 'inset(0 ' + Math.max(0, margin.clientWidth - reach).toFixed(2) + 'px 0 0)';
+    baseBands.forEach((b) => { /* the outline numeral is drawn only where there is no ink */
+      const n = b.querySelector('.num'), cut = Math.max(0, Math.min(n.offsetWidth, reach - (b.offsetLeft + n.offsetLeft)));
+      n.style.clipPath = cut ? 'inset(-20% 0 -20% ' + cut.toFixed(1) + 'px)' : '';
+    });
+    $('tag').textContent = 'margin ' + (rule.x / W * COLS).toFixed(1) + ' of ' + COLS + ' columns';
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+    const vertical = narrow.matches;
+    const span = vertical ? rule.x : H;
+    const n = vertical ? Math.max(1, Math.round(span / 92)) : rows;
+    const rh = span / n;
+    for (let i = 0; i < n; i++) {
+      const p = pass[i % ROWS_MAX];
+      const y0 = i * rh - p.over / 2 + p.dy, y1 = (i + 1) * rh + p.over / 2 + p.dy;
+      const end = vertical ? W + 40 : ends[i].x;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-20, y0); ctx.lineTo(end + p.slant, y0); ctx.lineTo(end - p.slant, y1); ctx.lineTo(-20, y1); ctx.closePath();
+      ctx.globalAlpha = p.a; ctx.fillStyle = colours.fluoro; ctx.fill();
+      ctx.clip();
+      for (const s of p.streaks) {
+        ctx.globalAlpha = s.a * (colours.dark ? 1.4 : 1);
+        ctx.fillStyle = s.light ? '#fff' : colours.deep;
+        ctx.fillRect(-20, y0 + s.y * (y1 - y0), end + 60, s.h);
+      }
+      if (!vertical) { /* the ink pools where the pen stopped */
+        const g = ctx.createLinearGradient(end - 46, 0, end + p.slant, 0);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, colours.deep);
+        ctx.globalAlpha = 0.5; ctx.fillStyle = g; ctx.fillRect(end - 46, y0, 60 + p.slant, y1 - y0);
+      }
+      ctx.restore();
+    }
+    /* the lamp: only ink answers it */
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = 1;
+    const r = Math.max(260, Math.min(W, H) * 0.5);
+    const lg = ctx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, r);
+    lg.addColorStop(0, colours.lamp); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = lg; ctx.fillRect(lamp.x - r, lamp.y - r, r * 2, r * 2);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function step(s, target, k, d) { s.v = (s.v + (target - s.x) * k) * d; s.x += s.v; return Math.abs(s.v) > 0.02 || Math.abs(target - s.x) > 0.05; }
+
+  function frame() {
+    raf = 0;
+    let live = false;
+    if (still.matches) {
+      rule.x = rule.t; ends.forEach((e, i) => { e.x = rule.x + pass[i].jit + pass[i].slant; });
+      weight.forEach((w) => { w.x = w.t; }); squeeze.forEach((q) => { q.x = 1; q.v = 0; });
+      lamp.x = lamp.tx; lamp.y = lamp.ty;
+    } else {
+      if (!dragging) live = step(rule, rule.t, 0.16, 0.7) || live;
+      ends.forEach((e, i) => { if (i < rows) live = step(e, rule.x + pass[i].jit + pass[i].slant, pass[i].k, pass[i].d) || live; });
+      weight.forEach((w) => { live = step(w, w.t, 0.1, 0.72) || live; });
+      squeeze.forEach((q) => { live = step(q, 1, 0.2, 0.68) || live; });
+      const dx = lamp.tx - lamp.x, dy = lamp.ty - lamp.y;
+      lamp.x += dx * 0.14; lamp.y += dy * 0.14;
+      if (Math.abs(dx) + Math.abs(dy) > 0.5) live = true;
+    }
+    fit(); place(); draw();
+    if (live || dragging) kick();
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+
+  /* ---------- state ---------- */
+  function price(i) { return PLANS[i][bill]; }
+  function render() {
+    const p = PLANS[sel], cost = price(sel);
+    baseBands.forEach((b, i) => { b.querySelector('.pick').setAttribute('aria-pressed', i === sel ? 'true' : 'false'); });
+    weight.forEach((w, i) => { w.t = i === sel ? 900 : 250; });
+    glyphs.forEach((pair, i) => pair.forEach((g) => {
+      const t = String(price(i));
+      if (g.textContent !== t) { g.textContent = t; squeeze[i].x = 0.86; squeeze[i].v = 0; }
+    }));
+    $('which').textContent = p.mark + ' ' + p.name;
+    $('cost').textContent = cost === 0 ? 'Free'
+      : bill === 'year' ? '$' + cost + p.per + ' a month, $' + cost * 12 + ' billed yearly'
+      : '$' + cost + p.per + ' a month';
+    $('cta').textContent = (sel === 0 ? 'Start with ' : 'Choose ') + p.name;
+    $('said').textContent = '';
+    $('fine1').textContent = bill === 'year'
+      ? '$60 charged once a year. Cancel in settings and keep your files.'
+      : '$6 charged each month. Cancel in settings and keep your files.';
+    $('fine2').textContent = bill === 'year' ? '$120 a person charged once a year.' : '$12 a person charged each month.';
+    edge.setAttribute('aria-valuenow', String(sel + 1));
+    edge.setAttribute('aria-valuetext', p.name + ', ' + (cost === 0 ? 'free' : cost + ' dollars' + p.per + ' a month'));
+    chooseWidths();
+  }
+  function choose(i) {
+    sel = Math.max(0, Math.min(2, i));
+    render(); rule.t = extentTarget(); kick();
+  }
+
+  [...bands.querySelectorAll('.band')].forEach((b, i) => b.addEventListener('click', () => choose(i)));
+
+  /* billing */
+  const segBtns = [...$('seg').querySelectorAll('button')];
+  function setBill(b, focus) {
+    bill = b;
+    segBtns.forEach((x) => { const on = x.dataset.bill === b; x.setAttribute('aria-checked', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1; if (on && focus) x.focus(); });
+    render(); kick();
+  }
+  segBtns.forEach((x) => x.addEventListener('click', () => setBill(x.dataset.bill)));
+  $('seg').addEventListener('keydown', (e) => {
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); setBill(bill === 'month' ? 'year' : 'month', true); }
+  });
+
+  /* the straightedge */
+  edge.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowUp') { e.preventDefault(); choose(sel + 1); }
+    else if (k === 'ArrowLeft' || k === 'ArrowDown') { e.preventDefault(); choose(sel - 1); }
+    else if (k === 'Home') { e.preventDefault(); choose(0); }
+    else if (k === 'End') { e.preventDefault(); choose(2); }
+  });
+  function nearest(x) {
+    let best = 0, bd = Infinity;
+    STOPS.forEach((s, i) => { const d = Math.abs(s / COLS * W - x); if (d < bd) { bd = d; best = i; } });
+    return best;
+  }
+  edge.addEventListener('pointerdown', (e) => {
+    dragging = true; edge.classList.add('drag'); edge.setPointerCapture(e.pointerId); rule.v = 0; kick();
+  });
+  edge.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const r = stage.getBoundingClientRect();
+    rule.x = Math.max(W * 3 / COLS, Math.min(W * 21 / COLS, e.clientX - r.left));
+    const n = nearest(rule.x);
+    if (n !== sel) { sel = n; render(); }
+    kick();
+  });
+  const drop = () => { if (!dragging) return; dragging = false; edge.classList.remove('drag'); rule.t = extentTarget(); kick(); };
+  edge.addEventListener('pointerup', drop); edge.addEventListener('pointercancel', drop);
+
+  /* the lamp follows the pointer */
+  stage.addEventListener('pointermove', (e) => {
+    const r = stage.getBoundingClientRect();
+    lamp.on = true; lamp.tx = e.clientX - r.left; lamp.ty = e.clientY - r.top; kick();
+  });
+
+  /* the button is honest about what it is */
+  $('cta').addEventListener('click', () => {
+    $('said').textContent = 'Sample page: checkout is not connected, so nothing was charged.';
+  });
+
+  const again = () => { measure(); };
+  addEventListener('resize', again);
+  narrow.addEventListener('change', again);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', again);
+  new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+
+  /* a link can carry the choice: #plan=3&bill=year */
+  const want = new URLSearchParams(location.hash.slice(1));
+  if (want.get('bill') === 'year') bill = 'year';
+  if (/^[123]$/.test(want.get('plan') || '')) sel = Number(want.get('plan')) - 1;
+  segBtns.forEach((x) => { const on = x.dataset.bill === bill; x.setAttribute('aria-checked', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1; });
+  weight.forEach((w, i) => { w.x = w.t = i === sel ? 900 : 250; });
+
+  render(); squeeze.forEach((q) => { q.x = 1; }); measure();
+})();
+</script>
+</body>
+</html>

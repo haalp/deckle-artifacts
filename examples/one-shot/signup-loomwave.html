@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loomwave Sign-up</title>
+<!-- material: dyed thread. Round weft yarns pass over and under a bone warp; each has thickness, a lit upper edge and a cast shadow on the madder ground
+     light:    one lamp, upper left. Its pool on the cloth follows the pointer, and every yarn's highlight brightens as the pool nears its row
+     bold:     the whole window is one madder-red loom; the cloth is woven from the waveform of the handle being typed
+     at rest:  a sample patch is already woven and lit. The wave only travels while a note is sounding -->
+<!-- deckle-allow: theme-by-accident One theme on purpose: the page is a single piece of madder-dyed cloth, colour-scheme is set explicitly -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Language: "Dyehouse loom". Madder ground, bone warp, one saffron thread, a stiff bone tag for the form.
+     Layout: the loom is the window. Bare warp above carries the headline, woven cloth below is the patch,
+     the sign-up slip hangs at the right edge like a selvedge tag. */
+  --madder: #9c2415;
+  --madder-lit: #c2391f;
+  --madder-deep: #5d1209;
+  --bone: #f5ebd8;
+  --ink: #26110d;
+  --saffron: #f2b22c;
+  --tag: #f1e6d0;
+  --tag-hi: #fbf5e8;
+  --tag-rule: #8f7a62;
+  --tag-quiet: #5b463a;
+  --fault: #8a1a10;
+  --display: "Bricolage Grotesque", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r: 2px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--madder);
+  color: var(--bone);
+  font-family: var(--display);
+  font-size: 1rem;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.loom {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 27rem;
+  overflow: hidden;
+}
+canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+}
+.head {
+  position: static;
+  padding: 2rem 1rem 0 2.75rem;
+  min-width: 0;
+}
+.head > *:not(canvas) { position: relative; }
+.mark {
+  display: flex; align-items: center; gap: .6rem;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: .75rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.mark svg { width: 2rem; height: 1rem; flex: none; }
+.mark b { font-weight: 600; }
+h1 {
+  margin: 1.4rem 0 1.25rem;
+  max-width: 11em;
+  font-size: clamp(2.7rem, 6.6vw, 6.1rem);
+  line-height: .9;
+  font-weight: 800;
+  font-stretch: 78%;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.patch {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.1rem;
+  font-family: var(--mono);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+.patch p { margin: 0; }
+.patch b { font-weight: 600; color: var(--saffron); }
+.hear {
+  font: 600 .75rem/1 var(--mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--bone);
+  background: var(--madder-deep);
+  border: 1.5px solid var(--bone);
+  border-radius: var(--r);
+  padding: .7rem .9rem;
+  cursor: pointer;
+}
+.hear:hover { background: var(--ink); }
+.hear:active { transform: translateY(1px); }
+.hear[aria-pressed="true"] { background: var(--saffron); color: var(--ink); border-color: var(--saffron); }
+.hear:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+
+/* the tag */
+.slip {
+  position: relative;
+  margin: 1.5rem 1.5rem 1.5rem 0;
+  padding: 1.9rem 2rem 1.6rem;
+  background: var(--tag);
+  color: var(--ink);
+  border-radius: var(--r);
+  box-shadow: 10px 16px 0 -4px var(--madder-deep), 22px 34px 40px -12px var(--ink);
+  display: flex; flex-direction: column; gap: 1rem;
+  min-width: 0; min-height: 0;
+}
+.slip::before { /* stitch line */
+  content: ""; position: absolute; inset: 7px;
+  border: 1px dashed var(--tag-rule);
+  border-radius: var(--r);
+  pointer-events: none;
+}
+.slip::after { /* paper grain */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .13; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.slip > * { position: relative; z-index: 1; }
+h2 {
+  margin: 0;
+  font-size: 1.9rem; line-height: 1; font-weight: 800; font-stretch: 78%; letter-spacing: -.02em;
+}
+.demo {
+  margin: -.45rem 0 0;
+  font-family: var(--mono); font-size: .6875rem; line-height: 1.5; color: var(--tag-quiet);
+}
+.field { display: grid; gap: .3rem; min-width: 0; }
+.field label, legend {
+  font-family: var(--mono); font-size: .75rem; font-weight: 600; padding: 0;
+}
+.field input {
+  width: 100%; min-width: 0;
+  font: 500 1.0625rem/1.2 var(--display);
+  color: var(--ink);
+  background: var(--tag-hi);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  padding: .68rem .75rem;
+}
+.field input:hover { background: var(--bone); }
+.field input:focus-visible, .show:focus-visible, .go:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.field input[aria-invalid="true"] { border-color: var(--fault); border-width: 2.5px; padding: calc(.68rem - 1px) calc(.75rem - 1px); }
+.note { margin: 0; font-size: .8125rem; line-height: 1.3; color: var(--tag-quiet); min-height: 1.3em; }
+.note.bad { color: var(--fault); font-weight: 600; }
+.pw { position: relative; }
+.pw input { padding-right: 4.4rem; }
+.show {
+  position: absolute; right: .4rem; top: 50%; transform: translateY(-50%);
+  font: 600 .6875rem/1 var(--mono);
+  color: var(--ink); background: transparent;
+  border: 1px solid var(--tag-rule); border-radius: var(--r);
+  padding: .45rem .5rem; cursor: pointer;
+}
+.show:hover { background: var(--tag); }
+.show:active { background: var(--ink); color: var(--tag-hi); }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .3rem; }
+.waves {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1.5px solid var(--ink); border-radius: var(--r); overflow: hidden;
+  background: var(--tag-hi);
+}
+.waves label { position: relative; display: block; cursor: pointer; }
+.waves label + label { border-left: 1px solid var(--tag-rule); }
+.waves input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.waves span {
+  display: flex; flex-direction: column; align-items: center; gap: .25rem;
+  padding: .5rem .2rem .45rem;
+  font: 600 .6875rem/1 var(--mono); letter-spacing: .02em;
+}
+.waves svg { width: 1.75rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.waves label:hover span { background: var(--bone); }
+.waves input:active + span { background: var(--tag-rule); color: var(--tag-hi); }
+.waves input:checked + span { background: var(--ink); color: var(--saffron); }
+.waves input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: -6px; box-shadow: inset 0 0 0 2px var(--saffron); }
+.go {
+  margin-top: auto;
+  font: 800 1.125rem/1 var(--display); font-stretch: 85%;
+  color: var(--tag-hi); background: var(--ink);
+  border: 0; border-radius: var(--r);
+  padding: 1rem; cursor: pointer;
+}
+.go:hover { background: var(--madder-deep); }
+.go:active { transform: translateY(1px); background: var(--fault); }
+.status {
+  margin: 0; min-height: 2.9em;
+  font-family: var(--mono); font-size: .6875rem; line-height: 1.5; color: var(--tag-quiet);
+}
+.status.done { color: var(--ink); font-weight: 600; }
+.status.bad { color: var(--fault); font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hear, .go, .show, .waves span, .field input { transition: background-color .12s, color .12s, transform .08s; }
+}
+@media (max-height: 760px) and (min-width: 961px) {
+  .slip { gap: .7rem; padding-top: 1.4rem; padding-bottom: 1.2rem; }
+  h1 { margin: 1rem 0 1rem; font-size: clamp(2.7rem, 5.6vw, 5rem); }
+}
+@media (max-width: 960px) {
+  html, body { height: auto; }
+  .loom { display: block; height: auto; overflow: visible; }
+  .head { position: relative; padding: 1.5rem 1.25rem 16rem; overflow: hidden; }
+  .slip { margin: 0 1rem 2rem; margin-top: -1.5rem; padding: 1.6rem 1.4rem 1.4rem; }
+  .go { margin-top: .25rem; }
+}
+</style>
+</head>
+<body>
+<main class="loom" id="loom">
+  <div class="head" id="head">
+    <canvas id="cloth" aria-hidden="true"></canvas>
+    <p class="mark">
+      <svg viewBox="0 0 32 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M1 8c3.5-9 6.5-9 10 0s6.5 9 10 0 6.500-9 10 0"/></svg>
+      <span><b>Loomwave</b> / browser synthesizer</span>
+    </p>
+    <h1>Your handle is your first patch.</h1>
+    <div class="patch">
+      <button class="hear" id="hear" type="button" aria-pressed="false">Hear patch</button>
+      <p id="readout" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <form class="slip" id="signup" novalidate>
+    <h2>Create your account</h2>
+    <p class="demo">Demo page. Entries are checked here in the browser and sent nowhere.</p>
+
+    <div class="field">
+      <label for="handle">Handle</label>
+      <input id="handle" name="handle" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" aria-describedby="handle-note">
+      <p class="note" id="handle-note">Each character sets the level of one partial.</p>
+    </div>
+
+    <fieldset>
+      <legend>Starting wave</legend>
+      <div class="waves">
+        <label><input type="radio" name="wave" id="wave-sine" value="sine"><span><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 10C6 0 10 0 14 10s8 10 12 0"/></svg>Sine</span></label>
+        <label><input type="radio" name="wave" id="wave-tri" value="tri"><span><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 10l6-7 12 14 6-7"/></svg>Tri</span></label>
+        <label><input type="radio" name="wave" id="wave-saw" value="saw" checked><span><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 16L14 4v12L26 4v12"/></svg>Saw</span></label>
+        <label><input type="radio" name="wave" id="wave-square" value="square"><span><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 16V4h12v12h12V4"/></svg>Square</span></label>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="off" spellcheck="false" aria-describedby="email-note">
+      <p class="note" id="email-note">For signing in.</p>
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <div class="pw">
+        <input id="password" name="password" type="password" autocomplete="off" maxlength="64" aria-describedby="password-note">
+        <button class="show" id="show" type="button" aria-pressed="false" aria-controls="password">Show</button>
+      </div>
+      <p class="note" id="password-note">10 characters or more. Each one tightens the weave. Make one up for this demo.</p>
+    </div>
+
+    <button class="go" type="submit">Check and weave patch</button>
+    <p class="status" id="status" role="status">No account is created. Submitting plays the patch.</p>
+  </form>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $("cloth"), ctx = canvas.getContext("2d");
+  var loom = $("loom"), form = $("signup");
+  var handleEl = $("handle"), emailEl = $("email"), passEl = $("password");
+  var readout = $("readout"), statusEl = $("status"), hearBtn = $("hear"), showBtn = $("show");
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var narrow = window.matchMedia("(max-width: 960px)");
+
+  var SAMPLE = "loomwave";
+  var PARTIALS = 16, HZ = 110;           // A2
+  var MIN_PICKS = 14, MAX_PICKS = 40;    // picks: weft threads in the cloth
+  var TABLE = 512, WARP = 16, LAMBDA = 352;
+
+  var css = getComputedStyle(document.documentElement);
+  function tok(n) { return css.getPropertyValue(n).trim(); }
+  var C = { bone: tok("--bone"), ink: tok("--ink"), saffron: tok("--saffron"), lit: tok("--madder-lit"), deep: tok("--madder-deep") };
+
+  /* ---- patch: handle + starting wave -> partial levels ---- */
+  function cleanHandle() { return handleEl.value.trim().toLowerCase(); }
+  function source() { var h = cleanHandle().replace(/[^a-z0-9-]/g, ""); return h || SAMPLE; }
+  function charLevel(ch) {
+    if (ch >= "a" && ch <= "z") return (ch.charCodeAt(0) - 96) / 26;
+    if (ch >= "0" && ch <= "9") return (Number(ch) + 1) / 10;
+    return 0;
+  }
+  function baseLevel(kind, n) {
+    if (kind === "sine") return n === 1 ? 1 : 0;
+    if (kind === "tri") return n % 2 ? 1 / (n * n) : 0;
+    if (kind === "square") return n % 2 ? 1 / n : 0;
+    return 1 / n;
+  }
+  function waveKind() { var r = form.querySelector('input[name="wave"]:checked'); return r ? r.value : "saw"; }
+  function targetPartials() {
+    var s = source(), kind = waveKind(), out = [];
+    for (var n = 1; n <= PARTIALS; n++) {
+      var c = n <= s.length ? charLevel(s[n - 1]) : 0;
+      out.push(0.55 * baseLevel(kind, n) + 0.6 * c / Math.pow(n, 0.9));
+    }
+    return out;
+  }
+  function targetPicks() { return Math.min(MAX_PICKS, MIN_PICKS + passEl.value.length); }
+
+  var amps = targetPartials(), ampGoal = amps.slice();
+  var picks = targetPicks(), pickGoal = picks, pickVel = 0;
+  var travel = 0, level = 0, sounding = false, soundEnd = 0;
+  var light = { x: 0.3, y: 0.62 };
+  var table = new Float32Array(TABLE + 1);
+
+  function buildTable() {
+    var peak = 1e-6, i, n;
+    for (i = 0; i <= TABLE; i++) {
+      var th = (i / TABLE) * Math.PI * 2, v = 0;
+      for (n = 0; n < PARTIALS; n++) v += amps[n] * Math.sin((n + 1) * th);
+      table[i] = v; if (Math.abs(v) > peak) peak = Math.abs(v);
+    }
+    for (i = 0; i <= TABLE; i++) table[i] /= peak;
+  }
+  function sample(turns) {
+    var f = (turns - Math.floor(turns)) * TABLE, i = f | 0;
+    return table[i] + (table[i + 1] - table[i]) * (f - i);
+  }
+
+  function updateReadout() {
+    var count = 0, t = targetPartials();
+    for (var i = 0; i < t.length; i++) if (t[i] > 0.02) count++;
+    var own = cleanHandle().replace(/[^a-z0-9-]/g, "");
+    readout.innerHTML = "";
+    var b = document.createElement("b");
+    b.textContent = own ? "Patch " + own : "Sample patch " + SAMPLE;
+    readout.appendChild(b);
+    readout.appendChild(document.createTextNode(" · " + count + " partials · " + targetPicks() + " picks · A2, " + HZ + " Hz"));
+    return count;
+  }
+
+  /* ---- drawing ---- */
+  var W = 0, H = 0, dpr = 1;
+  function resize() {
+    var r = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    buildTable(); draw(); kick();
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var clothH = narrow.matches ? 232 : H * 0.55;
+    var fell = H - clothH;                      // the fell: the edge where cloth has been woven up to
+    var lx = light.x * W, ly = light.y * H;
+
+    // lamp on the ground
+    var g = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * 0.7);
+    g.addColorStop(0, C.lit); g.addColorStop(1, "transparent");
+    ctx.globalAlpha = 0.75; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // bare warp above the fell
+    var x;
+    ctx.lineCap = "butt"; ctx.strokeStyle = C.bone; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.17;
+    ctx.beginPath();
+    for (x = WARP / 2; x < W; x += WARP) { ctx.moveTo(x, 0); ctx.lineTo(x, fell); }
+    ctx.stroke();
+
+    // rows of weft
+    var sp = clothH / picks, rows = Math.ceil(picks) + 1;
+    var amp = sp * (1.45 + 0.6 * level), lw = Math.max(2.2, sp * 0.5);
+    var half = WARP / 2, cols = Math.ceil(W / half) + 3, src = source();
+    var ys = [], r, j;
+    for (r = 0; r < rows; r++) {
+      var row = new Float32Array(cols), y0 = fell + sp * (r + 0.5);
+      for (j = 0; j < cols; j++) row[j] = y0 + amp * sample((j * half) / LAMBDA + r * 0.071 - travel);
+      ys.push(row);
+    }
+    function trace(row, r, over, dy) {
+      ctx.beginPath();
+      for (var k = 0; k * 2 + 2 < cols; k++) {
+        if ((((k + r) & 1) === 0) !== over) continue;
+        var a = k * 2;
+        ctx.moveTo(a * half, row[a] + dy); ctx.lineTo((a + 1) * half, row[a + 1] + dy); ctx.lineTo((a + 2) * half, row[a + 2] + dy);
+      }
+    }
+    function yarn(r) {
+      if (r === 0) return C.saffron;            // the thread in the shuttle
+      return src.charCodeAt((r - 1) % src.length) % 3 === 0 ? C.ink : C.bone;
+    }
+    // weft passing under the warp
+    ctx.lineCap = "butt";
+    for (r = 0; r < rows; r++) {
+      trace(ys[r], r, false, 0);
+      ctx.globalAlpha = 0.5; ctx.strokeStyle = yarn(r); ctx.lineWidth = lw * 0.8; ctx.stroke();
+    }
+    // warp inside the cloth
+    ctx.globalAlpha = 0.5; ctx.strokeStyle = C.bone; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (x = WARP / 2; x < W; x += WARP) { ctx.moveTo(x, fell - sp * 0.4); ctx.lineTo(x, H); }
+    ctx.stroke();
+    // weft passing over: shadow, yarn, lit edge
+    ctx.lineCap = "round";
+    for (r = 0; r < rows; r++) {
+      var row2 = ys[r], y0b = fell + sp * (r + 0.5), d = (y0b - ly) / (H * 0.22);
+      trace(row2, r, true, lw * 0.34);
+      ctx.globalAlpha = 0.5; ctx.strokeStyle = C.deep; ctx.lineWidth = lw; ctx.stroke();
+      trace(row2, r, true, 0);
+      ctx.globalAlpha = 1; ctx.strokeStyle = yarn(r); ctx.lineWidth = lw; ctx.stroke();
+      trace(row2, r, true, -lw * 0.24);
+      ctx.globalAlpha = 0.1 + 0.5 * Math.exp(-d * d); ctx.strokeStyle = C.bone; ctx.lineWidth = Math.max(1, lw * 0.2); ctx.stroke();
+    }
+    // the lamp's pool on the cloth, and the fall-off away from it
+    ctx.globalAlpha = 1;
+    var sh = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * 0.75);
+    sh.addColorStop(0, "transparent"); sh.addColorStop(1, C.deep);
+    ctx.globalAlpha = 0.5; ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "soft-light";
+    var pool = ctx.createRadialGradient(lx, ly, 0, lx, ly, 320);
+    pool.addColorStop(0, C.bone); pool.addColorStop(1, "transparent");
+    ctx.globalAlpha = 0.75; ctx.fillStyle = pool; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+  }
+
+  /* ---- motion: amplitudes ease, density springs, the wave travels only while sounding ---- */
+  var raf = 0, last = 0;
+  function kick() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+  function frame(now) {
+    raf = 0;
+    var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
+    var busy = false, i;
+    if (calm.matches) {
+      amps = ampGoal.slice(); picks = pickGoal; pickVel = 0;
+    } else {
+      for (i = 0; i < PARTIALS; i++) {
+        var da = ampGoal[i] - amps[i];
+        if (Math.abs(da) > 0.002) { amps[i] += da * Math.min(1, dt * 11); busy = true; } else amps[i] = ampGoal[i];
+      }
+      pickVel = (pickVel + (pickGoal - picks) * 90 * dt) * 0.8;
+      if (Math.abs(pickVel) > 0.01 || Math.abs(pickGoal - picks) > 0.01) { picks += pickVel * dt * 4; busy = true; }
+      else { picks = pickGoal; pickVel = 0; }
+    }
+    if (sounding) {
+      var left = soundEnd - performance.now();
+      if (left <= 0) { sounding = false; hearBtn.setAttribute("aria-pressed", "false"); }
+      else if (!calm.matches) { travel += dt * 1.6; level += (Math.min(1, left / 500) - level) * Math.min(1, dt * 14); }
+      busy = busy || sounding;
+    }
+    if (!sounding && level > 0.004) { level *= calm.matches ? 0 : Math.pow(0.02, dt); busy = true; } else if (!sounding) level = 0;
+    buildTable(); draw();
+    if (busy) kick();
+  }
+  function retarget() { ampGoal = targetPartials(); pickGoal = targetPicks(); updateReadout(); kick(); }
+
+  /* ---- sound ---- */
+  var audio = null;
+  function play() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { statusEl.textContent = "This browser has no Web Audio, so the patch stays silent."; return; }
+      audio = audio || new AC();
+      if (audio.state === "suspended") audio.resume();
+      var t = targetPartials(), real = new Float32Array(PARTIALS + 1), imag = new Float32Array(PARTIALS + 1);
+      for (var n = 1; n <= PARTIALS; n++) imag[n] = t[n - 1];
+      var osc = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime;
+      osc.setPeriodicWave(audio.createPeriodicWave(real, imag));
+      osc.frequency.value = HZ;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.3);
+      gain.gain.setValueAtTime(0.11, now + 1.2);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.7);
+      osc.connect(gain); gain.connect(audio.destination);
+      osc.start(now); osc.stop(now + 1.75);
+    } catch (e) { /* silent: the cloth still shows the patch */ }
+    sounding = true; soundEnd = performance.now() + 1700;
+    hearBtn.setAttribute("aria-pressed", "true");
+    kick();
+  }
+
+  /* ---- validation ---- */
+  var rules = {
+    handle: function () {
+      var v = cleanHandle();
+      if (!v) return "Enter a handle, 3 to 20 characters.";
+      if (v.length < 3) return "Too short. Use at least 3 characters.";
+      if (!/^[a-z0-9-]+$/.test(v)) return "Use only letters, digits and hyphens.";
+      return "";
+    },
+    email: function () {
+      var v = emailEl.value.trim();
+      if (!v) return "Enter an email address.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return "That address is incomplete. It needs a name, an @ and a domain, like name@example.org.";
+      return "";
+    },
+    password: function () {
+      var n = passEl.value.length;
+      if (!n) return "Enter a password of 10 characters or more.";
+      if (n < 10) return "Add " + (10 - n) + " more character" + (10 - n === 1 ? "" : "s") + " to reach 10.";
+      return "";
+    }
+  };
+  var hints = {};
+  ["handle", "email", "password"].forEach(function (k) { hints[k] = $(k + "-note").textContent; });
+  function check(k) {
+    var msg = rules[k](), note = $(k + "-note"), el = $(k);
+    note.textContent = msg || hints[k];
+    note.classList.toggle("bad", !!msg);
+    if (msg) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
+    return !msg;
+  }
+  var touched = {};
+  ["handle", "email", "password"].forEach(function (k) {
+    var el = $(k);
+    el.addEventListener("blur", function () { if (el.value) { touched[k] = true; check(k); } });
+    el.addEventListener("input", function () { if (touched[k]) check(k); retarget(); });
+  });
+  form.addEventListener("change", function (e) { if (e.target.name === "wave") retarget(); });
+  showBtn.addEventListener("click", function () {
+    var on = passEl.type === "password";
+    passEl.type = on ? "text" : "password";
+    showBtn.setAttribute("aria-pressed", String(on));
+    showBtn.textContent = on ? "Hide" : "Show";
+  });
+  hearBtn.addEventListener("click", play);
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var firstBad = null;
+    ["handle", "email", "password"].forEach(function (k) { touched[k] = true; if (!check(k) && !firstBad) firstBad = $(k); });
+    statusEl.classList.toggle("bad", !!firstBad);
+    statusEl.classList.toggle("done", !firstBad);
+    if (firstBad) {
+      statusEl.textContent = "Nothing was checked off yet. Fix the marked fields and try again.";
+      firstBad.focus();
+      return;
+    }
+    var count = updateReadout();
+    statusEl.textContent = "All three entries pass. This is a demo, so nothing was sent and no account exists. Patch " +
+      cleanHandle() + " is playing with " + count + " partials.";
+    play();
+  });
+
+  /* ---- light follows the pointer ---- */
+  loom.addEventListener("pointermove", function (e) {
+    if (e.pointerType === "touch") return;
+    var r = canvas.getBoundingClientRect();
+    light.x = (e.clientX - r.left) / r.width;
+    light.y = Math.max(0.5, Math.min(1, (e.clientY - r.top) / r.height));
+    kick();
+  });
+
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas); else window.addEventListener("resize", resize);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
+  updateReadout(); buildTable(); resize();
+})();
+</script>
+</body>
+</html>

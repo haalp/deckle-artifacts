@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footlight Metronome</title>
+<!-- material: a blade of lamp light swinging in a dark hall, over a numeral embossed in the back wall; a machined steel weight rides the blade
+     light:    one footlight at the pivot, bottom centre; the blade drags a fan of light that lights the numeral where it passes, and every beat floods the fan
+     bold:     the tempo numeral is as tall as the stage and stays dark until the blade crosses it; the downbeat floods the whole window vermilion
+     at rest:  the blade stands upright and lit, burning a strip of light through the middle of the numeral -->
+<!-- deckle: single theme on purpose. The concept is light in a dark room, so there is no light palette. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Language: Footlight. A dark hall, one lamp at the pivot, a swinging blade of light.
+     Layout: the stage is the whole window; one thin deck of keys along the bottom.
+     Type: tall signage numerals for the tempo, a score's bold serif for the Italian mark. */
+  color-scheme: dark;
+  --hall: #17110f;        /* the dark room */
+  --hall-lit: #2a1e19;    /* wall near the lamp */
+  --emboss: #271d19;      /* the numeral, unlit */
+  --emboss-edge: #4a372e; /* its lower edge, catching the footlight */
+  --beam: #f6ead4;        /* lamp light */
+  --downbeat: #ff4a1c;    /* beat one */
+  --ink: #f1e6d2;         /* text */
+  --quiet: #b3a391;       /* labels */
+  --rule: #4a3a31;        /* hairlines */
+  --deck: #1f1714;        /* the strip of keys */
+  --key: #2b201b;
+  --key-down: #14100e;
+  --steel-a: #d9d2c6;     /* weight, lit face */
+  --steel-b: #4e463f;     /* weight, turned away */
+  --on-beam: #1a1310;     /* text on a lit key */
+  --display: "Big Shoulders Display", "Big Shoulders", "Haettenschweiler", "Impact", "Arial Narrow", sans-serif;
+  --text: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--hall);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 1rem;
+  overflow: hidden;
+}
+.app { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- stage ---------- */
+.stage { position: relative; min-height: 0; overflow: hidden; touch-action: none; cursor: ns-resize; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.mark { position: absolute; left: 2rem; top: 1.5rem; margin: 0; pointer-events: none; }
+.mark b { display: block; font-weight: 700; font-size: clamp(1.6rem, 3.2vw, 2.75rem); line-height: 1; letter-spacing: -0.01em; }
+.mark span { display: block; margin-top: 0.45rem; font-style: italic; font-size: 0.875rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
+
+.pips { position: absolute; right: 2rem; top: 1.75rem; margin: 0; padding: 0; list-style: none; display: flex; gap: 0.6rem; align-items: center; pointer-events: none; }
+.pips li {
+  width: 1.6rem; height: 1.6rem; display: grid; place-items: center;
+  font: 700 0.95rem/1 var(--display); font-variant-numeric: tabular-nums;
+  color: var(--quiet); border: 1px solid var(--rule); border-radius: 50%;
+}
+.pips li.on { background: var(--beam); border-color: var(--beam); color: var(--on-beam); }
+.pips li.on:first-child { background: var(--downbeat); border-color: var(--downbeat); }
+
+.weight {
+  position: absolute; left: 0; top: 0; width: 4.5rem; height: 3.25rem; margin: -1.625rem 0 0 -2.25rem;
+  border-radius: 0.5rem; cursor: grab; touch-action: none; background: transparent;
+}
+.weight:active { cursor: grabbing; }
+.weight:focus { outline: none; }
+.weight:focus-visible { outline: 2px solid var(--beam); outline-offset: 2px; }
+
+/* ---------- deck ---------- */
+.deck {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem;
+  padding: 0.75rem 2rem; background: var(--deck); border-top: 1px solid var(--rule);
+}
+.deck .set { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.deck .label, .deck legend { font-style: italic; font-size: 0.875rem; color: var(--quiet); padding: 0; margin-right: 0.25rem; float: left; line-height: 2.5rem; }
+.key {
+  font: 700 1.05rem/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase;
+  height: 2.5rem; min-width: 2.75rem; padding: 0 0.9rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+  color: var(--ink); background: var(--key);
+  border: 1px solid var(--rule); border-radius: 0.3rem;
+  box-shadow: inset 0 -2px 0 var(--key-down);
+  cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.key:hover { border-color: var(--quiet); }
+.key:active, .key.down { transform: translateY(1px); box-shadow: none; background: var(--key-down); }
+.key:focus-visible, .seg input:focus-visible + span { outline: 2px solid var(--beam); outline-offset: 2px; }
+.key--go { min-width: 9.5rem; background: var(--beam); color: var(--on-beam); border-color: var(--beam); }
+.key--go:hover { border-color: var(--ink); }
+.key--go:active { background: var(--quiet); }
+.key--go[aria-pressed="true"] { background: var(--downbeat); border-color: var(--downbeat); }
+kbd { font: 400 0.75rem/1 var(--text); font-style: italic; letter-spacing: 0; text-transform: none; opacity: 0.75; }
+.seg { display: inline-flex; }
+.seg label { position: relative; display: inline-flex; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { border-radius: 0; margin-left: -1px; }
+.seg label:first-of-type span { border-radius: 0.3rem 0 0 0.3rem; margin-left: 0; }
+.seg label:last-of-type span { border-radius: 0 0.3rem 0.3rem 0; }
+.seg input:checked + span { background: var(--beam); color: var(--on-beam); border-color: var(--beam); box-shadow: none; position: relative; }
+.hint { margin: 0 0 0 auto; font-style: italic; font-size: 0.875rem; color: var(--quiet); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .key { transition: transform 90ms ease-out, background-color 90ms ease-out; }
+}
+@media (max-width: 720px) {
+  .mark { left: 1rem; top: 1rem; }
+  .pips { right: 1rem; top: 1.1rem; gap: 0.35rem; }
+  .pips li { width: 1.35rem; height: 1.35rem; font-size: 0.8rem; }
+  .deck { padding: 0.75rem 1rem; gap: 0.6rem 1rem; }
+  .key { height: 2.75rem; }
+  .key--go { min-width: 0; flex: 1 1 auto; }
+  kbd { display: none; }
+  .hint { margin-left: 0; flex-basis: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage" id="stage">
+    <h1 class="sr">Metronome</h1>
+    <canvas id="view" aria-hidden="true"></canvas>
+    <p class="mark"><b id="markName">Allegro</b><span id="markRange">120 to 168 beats a minute</span></p>
+    <ol class="pips" id="pips" aria-label="Beats in this bar"></ol>
+    <div class="weight" id="weight" tabindex="0" role="slider" aria-label="Tempo" aria-orientation="vertical"
+         aria-valuemin="40" aria-valuemax="208" aria-valuenow="120" aria-valuetext="120 beats a minute, Allegro"></div>
+  </main>
+
+  <footer class="deck">
+    <button class="key key--go" id="run" type="button" aria-pressed="false"><span id="runLabel">Start</span> <kbd>Space</kbd></button>
+    <button class="key" id="tap" type="button">Tap <kbd>T</kbd></button>
+    <div class="set" role="group" aria-label="Tempo, fine steps">
+      <span class="label">Tempo</span>
+      <button class="key" id="slower" type="button" aria-label="One beat a minute slower">&minus;1</button>
+      <button class="key" id="faster" type="button" aria-label="One beat a minute faster">+1</button>
+    </div>
+    <fieldset class="set">
+      <legend>Beats in a bar</legend>
+      <div class="seg" id="seg">
+        <label><input type="radio" name="beats" id="beats2" value="2"><span class="key">2</span></label>
+        <label><input type="radio" name="beats" id="beats3" value="3"><span class="key">3</span></label>
+        <label><input type="radio" name="beats" id="beats4" value="4" checked><span class="key">4</span></label>
+        <label><input type="radio" name="beats" id="beats5" value="5"><span class="key">5</span></label>
+        <label><input type="radio" name="beats" id="beats6" value="6"><span class="key">6</span></label>
+      </div>
+    </fieldset>
+    <p class="hint">Drag the weight up the blade to slow down.</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const stage = $("stage"), view = $("view"), ctx = view.getContext("2d");
+  const handle = $("weight"), runBtn = $("run"), pipsEl = $("pips");
+  const rootStyle = getComputedStyle(document.documentElement);
+  const tok = n => rootStyle.getPropertyValue(n).trim();
+  const rgba = (hex, a) => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  };
+  const C = {
+    hall: tok("--hall"), hallLit: tok("--hall-lit"), emboss: tok("--emboss"), edge: tok("--emboss-edge"),
+    beam: tok("--beam"), down: tok("--downbeat"), quiet: tok("--quiet"), rule: tok("--rule"),
+    steelA: tok("--steel-a"), steelB: tok("--steel-b"), dark: tok("--on-beam")
+  };
+  const DISPLAY = tok("--display");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* The stops of a mechanical metronome's scale, and the marks printed beside them. */
+  const MIN = 40, MAX = 208, SPAN = Math.log(MAX / MIN);
+  const STOPS = [];
+  for (let v = 40; v < 60; v += 2) STOPS.push(v);
+  for (let v = 60; v < 72; v += 3) STOPS.push(v);
+  for (let v = 72; v < 120; v += 4) STOPS.push(v);
+  for (let v = 120; v < 144; v += 6) STOPS.push(v);
+  for (let v = 144; v <= 208; v += 8) STOPS.push(v);
+  const NUMBERED = new Set([40, 50, 60, 72, 84, 100, 120, 144, 176, 208]);
+  const MARKS = [
+    [40, 60, "Largo"], [60, 66, "Larghetto"], [66, 76, "Adagio"], [76, 108, "Andante"],
+    [108, 120, "Moderato"], [120, 168, "Allegro"], [168, 200, "Presto"], [200, 208, "Prestissimo"]
+  ];
+  const markFor = v => MARKS.find(m => v >= m[0] && v < m[1]) || MARKS[MARKS.length - 1];
+
+  /* ---------- state ---------- */
+  let bpm = 120, beats = 4, playing = false;
+  let store = null;
+  try { store = window.localStorage; } catch (e) { store = null; }
+  try {
+    const saved = store && JSON.parse(store.getItem("footlight-metronome") || "null");
+    if (saved) {
+      if (saved.bpm >= MIN && saved.bpm <= MAX) bpm = Math.round(saved.bpm);
+      if (saved.beats >= 2 && saved.beats <= 6) beats = Math.round(saved.beats);
+    }
+  } catch (e) { /* storage is a convenience only */ }
+  const save = () => { try { store && store.setItem("footlight-metronome", JSON.stringify({ bpm, beats })); } catch (e) {} };
+
+  /* ---------- geometry ---------- */
+  let W = 0, H = 0, dpr = 1, px = 0, py = 0, L = 0, A = 0, rMin = 0, rMax = 0;
+  let num = { fs: 100, base: 0 };
+  const wall = document.createElement("canvas"), wctx = wall.getContext("2d");   // everything that does not move
+  const lit = document.createElement("canvas"), lctx = lit.getContext("2d");     // the numeral, fully lit
+  const mask = document.createElement("canvas"), mctx = mask.getContext("2d");   // where the light is this frame
+  let grain = null;
+  const WEIGHT_H = 30, WEIGHT_W = 56;
+
+  const rOf = v => rMax - (rMax - rMin) * Math.log(v / MIN) / SPAN;
+  const bpmOf = r => Math.max(MIN, Math.min(MAX, Math.round(MIN * Math.exp((rMax - r) / (rMax - rMin) * SPAN))));
+  let rNow = 0;
+
+  function makeGrain() {
+    const g = document.createElement("canvas"); g.width = g.height = 160;
+    const c = g.getContext("2d"), d = c.createImageData(160, 160);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const v = Math.random() * 255;
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 16;
+    }
+    c.putImageData(d, 0, 0);
+    return g;
+  }
+
+  function layout() {
+    const box = stage.getBoundingClientRect();
+    W = Math.max(280, box.width); H = Math.max(240, box.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (const c of [view, wall, lit, mask]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    px = W / 2; py = H - 30; L = py - (W < 720 ? 100 : 26);
+    A = Math.min(38 * Math.PI / 180, Math.asin(Math.min(1, (W / 2 - 18) / L)));
+    rMin = L * 0.2; rMax = L * 0.93;
+    rNow = rOf(bpm);
+    paintWall();
+    kick();
+  }
+
+  function numeralMetrics() {
+    wctx.font = `900 100px ${DISPLAY}`;
+    const m = wctx.measureText("000");
+    const asc = m.actualBoundingBoxAscent || 72;
+    const fs = 100 * Math.min(W * 0.92 / m.width, L * 0.64 / asc);
+    num.fs = fs;
+    num.base = py - L * 0.57 + asc * fs / 200;
+  }
+
+  /* The wall: hall, lamp falloff, grain, the unlit numeral, the scale. Repainted when the tempo or the size changes. */
+  function paintWall() {
+    if (!W) return;
+    if (!grain) grain = makeGrain();
+    numeralMetrics();
+    const c = wctx;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.fillStyle = C.hall; c.fillRect(0, 0, W, H);
+    const lamp = c.createRadialGradient(px, py, 0, px, py, L * 1.15);
+    lamp.addColorStop(0, C.hallLit); lamp.addColorStop(1, rgba(C.hallLit, 0));
+    c.fillStyle = lamp; c.fillRect(0, 0, W, H);
+
+    const text = String(bpm);
+    c.font = `900 ${num.fs}px ${DISPLAY}`; c.textAlign = "center"; c.textBaseline = "alphabetic";
+    c.fillStyle = C.edge; c.fillText(text, px, num.base + 2.5);      // lower edge catches the footlight
+    c.fillStyle = C.emboss; c.fillText(text, px, num.base);
+
+    c.fillStyle = c.createPattern(grain, "repeat");
+    c.globalCompositeOperation = "overlay"; c.fillRect(0, 0, W, H); c.globalCompositeOperation = "source-over";
+
+    /* scale, on the centre line: one tick for each stop of the real instrument */
+    c.textAlign = "left"; c.textBaseline = "middle";
+    c.font = `700 ${W < 520 ? 11 : 13}px ${DISPLAY}`;
+    for (const v of STOPS) {
+      const y = py - rOf(v), big = NUMBERED.has(v);
+      c.fillStyle = big ? C.quiet : C.rule;
+      c.fillRect(px + 9, y - 0.5, big ? 16 : 8, 1);
+      if (big) c.fillText(String(v), px + 31, y + 0.5);
+    }
+
+    /* the numeral again, fully lit, to be cut by the light each frame */
+    const l = lctx;
+    l.setTransform(dpr, 0, 0, dpr, 0, 0);
+    l.clearRect(0, 0, W, H);
+    l.font = c.font = `900 ${num.fs}px ${DISPLAY}`; l.textAlign = "center"; l.textBaseline = "alphabetic";
+    const fall = l.createLinearGradient(0, num.base, 0, num.base - num.fs * 0.75);
+    fall.addColorStop(0, C.beam); fall.addColorStop(1, rgba(C.beam, 0.72));
+    l.fillStyle = fall; l.fillText(text, px, num.base);
+  }
+
+  /* ---------- clock and sound ---------- */
+  let ac = null, timer = 0, nextTime = 0, nextN = 0, barStart = 0, queue = [], last = null, startAt = 0, firstAt = 0;
+  const clock = () => ac ? ac.currentTime : performance.now() / 1000;
+
+  function click(t, accent) {
+    if (!ac) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(accent ? 1760 : 1175, t);
+    o.frequency.exponentialRampToValueAtTime(accent ? 880 : 700, t + 0.03);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(accent ? 0.9 : 0.5, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + 0.09);
+  }
+  function schedule() {
+    const horizon = clock() + 0.12;
+    while (nextTime < horizon) {
+      const beat = (nextN - barStart) % beats;
+      click(nextTime, beat === 0);
+      queue.push({ t: nextTime, n: nextN, beat });
+      nextTime += 60 / bpm; nextN++;
+    }
+  }
+  function start() {
+    if (playing) return;
+    if (!ac) {
+      try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
+    }
+    if (ac && ac.state === "suspended") ac.resume();
+    playing = true;
+    startAt = clock(); firstAt = startAt + 30 / bpm;       // half a beat of pickup: centre out to the left post
+    nextTime = firstAt; nextN = 0; barStart = 0; queue = []; last = null;
+    schedule(); timer = setInterval(schedule, 25);
+    runBtn.setAttribute("aria-pressed", "true"); $("runLabel").textContent = "Stop";
+    kick();
+  }
+  function stop() {
+    if (!playing) return;
+    playing = false; clearInterval(timer); queue = []; last = null;
+    runBtn.setAttribute("aria-pressed", "false"); $("runLabel").textContent = "Start";
+    showBeat(-1);
+    if (still.matches) { theta = 0; vel = 0; }
+    kick();
+  }
+  const toggle = () => playing ? stop() : start();
+
+  /* ---------- the swing ---------- */
+  let theta = 0, vel = 0;                 // blade angle from upright, and its speed (rad/s) while it settles
+  let floodAt = -10, floodDown = false, hitAt = [-10, -10];
+  let raf = 0, prevFrame = 0, wallDirty = false;
+
+  function kick() { if (!raf) { prevFrame = 0; raf = requestAnimationFrame(frame); } }
+
+  function onBeat(b) {
+    floodAt = b.t; floodDown = b.beat === 0;
+    hitAt[b.n % 2] = b.t;
+    showBeat(b.beat);
+  }
+
+  function frame(ts) {
+    raf = 0;
+    const dt = prevFrame ? Math.min(0.05, (ts - prevFrame) / 1000) : 0.016;
+    prevFrame = ts;
+    const now = clock();
+    let dir = 0, speed = 0, busy = false;
+
+    if (playing) {
+      busy = true;
+      while (queue.length && queue[0].t <= now) { last = queue.shift(); onBeat(last); }
+      let x;
+      if (!last) x = -0.5 * Math.max(0, (firstAt - now) / (firstAt - startAt));
+      else {
+        const nt = queue.length ? queue[0].t : nextTime;
+        x = last.n + Math.min(1, (now - last.t) / Math.max(0.01, nt - last.t));
+      }
+      if (still.matches) { theta = last ? -A * Math.cos(Math.PI * last.n) : 0; }
+      else {
+        theta = -A * Math.cos(Math.PI * x);
+        const s = Math.sin(Math.PI * x);
+        dir = Math.sign(s); speed = Math.abs(s);
+      }
+    } else if (Math.abs(theta) > 0.0005 || Math.abs(vel) > 0.002) {
+      vel += (-170 * theta - 15 * vel) * dt; theta += vel * dt;   // a damped spring back to upright
+      dir = Math.sign(vel); speed = Math.min(1, Math.abs(vel) / 5);
+      busy = true;
+    } else { theta = 0; vel = 0; }
+
+    const rTarget = rOf(bpm);
+    if (still.matches || Math.abs(rTarget - rNow) < 0.4) rNow = rTarget;
+    else { rNow += (rTarget - rNow) * Math.min(1, dt * 22); busy = true; }
+
+    if (wallDirty) { paintWall(); wallDirty = false; }
+    draw(now, dir, speed);
+    if (busy) raf = requestAnimationFrame(frame);
+  }
+
+  function sector(c, a0, a1, R) {
+    c.beginPath(); c.moveTo(px, py); c.arc(px, py, R, Math.min(a0, a1), Math.max(a0, a1)); c.closePath(); c.fill();
+  }
+  /* The light this frame: a glow hugging the blade, a trail behind it, and the fan flooding on the beat. */
+  function paintLight(c, k, R, phi, dir, speed, flood) {
+    for (let i = 0; i < 40; i++) { c.globalAlpha = k * 0.03; const u = (i + 1) / 40, w = 0.36 * u * u; sector(c, phi - w, phi + w, R); }
+    const trail = 0.62 * speed;
+    if (trail > 0.01) for (let i = 0; i < 36; i++) { c.globalAlpha = k * 0.022; sector(c, phi, phi - dir * trail * (i + 1) / 36, R); }
+    if (flood > 0.01) { c.globalAlpha = k * 0.5 * flood; sector(c, -Math.PI / 2 - A, -Math.PI / 2 + A, R); }
+    c.globalAlpha = 1;
+  }
+
+  function draw(now, dir, speed) {
+    const c = ctx, phi = -Math.PI / 2 + theta;
+    const flood = playing && !still.matches ? Math.exp(-(now - floodAt) / 0.15) * (floodDown ? 1 : 0.55) : 0;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.drawImage(wall, 0, 0, W, H);
+
+    /* the downbeat floods the whole hall */
+    if (floodDown && flood > 0.01) {
+      const g = c.createRadialGradient(px, py, 0, px, py, Math.hypot(W / 2, H));
+      g.addColorStop(0, rgba(C.down, 0.55 * flood)); g.addColorStop(1, rgba(C.down, 0.12 * flood));
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
+
+    /* light in the air */
+    const air = c.createRadialGradient(px, py, 0, px, py, L * 1.12);
+    air.addColorStop(0, C.beam); air.addColorStop(1, rgba(C.beam, 0));
+    c.fillStyle = air;
+    paintLight(c, 0.3, L * 1.12, phi, dir, speed, flood);
+
+    /* light on the numeral */
+    const m = mctx;
+    m.setTransform(dpr, 0, 0, dpr, 0, 0);
+    m.globalCompositeOperation = "source-over"; m.clearRect(0, 0, W, H);
+    m.fillStyle = C.beam;
+    paintLight(m, 1, W + H, phi, dir, speed, flood);
+    m.globalCompositeOperation = "source-in"; m.drawImage(lit, 0, 0, W, H);
+    c.drawImage(mask, 0, 0, W, H);
+
+    /* the two posts the blade strikes, and the arc the weight rides */
+    c.lineCap = "round";
+    for (let s = 0; s < 2; s++) {
+      const a = (s ? 1 : -1) * (A + 0.012), hit = playing ? Math.exp(-(now - hitAt[s]) / 0.2) : 0;
+      c.strokeStyle = rgba(hit > 0.3 && floodDown ? C.down : C.beam, 0.16 + 0.84 * hit);
+      c.lineWidth = 1 + 2 * hit;
+      c.beginPath();
+      c.moveTo(px + Math.sin(a) * rMin * 0.5, py - Math.cos(a) * rMin * 0.5);
+      c.lineTo(px + Math.sin(a) * (L + 10), py - Math.cos(a) * (L + 10));
+      c.stroke();
+    }
+    c.strokeStyle = rgba(C.beam, 0.2); c.lineWidth = 1; c.setLineDash([2, 6]);
+    c.beginPath(); c.arc(px, py, rNow, -Math.PI / 2 - A, -Math.PI / 2 + A); c.stroke(); c.setLineDash([]);
+
+    /* blade, weight, pivot */
+    c.save(); c.translate(px, py); c.rotate(theta);
+    c.shadowColor = C.beam; c.shadowBlur = 18;
+    c.strokeStyle = C.beam; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -L); c.stroke();
+    c.shadowBlur = 0; c.shadowColor = "transparent";
+
+    const steel = c.createLinearGradient(-WEIGHT_W / 2, 0, WEIGHT_W / 2, 0);
+    steel.addColorStop(0, C.steelB); steel.addColorStop(0.42, C.steelA); steel.addColorStop(0.5, C.beam);
+    steel.addColorStop(0.58, C.steelA); steel.addColorStop(1, C.steelB);
+    c.fillStyle = rgba(C.dark, 0.55);                                 // its shadow, thrown up the wall, away from the lamp
+    roundRect(c, -WEIGHT_W / 2 - 2, -rNow - 9, WEIGHT_W + 4, WEIGHT_H + 4, 6); c.fill();
+    c.fillStyle = steel;
+    roundRect(c, -WEIGHT_W / 2, -rNow, WEIGHT_W, WEIGHT_H, 5); c.fill();
+    c.fillStyle = rgba(C.dark, 0.35);
+    for (let i = 1; i < 5; i++) c.fillRect(-WEIGHT_W / 2 + 3, -rNow + i * 6 - 0.5, WEIGHT_W - 6, 1);   // knurling
+    c.fillStyle = C.down; c.fillRect(-WEIGHT_W / 2, -rNow - 1, WEIGHT_W, 2);                             // the reading edge
+    c.restore();
+
+    c.fillStyle = C.beam; c.shadowColor = C.beam; c.shadowBlur = 22;
+    c.beginPath(); c.arc(px, py, 7, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0; c.shadowColor = "transparent";
+
+    const hr = rNow - WEIGHT_H / 2;
+    handle.style.transform = `translate(${(px + Math.sin(theta) * hr).toFixed(1)}px, ${(py - Math.cos(theta) * hr).toFixed(1)}px)`;
+  }
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+
+  /* ---------- tempo, bar ---------- */
+  function setBpm(v) {
+    v = Math.max(MIN, Math.min(MAX, Math.round(v)));
+    if (v === bpm) return;
+    bpm = v; reflect(); save();
+    wallDirty = true; kick();
+  }
+  function reflect() {
+    const m = markFor(bpm);
+    $("markName").textContent = m[2];
+    $("markRange").textContent = `${m[0]} to ${m[1]} beats a minute`;
+    handle.setAttribute("aria-valuenow", bpm);
+    handle.setAttribute("aria-valuetext", `${bpm} beats a minute, ${m[2]}`);
+  }
+  function buildPips() {
+    pipsEl.textContent = "";
+    for (let i = 1; i <= beats; i++) { const li = document.createElement("li"); li.textContent = i; pipsEl.appendChild(li); }
+  }
+  function showBeat(i) {
+    [...pipsEl.children].forEach((li, n) => li.classList.toggle("on", n === i));
+  }
+  function setBeats(n) {
+    beats = n; barStart = nextN;            // the next click is beat one of the new bar
+    buildPips(); save();
+  }
+
+  /* ---------- hands ---------- */
+  let grab = null;
+  const polar = e => {
+    const b = stage.getBoundingClientRect(), dx = e.clientX - b.left - px, dy = py - (e.clientY - b.top);
+    return { d: Math.hypot(dx, dy), a: Math.atan2(dx, dy) };
+  };
+  stage.addEventListener("pointerdown", e => {
+    if (e.button) return;
+    const p = polar(e), onWeight = e.target === handle;
+    if (!onWeight && (Math.abs(p.a) > A + 0.12 || p.d < rMin - 40 || p.d > rMax + 40)) return;
+    grab = { id: e.pointerId, off: onWeight ? rOf(bpm) - p.d : 0 };
+    stage.setPointerCapture(e.pointerId);
+    if (onWeight) handle.focus({ preventScroll: true }); else setBpm(bpmOf(p.d));
+    e.preventDefault();
+  });
+  stage.addEventListener("pointermove", e => { if (grab && e.pointerId === grab.id) setBpm(bpmOf(polar(e).d + grab.off)); });
+  const release = e => { if (grab && e.pointerId === grab.id) grab = null; };
+  stage.addEventListener("pointerup", release); stage.addEventListener("pointercancel", release);
+  stage.addEventListener("wheel", e => { e.preventDefault(); setBpm(bpm + (e.deltaY > 0 ? 1 : -1)); }, { passive: false });
+
+  let taps = [];
+  function tap() {
+    const t = performance.now();
+    if (taps.length && t - taps[taps.length - 1] > 2000) taps = [];
+    taps.push(t); if (taps.length > 6) taps.shift();
+    if (taps.length > 1) setBpm(60000 * (taps.length - 1) / (t - taps[0]));
+  }
+
+  runBtn.addEventListener("click", toggle);
+  $("tap").addEventListener("click", tap);
+  $("slower").addEventListener("click", () => setBpm(bpm - 1));
+  $("faster").addEventListener("click", () => setBpm(bpm + 1));
+  $("seg").addEventListener("change", e => setBeats(+e.target.value));
+
+  document.addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target, free = t === document.body || t === handle || t === stage;
+    const step = e.shiftKey ? 10 : 1;
+    if (e.key === " " && free) { e.preventDefault(); toggle(); }
+    else if ((e.key === "t" || e.key === "T") && t.tagName !== "INPUT") { tap(); $("tap").classList.add("down"); setTimeout(() => $("tap").classList.remove("down"), 110); }
+    else if (free && (e.key === "ArrowUp" || e.key === "ArrowRight")) { e.preventDefault(); setBpm(bpm + step); }
+    else if (free && (e.key === "ArrowDown" || e.key === "ArrowLeft")) { e.preventDefault(); setBpm(bpm - step); }
+    else if (t === handle && e.key === "PageUp") { e.preventDefault(); setBpm(bpm + 10); }
+    else if (t === handle && e.key === "PageDown") { e.preventDefault(); setBpm(bpm - 10); }
+    else if (t === handle && e.key === "Home") { e.preventDefault(); setBpm(MIN); }
+    else if (t === handle && e.key === "End") { e.preventDefault(); setBpm(MAX); }
+  });
+
+  /* ---------- open in a working state ---------- */
+  $("beats" + beats).checked = true;
+  buildPips(); reflect();
+  if ("ResizeObserver" in window) new ResizeObserver(layout).observe(stage); else addEventListener("resize", layout);
+  layout();
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load(`900 64px "Big Shoulders Display"`).then(() => { wallDirty = true; kick(); }).catch(() => {});
+    document.fonts.ready.then(() => { wallDirty = true; kick(); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dice Roller</title>
+<!-- material: cast translucent resin dice on a printed neoprene play mat. The far faces show through the near ones,
+               the resin glows on the side away from the lamp, edges catch a glint, and the shadow carries a warm caustic.
+     light:    one lamp above the mat, top left at rest. It follows the pointer: facets flash, the glow swaps sides,
+               shadows swing away, and the mat brightens under the lamp.
+     bold:     the total is printed on the mat as tall as the window, and its weight is the roll's luck:
+               hairline for the worst total the pool can make, black for the best.
+     at rest:  a real 2d6 roll already lying on the mat, lit, with its odds marked on the ruler along the top edge. -->
+<!-- language "Cast resin": material resin and neoprene; light one lamp, nothing emits; geometry true polyhedra, flat mat,
+     hairlines not boxes; type one variable grotesk printed huge, mono small print; colour cobalt mat, pale print,
+     one hot resin; motion dice tumble with mass and stop where they stop.
+     layout: the mat is the window. One rail of keys under it. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* day mat */
+  --mat: #2a49d8;
+  --mat-lit: #4d6ef5;
+  --mat-deep: #1a2e9e;
+  --print: #b7c4ff;
+  --ink: #f6f2e6;
+  --ink-soft: #d6ddff;
+  --rail: #14227a;
+  --rail-edge: #3350d0;
+  --key: #2139b4;
+  --key-hi: #4a64e0;
+  --key-low: #0c1658;
+  --resin: #f0452a;
+  --resin-deep: #8f1a0e;
+  --resin-glow: #ff9a66;
+  --pip: #fff6e4;
+  --on-resin: #2a0b05;
+  --shadow: #050a2c;
+  --display: "Bricolage Grotesque", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mat: #0f1840;
+    --mat-lit: #223280;
+    --mat-deep: #070b22;
+    --print: #5b70e0;
+    --ink: #eef0ff;
+    --ink-soft: #aeb9f2;
+    --rail: #080c24;
+    --rail-edge: #24347e;
+    --key: #162052;
+    --key-hi: #2c3c8c;
+    --key-low: #03051a;
+    --shadow: #000209;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --mat: #0f1840;
+  --mat-lit: #223280;
+  --mat-deep: #070b22;
+  --print: #5b70e0;
+  --ink: #eef0ff;
+  --ink-soft: #aeb9f2;
+  --rail: #080c24;
+  --rail-edge: #24347e;
+  --key: #162052;
+  --key-hi: #2c3c8c;
+  --key-low: #03051a;
+  --shadow: #000209;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--mat-deep);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow: hidden;
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* the mat */
+.stage {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  min-height: 300px;
+  background: radial-gradient(circle farthest-corner at var(--lx, 30%) var(--ly, 12%), var(--mat-lit), var(--mat) 42%, var(--mat-deep) 115%);
+  touch-action: manipulation;
+}
+.stage::after { /* neoprene weave */
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  opacity: .22;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+#total {
+  position: absolute; inset: 56px 0 0 0;
+  display: grid; place-items: center;
+  margin: 0;
+  font-family: var(--display);
+  font-size: min(82cqh, 50cqw);
+  font-variation-settings: "wght" 500, "wdth" 82;
+  font-variant-numeric: tabular-nums;
+  line-height: .78;
+  letter-spacing: -.045em;
+  color: var(--print);
+  user-select: none;
+}
+#total[data-digits="3"] { font-size: min(82cqh, 34cqw); }
+#total[data-digits="4"] { font-size: min(82cqh, 26cqw); }
+.rolling #total { opacity: .5; }
+canvas#mat { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.legend {
+  position: absolute; top: 66px; left: 20px; right: 20px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px;
+  pointer-events: none;
+}
+.legend p { margin: 0; color: var(--ink-soft); }
+#notation {
+  font-family: var(--display);
+  font-size: 26px; line-height: 1;
+  font-variation-settings: "wght" 650, "wdth" 82;
+  color: var(--ink);
+  margin-right: 12px;
+}
+#earlier { font-variant-numeric: tabular-nums; }
+.hint { position: absolute; left: 20px; bottom: 12px; margin: 0; color: var(--ink-soft); pointer-events: none; }
+
+.die {
+  position: absolute; left: 0; top: 0;
+  padding: 0; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.die:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* the rail of keys */
+.rail {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  padding: 12px 20px 14px;
+  background: var(--rail);
+  border-top: 1px solid var(--rail-edge);
+}
+.pool { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.cell { display: flex; }
+button { font: inherit; color: inherit; }
+.key {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 44px; padding: 0 12px;
+  border: 0; border-radius: 6px;
+  background: var(--key); color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--key-hi), 0 3px 0 var(--key-low);
+  cursor: pointer;
+}
+.key:hover { background: var(--key-hi); }
+.key:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--key-hi), 0 0 0 var(--key-low); }
+.key:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.key:disabled { opacity: .45; cursor: default; transform: none; background: var(--key); }
+.key.add { border-radius: 6px 0 0 6px; padding-left: 6px; min-width: 104px; }
+.key.add canvas { width: 34px; height: 34px; }
+.key.add b { font-weight: 600; }
+.key.add i { font-style: normal; color: var(--ink-soft); font-variant-numeric: tabular-nums; min-width: 2.4em; text-align: right; }
+.key.sub { border-radius: 0 6px 6px 0; margin-left: 1px; width: 34px; justify-content: center; padding: 0; }
+.mod { display: flex; align-items: center; gap: 1px; margin-left: auto; }
+.mod span { margin-right: 9px; color: var(--ink-soft); }
+.mod .key { width: 38px; justify-content: center; padding: 0; border-radius: 0; }
+.mod .key:first-of-type { border-radius: 6px 0 0 6px; }
+.mod .key:last-of-type { border-radius: 0 6px 6px 0; }
+.mod output {
+  display: inline-grid; place-items: center; width: 52px; height: 44px;
+  background: var(--key-low); color: var(--ink);
+  font-variant-numeric: tabular-nums; font-weight: 600;
+  box-shadow: 0 3px 0 var(--key-low);
+}
+#roll {
+  height: 44px; min-width: 190px; padding: 0 16px 0 22px;
+  justify-content: space-between;
+  background: var(--resin); color: var(--on-resin);
+  box-shadow: inset 0 1px 0 var(--resin-glow), 0 3px 0 var(--resin-deep);
+  font-family: var(--display); font-size: 22px;
+  font-variation-settings: "wght" 750, "wdth" 82;
+}
+#roll:hover { background: var(--resin-glow); }
+#roll:active { box-shadow: inset 0 1px 0 var(--resin-glow), 0 0 0 var(--resin-deep); }
+#roll kbd {
+  font-family: var(--body); font-size: 11px; font-weight: 600;
+  padding: 2px 6px; border: 1px solid var(--on-resin); border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .key { transition: transform 90ms, box-shadow 90ms, background-color 120ms; }
+  #total { transition: font-variation-settings 380ms cubic-bezier(.2, .9, .3, 1.2), opacity 160ms; }
+}
+@media (max-width: 760px) {
+  #total { inset: 96px 0 0 0; }
+  .legend { top: 64px; }
+  #notation { font-size: 22px; }
+  .rail { padding: 10px 16px 12px; gap: 10px; }
+  .pool { gap: 8px; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .key.add { min-width: 0; flex: 1; padding-right: 6px; gap: 3px; }
+  .key.add i { min-width: 0; margin-left: auto; }
+  .key.add canvas { width: 26px; height: 26px; }
+  .key.sub { width: 28px; }
+  .mod { margin-left: 0; }
+  .mod span { display: none; }
+  #roll { flex: 1; min-width: 0; }
+  .hint { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <p id="total" aria-hidden="true">0</p>
+  <canvas id="mat" aria-hidden="true"></canvas>
+  <div class="legend">
+    <p><span id="notation">2d6</span><span id="odds"></span></p>
+    <p id="earlier"></p>
+  </div>
+  <p class="hint" id="hint">Click a die to hold it. Delete removes it.</p>
+  <div id="dice" role="group" aria-label="Dice on the mat"></div>
+  <p class="sr" id="live" role="status" aria-live="polite"></p>
+</main>
+<footer class="rail">
+  <div class="pool" id="pool" role="group" aria-label="Dice in the pool"></div>
+  <div class="mod" role="group" aria-label="Modifier">
+    <span id="modlabel">Modifier</span>
+    <button class="key" id="modminus" type="button" aria-label="Lower the modifier by 1">&minus;</button>
+    <output id="mod" aria-labelledby="modlabel">+0</output>
+    <button class="key" id="modplus" type="button" aria-label="Raise the modifier by 1">+</button>
+  </div>
+  <button class="key" id="roll" type="button">Roll <kbd>R</kbd></button>
+</footer>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const stage = $("stage"), cv = $("mat"), ctx = cv.getContext("2d");
+const totalEl = $("total"), diceBox = $("dice");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const MAX_DICE = 12, MOD_LIMIT = 20;
+
+/* ---------- vectors ---------- */
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const unit = a => mul(a, 1 / (len(a) || 1));
+const mv = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+const mm = (a, b) => {
+  const r = new Array(9);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
+    r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j];
+  return r;
+};
+function axisAngle(ax, t) {
+  const [x, y, z] = ax, c = Math.cos(t), s = Math.sin(t), k = 1 - c;
+  return [c + x * x * k, x * y * k - z * s, x * z * k + y * s,
+          y * x * k + z * s, c + y * y * k, y * z * k - x * s,
+          z * x * k - y * s, z * y * k + x * s, c + z * z * k];
+}
+
+/* ---------- the camera: orthographic, tipped back from straight down ---------- */
+const TILT = 0.62, CT = Math.cos(TILT), ST = Math.sin(TILT);
+const CAM = [0, -ST, CT];
+
+/* ---------- fair numbers ---------- */
+function randInt(n) { // 0..n-1, no modulo bias
+  const c = window.crypto;
+  if (c && c.getRandomValues) {
+    const lim = Math.floor(4294967296 / n) * n, buf = new Uint32Array(1);
+    do { c.getRandomValues(buf); } while (buf[0] >= lim);
+    return buf[0] % n;
+  }
+  return Math.floor(Math.random() * n);
+}
+const rnd = (a, b) => a + Math.random() * (b - a); // only for the throw, never the result
+
+/* ---------- the six solids ---------- */
+function hull(P) {
+  const faces = [], seen = new Set(), n = P.length;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) {
+    let nr = cross(sub(P[j], P[i]), sub(P[k], P[i]));
+    if (len(nr) < 1e-9) continue;
+    nr = unit(nr);
+    let pos = 0, neg = 0; const on = [];
+    for (let m = 0; m < n; m++) {
+      const d = dot(nr, sub(P[m], P[i]));
+      if (d > 1e-6) pos++; else if (d < -1e-6) neg++; else on.push(m);
+    }
+    if (pos && neg) continue;
+    if (pos) nr = mul(nr, -1);
+    const key = on.join(",");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    let c = [0, 0, 0];
+    on.forEach(m => { c = add(c, P[m]); });
+    c = mul(c, 1 / on.length);
+    const a = unit(sub(P[on[0]], c)), b = cross(nr, a);
+    const ang = m => Math.atan2(dot(sub(P[m], c), b), dot(sub(P[m], c), a));
+    on.sort((p, q) => ang(p) - ang(q));
+    faces.push({ idx: on, n: nr, c });
+  }
+  return faces;
+}
+function solid(sides, raw) {
+  const r = Math.max(...raw.map(len));
+  const verts = raw.map(p => mul(p, 1 / r));
+  const faces = hull(verts);
+  for (const f of faces) {
+    let far = 0, fd = -1, inr = Infinity;
+    f.idx.forEach((vi, k) => {
+      const d = len(sub(verts[vi], f.c));
+      if (d > fd + 1e-6) { fd = d; far = vi; }
+      const a = verts[vi], b = verts[f.idx[(k + 1) % f.idx.length]];
+      const e = unit(sub(b, a)), w = sub(f.c, a);
+      inr = Math.min(inr, len(sub(w, mul(e, dot(w, e)))));
+    });
+    f.u = unit(sub(verts[far], f.c));
+    f.t = cross(f.u, f.n);
+    f.inr = inr;
+  }
+  const s = { sides, verts, faces, frames: {} };
+  if (sides === 4) { // a d4 is read at its top point
+    verts.forEach((v, i) => {
+      const n = unit(v), o = verts[(i + 1) % 4];
+      const u = unit(sub(o, mul(n, dot(o, n))));
+      s.frames[i + 1] = { n, u, t: cross(u, n) };
+    });
+  } else { // opposite faces add up to sides + 1
+    let k = 1;
+    for (const f of faces) {
+      if (f.value) continue;
+      f.value = k;
+      const o = faces.find(g => !g.value && dot(g.n, f.n) < -0.999);
+      if (o) o.value = sides + 1 - k;
+      k++;
+    }
+    for (const f of faces) s.frames[f.value] = f;
+  }
+  return s;
+}
+const PHI = (1 + Math.sqrt(5)) / 2;
+const signs = (v) => { // every sign combination of the non-zero coordinates
+  let out = [[]];
+  for (const c of v) out = out.flatMap(o => c === 0 ? [[...o, 0]] : [[...o, c], [...o, -c]]);
+  return out;
+};
+function d10verts() {
+  const c = Math.cos(Math.PI / 5), zp = 1.08, z0 = zp * (1 - c) / (1 + c), v = [[0, 0, zp], [0, 0, -zp]];
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2 * Math.PI / 5, b = a + Math.PI / 5;
+    v.push([Math.cos(a), Math.sin(a), z0], [Math.cos(b), Math.sin(b), -z0]);
+  }
+  return v;
+}
+const TYPES = [4, 6, 8, 10, 12, 20];
+const SOLIDS = {
+  4: solid(4, [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]),
+  6: solid(6, signs([1, 1, 1])),
+  8: solid(8, [...signs([1, 0, 0]), ...signs([0, 1, 0]), ...signs([0, 0, 1])]),
+  10: solid(10, d10verts()),
+  12: solid(12, [...signs([1, 1, 1]), ...signs([0, 1 / PHI, PHI]), ...signs([1 / PHI, PHI, 0]), ...signs([PHI, 0, 1 / PHI])]),
+  20: solid(20, [...signs([0, 1, PHI]), ...signs([1, PHI, 0]), ...signs([PHI, 0, 1])]),
+};
+const SCALE = { 4: 1.12, 6: 1, 8: 1, 10: 1, 12: 1, 20: 1.04 };
+
+function restMatrix(shape, value, yaw) { // turn the die so `value` faces up
+  const f = shape.frames[value];
+  const u2 = [Math.sin(yaw), Math.cos(yaw), 0], t2 = [Math.cos(yaw), -Math.sin(yaw), 0], z = [0, 0, 1];
+  const r = new Array(9);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = t2[i] * f.t[j] + u2[i] * f.u[j] + z[i] * f.n[j];
+  return r;
+}
+
+/* ---------- colour ---------- */
+let pal = {};
+function hex(s) {
+  s = s.trim().replace("#", "");
+  if (s.length === 3) s = s.replace(/./g, "$&$&");
+  const n = parseInt(s, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+let displayFont = "sans-serif", bodyFont = "monospace";
+function readTokens() {
+  const cs = getComputedStyle(document.documentElement), g = n => hex(cs.getPropertyValue(n));
+  pal = { resin: g("--resin"), deep: g("--resin-deep"), glow: g("--resin-glow"), pip: g("--pip"),
+          shadow: g("--shadow"), print: g("--print"), ink: g("--ink"), soft: g("--ink-soft") };
+  displayFont = cs.getPropertyValue("--display").trim();
+  bodyFont = cs.getPropertyValue("--body").trim();
+}
+
+/* ---------- drawing one die ---------- */
+const PIPS = {
+  1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, -1], [-1, 1], [1, -1], [1, 1]],
+  5: [[-1, -1], [-1, 1], [0, 0], [1, -1], [1, 1]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]],
+};
+function prep(shape, R, size, hop) {
+  const V = shape.verts.map(p => mul(mv(R, p), size));
+  let zmin = Infinity;
+  for (const v of V) zmin = Math.min(zmin, v[2]);
+  const lift = hop - zmin;
+  for (const v of V) v[2] += lift;
+  return { shape, R, size, V, lift };
+}
+function hull2(pts) {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  lo.pop(); up.pop();
+  return lo.concat(up);
+}
+const canBlur = "filter" in ctx;
+function drawShadow(c, g, x, y, L) {
+  const pts = g.V.map(v => { const k = v[2] / L[2]; return [x + v[0] - L[0] * k, y - (v[1] - L[1] * k) * CT]; });
+  const h = hull2(pts);
+  let cx = 0, cy = 0;
+  h.forEach(p => { cx += p[0]; cy += p[1]; });
+  cx /= h.length; cy /= h.length;
+  const poly = (s) => { c.beginPath(); h.forEach((p, i) => { const px = cx + (p[0] - cx) * s, py = cy + (p[1] - cy) * s; i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.closePath(); };
+  c.save();
+  if (canBlur) c.filter = `blur(${Math.max(1.5, g.size * 0.07 + g.lift * 0.05)}px)`;
+  c.fillStyle = rgba(pal.shadow, 0.5); poly(1); c.fill();
+  if (canBlur) c.filter = `blur(${Math.max(2, g.size * 0.14)}px)`;
+  c.fillStyle = rgba(pal.resin, 0.42); poly(0.5); c.fill(); // light that came through the resin
+  c.restore();
+}
+function drawBody(c, dpr, g, x, y, L) {
+  const { shape, R, size, V, lift } = g;
+  const S = V.map(v => [x + v[0], y - (v[1] * CT + v[2] * ST)]);
+  const fs = shape.faces.map(f => { const n = mv(R, f.n); return { f, n, facing: dot(n, CAM) }; });
+  const trace = f => { f.idx.forEach((i, k) => k ? c.lineTo(S[i][0], S[i][1]) : c.moveTo(S[i][0], S[i][1])); c.closePath(); };
+  const front = fs.filter(o => o.facing > 0).sort((a, b) => a.facing - b.facing);
+  c.lineJoin = "round";
+  // far faces, seen through the resin
+  for (const o of fs) if (o.facing <= 0) {
+    c.beginPath(); trace(o.f);
+    c.fillStyle = rgba(mix(pal.deep, pal.resin, 0.25 + 0.5 * Math.max(0, dot(o.n, L))), 0.5); c.fill();
+    c.strokeStyle = rgba(pal.glow, 0.35); c.lineWidth = 1; c.stroke();
+  }
+  // light gathered on the side away from the lamp
+  c.save();
+  c.beginPath(); front.forEach(o => trace(o.f)); c.clip();
+  const cy = y - lift * ST, gx = x - L[0] * size * 0.55, gy = cy + L[1] * size * 0.55 * CT;
+  const gr = c.createRadialGradient(gx, gy, 0, gx, gy, size * 1.15);
+  gr.addColorStop(0, rgba(pal.glow, 0.85)); gr.addColorStop(1, rgba(pal.glow, 0));
+  c.fillStyle = gr; c.fillRect(x - size * 2, cy - size * 2, size * 4, size * 4);
+  c.restore();
+  // near faces
+  const H = unit(add(L, CAM));
+  for (const o of front) {
+    const diff = Math.max(0, dot(o.n, L)), spec = Math.pow(Math.max(0, dot(o.n, H)), 26);
+    c.beginPath(); trace(o.f);
+    c.fillStyle = rgba(mix(pal.deep, pal.resin, 0.22 + 0.78 * diff), 0.7); c.fill();
+    if (spec > 0.01) { c.fillStyle = rgba(pal.pip, spec * 0.5); c.fill(); }
+    c.strokeStyle = rgba(pal.glow, 0.3 + 0.5 * diff); c.lineWidth = Math.max(1, size * 0.022); c.stroke();
+  }
+  // marks, printed on each face in its own plane
+  const plane = (cc, t, u) => {
+    const a = mv(R, t), b = mv(R, u), o = mv(R, cc);
+    c.setTransform(dpr * a[0], -dpr * (a[1] * CT + a[2] * ST), -dpr * b[0], dpr * (b[1] * CT + b[2] * ST),
+      dpr * (x + o[0] * size), dpr * (y - (o[1] * size * CT + (o[2] * size + lift) * ST)));
+  };
+  const numeral = (str, px, underline) => {
+    c.font = `700 ${px}px ${displayFont}`;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(str, 0, px * 0.06);
+    if (underline) c.fillRect(-px * 0.24, px * 0.47, px * 0.48, px * 0.08);
+  };
+  for (const o of front) {
+    if (o.facing < 0.1) continue;
+    const f = o.f;
+    c.fillStyle = rgba(pal.pip, Math.min(1, (o.facing - 0.1) / 0.25));
+    if (shape.sides === 4) {
+      for (const vi of f.idx) {
+        const u = unit(sub(shape.verts[vi], f.c));
+        plane(add(f.c, mul(sub(shape.verts[vi], f.c), 0.5)), cross(u, f.n), u);
+        numeral(String(vi + 1), f.inr * size * 0.62, false);
+      }
+    } else if (shape.sides === 6) {
+      plane(f.c, f.t, f.u);
+      const r = f.inr * size;
+      c.beginPath();
+      for (const [px, py] of PIPS[f.value]) { c.moveTo(px * r * 0.5 + r * 0.17, py * r * 0.5); c.arc(px * r * 0.5, py * r * 0.5, r * 0.17, 0, 6.2832); }
+      c.fill();
+    } else {
+      plane(f.c, f.t, f.u);
+      const two = f.value > 9;
+      numeral(String(f.value), f.inr * size * (shape.sides === 20 ? 0.95 : shape.sides === 8 ? 0.85 : 1.05) * (two ? 0.86 : 1),
+        shape.sides > 8 && (f.value === 6 || f.value === 9));
+    }
+  }
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+/* ---------- state ---------- */
+let W = 0, Hh = 0, DPR = 1, SZ = 60;
+let dice = [], modifier = 0, shownTotal = 0, earlier = [], uid = 0;
+let dist = { min: 0, p: [] };
+const light = { x: 0, y: 0, tx: 0, ty: 0, pointer: false };
+const marker = { x: 0, tx: 0 };
+let wasRolling = false, logNext = false, raf = 0, last = 0;
+
+function distribution() { // exact odds of every total the pool can make
+  let p = [1], min = 0;
+  for (const d of dice) {
+    const q = new Array(p.length + d.sides - 1).fill(0);
+    for (let i = 0; i < p.length; i++) for (let f = 0; f < d.sides; f++) q[i + f] += p[i] / d.sides;
+    p = q; min += 1;
+  }
+  return dice.length ? { min: min + modifier, p } : { min: modifier, p: [] };
+}
+const sum = () => dice.reduce((s, d) => s + d.value, 0) + modifier;
+function notation() {
+  const parts = TYPES.map(s => [s, dice.filter(d => d.sides === s).length]).filter(x => x[1]).map(x => `${x[1]}d${x[0]}`);
+  let s = parts.join(" + ") || "No dice";
+  if (modifier) s += (modifier > 0 ? " + " : " − ") + Math.abs(modifier);
+  return s;
+}
+function bounds() {
+  const lg = stage.querySelector(".legend");
+  const top = lg.offsetTop + lg.offsetHeight + SZ * 1.75;
+  const bottom = Math.max(top + 10, Hh - SZ * 0.75 - (W > 760 ? 34 : 8));
+  return { l: SZ * 1.15, r: W - SZ * 1.15, t: top, b: bottom };
+}
+function sizeDice() {
+  const base = Math.max(32, Math.min(92, Math.min(W * 0.085, Hh * 0.12)));
+  SZ = base * (dice.length > 8 ? 0.8 : dice.length > 5 ? 0.9 : 1);
+}
+
+/* ---------- throwing ---------- */
+function throwDie(d, i, n) {
+  const b = bounds(), rb = $("roll").getBoundingClientRect(), sb = stage.getBoundingClientRect();
+  const ox = Math.max(b.l, Math.min(b.r, rb.left + rb.width / 2 - sb.left));
+  d.value = randInt(d.sides) + 1;
+  d.x = Math.max(b.l, Math.min(b.r, ox + (i - (n - 1) / 2) * SZ * 1.3));
+  d.y = b.b;
+  const aimX = W * rnd(0.25, 0.75), aimY = b.t + (b.b - b.t) * rnd(0.15, 0.6);
+  const a = Math.atan2(aimY - d.y, aimX - d.x) + rnd(-0.35, 0.35);
+  d.dx = Math.cos(a); d.dy = Math.sin(a);
+  d.T = rnd(1.05, 1.5); d.t = 0;
+  d.v0 = Math.hypot(aimX - d.x, aimY - d.y) * 3 / d.T * rnd(0.9, 1.25);
+  d.axis = unit([-(-d.dy), d.dx, rnd(-0.3, 0.3)]);
+  d.phi = rnd(11, 17); d.psi = rnd(-3, 3); d.hops = rnd(9, 13);
+  d.rest = restMatrix(SOLIDS[d.sides], d.value, rnd(-0.3, 0.3));
+  d.rolling = true; d.hop = 0; d.R = d.rest;
+}
+function step(dt) {
+  const b = bounds();
+  for (const d of dice) {
+    if (!d.rolling) continue;
+    d.t += dt;
+    const k = Math.max(0, 1 - d.t / d.T), sp = d.v0 * k * k;
+    d.x += d.dx * sp * dt; d.y += d.dy * sp * dt;
+    if (d.x < b.l) { d.x = b.l; d.dx = Math.abs(d.dx); }
+    if (d.x > b.r) { d.x = b.r; d.dx = -Math.abs(d.dx); }
+    if (d.y < b.t) { d.y = b.t; d.dy = Math.abs(d.dy); }
+    if (d.y > b.b) { d.y = b.b; d.dy = -Math.abs(d.dy); }
+    if (k <= 0) { d.rolling = false; d.R = d.rest; d.hop = 0; }
+    else {
+      const s = k * k * k;
+      d.R = mm(axisAngle([0, 0, 1], d.psi * s), mm(axisAngle(d.axis, d.phi * s), d.rest));
+      d.hop = SZ * 0.8 * Math.abs(Math.sin(d.t * d.hops)) * k * k;
+    }
+  }
+  const min = SZ * 2.05;
+  for (let i = 0; i < dice.length; i++) for (let j = i + 1; j < dice.length; j++) {
+    const a = dice[i], c = dice[j];
+    if (!a.rolling && !c.rolling) continue;
+    let nx = c.x - a.x, ny = (c.y - a.y) / 0.8; // the mat is seen at an angle, so rows may sit closer
+    let dd = Math.hypot(nx, ny);
+    if (dd >= min) continue;
+    if (dd < 0.01) { nx = 1; ny = 0; dd = 1; }
+    nx /= dd; ny /= dd;
+    const push = min - dd, wa = a.rolling ? (c.rolling ? 0.5 : 1) : 0, wc = c.rolling ? (a.rolling ? 0.5 : 1) : 0;
+    a.x -= nx * push * wa; a.y -= ny * push * wa * 0.8;
+    c.x += nx * push * wc; c.y += ny * push * wc * 0.8;
+    const da = a.dx * nx + a.dy * ny, dc = c.dx * nx + c.dy * ny;
+    if (a.rolling && da > 0) { a.dx -= 2 * da * nx; a.dy -= 2 * da * ny; }
+    if (c.rolling && dc < 0) { c.dx -= 2 * dc * nx; c.dy -= 2 * dc * ny; }
+  }
+  for (const d of dice) { d.x = Math.max(b.l, Math.min(b.r, d.x)); d.y = Math.max(b.t, Math.min(b.b, d.y)); }
+}
+const anyRolling = () => dice.some(d => d.rolling);
+function finishNow() { let guard = 0; while (anyRolling() && guard++ < 400) step(1 / 60); }
+
+/* ---------- reading the result ---------- */
+function pct(p) { const v = p * 100; return (v >= 0.1 ? v.toFixed(1) : v >= 0.001 ? v.toPrecision(1) : "under 0.001") + "%"; }
+function refresh(announce) {
+  dist = distribution();
+  const total = sum();
+  $("notation").textContent = notation();
+  $("mod").textContent = (modifier < 0 ? "−" : "+") + Math.abs(modifier);
+  $("modminus").disabled = modifier <= -MOD_LIMIT; $("modplus").disabled = modifier >= MOD_LIMIT;
+  let luck = 0.5, odds = "Add a die from the keys below.";
+  if (dice.length) {
+    const i = total - dist.min;
+    let below = 0;
+    for (let k = 0; k < i; k++) below += dist.p[k];
+    luck = dist.p.length > 1 ? below + dist.p[i] / 2 : 0.5;
+    odds = `${total} comes up in ${pct(dist.p[i])} of rolls`;
+    const held = dice.filter(d => d.held).length;
+    if (held) odds += ` · ${held} held`;
+  }
+  $("odds").textContent = odds;
+  $("earlier").textContent = earlier.length ? "Earlier " + earlier.join(" · ") : "";
+  totalEl.style.fontVariationSettings = `"wght" ${Math.round(200 + 600 * luck)}, "wdth" 82`;
+  countTo(total);
+  marker.tx = markerX(total);
+  if (reduce.matches) marker.x = marker.tx;
+  for (const t of TYPES) {
+    const n = dice.filter(d => d.sides === t).length, cell = $("cell" + t);
+    cell.querySelector("i").textContent = "×" + n;
+    cell.querySelector(".add").disabled = dice.length >= MAX_DICE;
+    cell.querySelector(".sub").disabled = n === 0;
+  }
+  for (const d of dice) {
+    d.btn.setAttribute("aria-label", `d${d.sides} showing ${d.value}${d.held ? ", held" : ""}`);
+    d.btn.setAttribute("aria-pressed", d.held ? "true" : "false");
+  }
+  if (announce && dice.length) $("live").textContent = `${notation()}: ${dice.map(d => d.value).join(", ")}. Total ${total}.`;
+}
+let countRaf = 0;
+function setTotalText(v) {
+  const s = String(v).replace("-", "−");
+  totalEl.textContent = s; totalEl.dataset.digits = Math.min(4, Math.max(2, s.length));
+}
+function countTo(target) {
+  cancelAnimationFrame(countRaf);
+  const from = shownTotal;
+  if (reduce.matches || from === target) { shownTotal = target; setTotalText(target); return; }
+  const t0 = performance.now();
+  const tick = now => {
+    const k = Math.min(1, (now - t0) / 260), e = 1 - Math.pow(1 - k, 3);
+    shownTotal = Math.round(from + (target - from) * e);
+    setTotalText(shownTotal);
+    if (k < 1) countRaf = requestAnimationFrame(tick); else shownTotal = target;
+  };
+  countRaf = requestAnimationFrame(tick);
+}
+function settled() {
+  stage.classList.remove("rolling");
+  refresh(true);
+}
+
+/* ---------- the odds ruler along the top edge ---------- */
+const RX = 20;
+function markerX(total) {
+  const n = dist.p.length;
+  if (!n) return RX;
+  return RX + ((total - dist.min) + 0.5) * (W - RX * 2) / n;
+}
+function drawRuler() {
+  const n = dist.p.length;
+  if (!n) return;
+  const bw = (W - RX * 2) / n, gap = bw > 6 ? 2 : bw > 3 ? 1 : 0, pmax = Math.max(...dist.p);
+  const here = wasRolling ? -1 : sum() - dist.min;
+  for (let i = 0; i < n; i++) {
+    const h = 5 + dist.p[i] / pmax * 34;
+    ctx.fillStyle = i === here ? rgba(pal.ink, 1) : rgba(pal.print, 0.8);
+    const w = Math.max(1, Math.min(bw - gap, 5));
+    ctx.fillRect(RX + i * bw + (bw - w) / 2, 0, w, h);
+  }
+  ctx.font = `400 11px ${bodyFont}`; ctx.textBaseline = "alphabetic"; ctx.fillStyle = rgba(pal.soft, 1);
+  ctx.textAlign = "left"; ctx.fillText(String(dist.min).replace("-", "−"), RX, 58);
+  if (n > 1) { ctx.textAlign = "right"; ctx.fillText(String(dist.min + n - 1), W - RX, 58); }
+  if (here >= 0) {
+    const mx = marker.x;
+    ctx.fillStyle = rgba(pal.resin, 1);
+    ctx.beginPath(); ctx.moveTo(mx, 44); ctx.lineTo(mx - 6, 54); ctx.lineTo(mx + 6, 54); ctx.closePath(); ctx.fill();
+  }
+}
+
+/* ---------- frame ---------- */
+function lampFor(d) {
+  const v = [light.x - d.x, -(light.y - d.y), Math.max(420, W * 0.42)];
+  return unit(v);
+}
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, Hh);
+  drawRuler();
+  const order = dice.slice().sort((a, b) => a.y - b.y);
+  for (const d of order) {
+    d.g = prep(SOLIDS[d.sides], d.R, SZ * SCALE[d.sides], d.hop);
+    d.L = lampFor(d);
+    if (d.held) {
+      ctx.strokeStyle = rgba(pal.ink, 0.95); ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, SZ * 1.5, SZ * 1.5 * CT, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = `600 10px ${bodyFont}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillStyle = rgba(pal.ink, 1); ctx.fillText("HELD", d.x, d.y + SZ * 1.5 * CT + 5);
+    }
+    drawShadow(ctx, d.g, d.x, d.y, d.L);
+  }
+  for (const d of order) {
+    drawBody(ctx, DPR, d.g, d.x, d.y, d.L);
+    const s = SZ * 2.1;
+    d.btn.style.width = d.btn.style.height = s + "px";
+    d.btn.style.transform = `translate(${d.x - s / 2}px, ${d.y - d.g.lift * ST - s / 2}px)`;
+  }
+  stage.style.setProperty("--lx", (light.x / W * 100).toFixed(2) + "%");
+  stage.style.setProperty("--ly", (light.y / Hh * 100).toFixed(2) + "%");
+}
+function frame(now) {
+  raf = 0;
+  const dt = Math.min(0.034, (now - last) / 1000 || 0.016); last = now;
+  if (anyRolling()) { step(dt); wasRolling = true; }
+  if (wasRolling && !anyRolling()) { wasRolling = false; settled(); }
+  const e = 1 - Math.exp(-dt * 9);
+  light.x += (light.tx - light.x) * e; light.y += (light.ty - light.y) * e;
+  marker.x += (marker.tx - marker.x) * (1 - Math.exp(-dt * 14));
+  draw();
+  const moving = anyRolling() || Math.abs(light.tx - light.x) + Math.abs(light.ty - light.y) > 0.4 || Math.abs(marker.tx - marker.x) > 0.4;
+  if (moving) kick();
+}
+function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+function redraw() {
+  if (reduce.matches) { light.x = light.tx; light.y = light.ty; marker.x = marker.tx; draw(); }
+  else kick();
+}
+
+/* ---------- actions ---------- */
+function launch(list) {
+  if (!list.length) return;
+  list.forEach((d, i) => throwDie(d, i, list.length));
+  if (reduce.matches) { finishNow(); wasRolling = false; settled(); draw(); return; }
+  wasRolling = true;
+  stage.classList.add("rolling");
+  $("odds").textContent = "dice in the air";
+  kick();
+}
+function roll() {
+  if (!dice.length) { $("live").textContent = "No dice in the pool. Add a die first."; return; }
+  const free = dice.filter(d => !d.held);
+  if (!free.length) {
+    $("odds").textContent = "Every die is held. Release one to roll.";
+    $("live").textContent = "Every die is held. Release one to roll.";
+    return;
+  }
+  if (!anyRolling()) { earlier.unshift(sum()); earlier.length = Math.min(earlier.length, 8); }
+  launch(free);
+}
+function addDie(sides, quiet) {
+  if (dice.length >= MAX_DICE) return null;
+  const d = { id: ++uid, sides, value: 1, held: false, rolling: false, x: W / 2, y: Hh / 2, hop: 0, R: restMatrix(SOLIDS[sides], 1, 0) };
+  d.btn = document.createElement("button");
+  d.btn.type = "button"; d.btn.className = "die";
+  d.btn.addEventListener("click", () => { if (d.rolling) return; d.held = !d.held; refresh(false); $("live").textContent = `d${d.sides} showing ${d.value} ${d.held ? "held" : "released"}.`; redraw(); });
+  d.btn.addEventListener("keydown", e => {
+    if (e.key !== "Delete" && e.key !== "Backspace") return;
+    e.preventDefault();
+    const i = dice.indexOf(d);
+    removeDie(d);
+    (dice[i] || dice[i - 1] || { btn: $("roll") }).btn.focus();
+  });
+  diceBox.appendChild(d.btn);
+  dice.push(d);
+  sizeDice();
+  if (!quiet) { dist = distribution(); $("notation").textContent = notation(); launch([d]); }
+  return d;
+}
+function removeDie(d) {
+  dice.splice(dice.indexOf(d), 1);
+  d.btn.remove();
+  sizeDice();
+  if (!anyRolling()) refresh(false);
+  redraw();
+}
+function removeOne(sides) {
+  const same = dice.filter(d => d.sides === sides);
+  const d = same.reverse().find(x => !x.held) || same[0];
+  if (d) removeDie(d);
+}
+
+/* ---------- keys ---------- */
+const iconCanvases = [];
+for (const t of TYPES) {
+  const cell = document.createElement("div");
+  cell.className = "cell"; cell.id = "cell" + t;
+  cell.innerHTML = `<button class="key add" type="button" aria-label="Add a d${t}"><canvas width="34" height="34" aria-hidden="true"></canvas><b>d${t}</b><i>×0</i></button><button class="key sub" type="button" aria-label="Remove a d${t}">&minus;</button>`;
+  cell.querySelector(".add").addEventListener("click", () => addDie(t));
+  cell.querySelector(".sub").addEventListener("click", () => removeOne(t));
+  $("pool").appendChild(cell);
+  iconCanvases.push([t, cell.querySelector("canvas")]);
+}
+function drawIcons() {
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  for (const [t, c] of iconCanvases) {
+    c.width = c.height = 34 * dpr;
+    const x = c.getContext("2d");
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const s = 13.5 * SCALE[t], g = prep(SOLIDS[t], restMatrix(SOLIDS[t], t, 0.3), s, 0);
+    drawBody(x, dpr, g, 17, 17 + g.lift * ST, unit([-0.45, 0.5, 0.75]));
+  }
+}
+$("roll").addEventListener("click", roll);
+$("modminus").addEventListener("click", () => { modifier = Math.max(-MOD_LIMIT, modifier - 1); if (!anyRolling()) refresh(false); redraw(); });
+$("modplus").addEventListener("click", () => { modifier = Math.min(MOD_LIMIT, modifier + 1); if (!anyRolling()) refresh(false); redraw(); });
+document.addEventListener("keydown", e => {
+  if (e.key.toLowerCase() !== "r" || e.metaKey || e.ctrlKey || e.altKey) return;
+  e.preventDefault(); roll();
+});
+
+/* ---------- lamp ---------- */
+function restLamp() { light.tx = W * 0.3; light.ty = Hh * 0.12; }
+stage.addEventListener("pointermove", e => {
+  const r = stage.getBoundingClientRect();
+  light.tx = e.clientX - r.left; light.ty = e.clientY - r.top; light.pointer = true;
+  redraw();
+});
+stage.addEventListener("pointerleave", () => { light.pointer = false; restLamp(); redraw(); });
+
+/* ---------- size and theme ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const first = !W;
+  W = r.width; Hh = r.height; DPR = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(Hh * DPR);
+  sizeDice();
+  if (!light.pointer) restLamp();
+  if (first) { light.x = light.tx; light.y = light.ty; return; }
+  const b = bounds();
+  for (const d of dice) { d.x = Math.max(b.l, Math.min(b.r, d.x)); d.y = Math.max(b.t, Math.min(b.b, d.y)); }
+  marker.tx = marker.x = markerX(sum());
+  draw();
+}
+function retheme() { readTokens(); drawIcons(); if (W) draw(); }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", retheme);
+new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+/* ---------- open with a real roll already on the mat ---------- */
+readTokens();
+resize();
+addDie(6, true); addDie(6, true);
+dice.forEach((d, i) => throwDie(d, i, dice.length));
+finishNow();
+refresh(true);
+marker.x = marker.tx;
+drawIcons();
+draw();
+new ResizeObserver(resize).observe(stage);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawIcons(); draw(); });
+})();
+</script>
+</body>
+</html>

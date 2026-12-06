@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<!-- material: air and water. Each pane is the real sky over one city, a gradient computed from the sun's elevation there, with grain, stars after dusk, and a sea below that carries the sun's glitter path
+     light:    the sun itself, drawn on its true arc for today at that latitude. Drag a sky and all five suns travel, the skies flood or drain, and the numerals change ink and weight
+     bold:     no clock faces and no cards. The whole window is five skies, and the hour is set as tall as a third of the window, heavy at noon and hairline at midnight
+     at rest:  the seconds tick, and five suns already sit at five different heights over five differently lit seas -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five City Skies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Language: "Meridian air". Five panes of sky side by side, no chrome but a hairline seam.
+   Layout: one row of five full-height panes; sky above a horizon at 66%, sea below; one thin strip of controls on the water.
+   Single theme on purpose: every pane makes its own day or night from the sun, so the host theme does not apply. */
+:root {
+  color-scheme: dark;
+  --deep: #060a14;          /* sea floor, page ground */
+  --ink-light: #eef3f8;     /* type over night sky and over water */
+  --ink-dark: #0a1322;      /* type over day sky */
+  --sun-high: #fffaf0;
+  --sun-low: #ffb066;
+  --seam: rgba(238, 243, 248, 0.16);
+  --strip: rgba(6, 10, 20, 0.62);
+  /* sky keys by sun elevation: -18, -12, -6, 0, 6, 15, 40 degrees. z = zenith, h = horizon */
+  --z0: #04060e; --h0: #0a0f22;
+  --z1: #070b1d; --h1: #151b3c;
+  --z2: #101c44; --h2: #4b3d5e;
+  --z3: #2a4a82; --h3: #f08a4b;
+  --z4: #3f79bf; --h4: #f6c98e;
+  --z5: #3a84d6; --h5: #bfdcf0;
+  --z6: #2270cf; --h6: #a8d1f2;
+  --display: "Bricolage Grotesque", "Avenir Next Condensed", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --horizon: 66%;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--deep);
+  color: var(--ink-light);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow: hidden;
+  position: relative;
+}
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.sky {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.pane {
+  position: relative;
+  min-width: 0;
+  container-type: size;
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  --pane-ink: var(--ink-light);
+}
+.pane + .pane { box-shadow: inset 1px 0 0 var(--seam); }
+.pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.time {
+  position: absolute;
+  left: 7cqw; top: 5cqh;
+  margin: 0;
+  color: var(--pane-ink);
+  font-family: var(--display);
+  font-size: min(64cqw, 30cqh);
+  font-stretch: 75%;
+  font-weight: var(--w, 300);
+  font-variation-settings: "opsz" 96;
+  line-height: 0.84;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.time > span { display: flex; align-items: flex-start; }
+.time b { font-weight: inherit; }
+.time i {
+  font: 500 0.78rem/1 var(--mono);
+  letter-spacing: 0.04em;
+  margin: 0.9em 0 0 0.7em;
+  font-style: normal;
+  text-transform: uppercase;
+}
+
+.foot {
+  position: absolute;
+  left: 7cqw; right: 4cqw;
+  bottom: 4.4rem;
+  color: var(--ink-light);
+}
+.foot p { margin: 0.2rem 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foot .sun { opacity: 0.82; }
+.pick { position: relative; display: inline-block; max-width: 100%; }
+.pick::after {
+  content: ""; position: absolute; right: 0.15rem; top: 50%;
+  border: 0.3rem solid transparent; border-top-color: var(--ink-light); border-bottom-width: 0;
+  pointer-events: none; opacity: 0.7;
+}
+select {
+  appearance: none; -webkit-appearance: none;
+  max-width: 100%;
+  background: transparent;
+  color: var(--ink-light);
+  border: 0; border-bottom: 1px solid transparent;
+  border-radius: 0;
+  padding: 0 1.3rem 0.1rem 0;
+  font-family: var(--display);
+  font-stretch: 75%;
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+select:hover { border-bottom-color: var(--seam); }
+select option { background: var(--deep); color: var(--ink-light); font-family: var(--mono); font-size: 0.9rem; }
+
+.strip {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  min-height: 3.25rem;
+  display: flex; align-items: center; gap: 1.5rem;
+  padding: 0.5rem 1.25rem;
+  background: var(--strip);
+  border-top: 1px solid var(--seam);
+}
+.strip h1 { margin: 0; font: 500 0.78rem/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.strip .hint { margin: 0; opacity: 0.78; white-space: nowrap; }
+.shift { flex: 1 1 12rem; min-width: 0; display: flex; align-items: center; gap: 0.75rem; justify-content: flex-end; }
+.shift input { flex: 0 1 22rem; min-width: 5rem; accent-color: var(--sun-low); cursor: ew-resize; }
+.shift output { flex: none; width: 9.5rem; font-variant-numeric: tabular-nums; }
+button {
+  flex: none;
+  font: 500 0.78rem/1 var(--mono);
+  color: var(--ink-light);
+  background: transparent;
+  border: 1px solid var(--seam);
+  border-radius: 2px;
+  padding: 0.55rem 0.8rem;
+  cursor: pointer;
+}
+button:hover { border-color: var(--ink-light); }
+button:active { transform: translateY(1px); background: var(--seam); }
+button[aria-pressed="true"] { background: var(--ink-light); color: var(--ink-dark); border-color: var(--ink-light); }
+button:disabled { opacity: 0.45; cursor: default; border-color: var(--seam); transform: none; background: transparent; }
+:focus-visible { outline: 2px solid var(--sun-low); outline-offset: 3px; }
+
+.grain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: overlay; opacity: 0.22; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .time { transition: color 160ms linear; }
+  button { transition: border-color 120ms linear, background-color 120ms linear; }
+}
+
+@media (max-width: 1100px) {
+  .strip .hint { display: none; }
+}
+@media (max-width: 760px) {
+  html, body { height: auto; }
+  body { overflow: visible; }
+  .sky { height: auto; grid-template-columns: minmax(0, 1fr); }
+  .pane { height: 20rem; }
+  .pane + .pane { box-shadow: inset 0 1px 0 var(--seam); }
+  .time { left: 1.25rem; }
+  .time > span { display: inline-flex; }
+  .time .mm { margin-left: 0.12em; }
+  .foot { left: 1.25rem; right: 1rem; bottom: 1rem; }
+  .strip { position: sticky; flex-wrap: wrap; gap: 0.6rem 0.9rem; padding: 0.6rem 1rem; background: var(--deep); }
+  .strip h1 { flex: 1 1 auto; }
+  .shift { order: 3; flex: 1 1 100%; justify-content: flex-start; }
+  .shift input { flex: 1 1 auto; }
+  .shift output { width: 8.5rem; text-align: right; }
+  .grain { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="sky" id="sky" aria-label="Five cities, each under its own sky"></main>
+
+<footer class="strip">
+  <h1>World clock</h1>
+  <p class="hint">Drag a sky sideways to move through the day.</p>
+  <div class="shift">
+    <label for="shift">Shift</label>
+    <input id="shift" type="range" min="-1440" max="1440" step="15" value="0" aria-describedby="shiftOut">
+    <output id="shiftOut" for="shift">now</output>
+  </div>
+  <button id="h12" type="button" aria-pressed="false">12-hour</button>
+  <button id="now" type="button" disabled>Back to now</button>
+</footer>
+
+<svg class="grain" aria-hidden="true"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
+
+<script>
+(() => {
+  "use strict";
+  const CITIES = [
+    ["Honolulu", 21.31, -157.86, "Pacific/Honolulu"],
+    ["San Francisco", 37.77, -122.42, "America/Los_Angeles"],
+    ["Mexico City", 19.43, -99.13, "America/Mexico_City"],
+    ["Chicago", 41.88, -87.63, "America/Chicago"],
+    ["New York", 40.71, -74.01, "America/New_York"],
+    ["São Paulo", -23.55, -46.63, "America/Sao_Paulo"],
+    ["Reykjavík", 64.15, -21.94, "Atlantic/Reykjavik"],
+    ["London", 51.51, -0.13, "Europe/London"],
+    ["Paris", 48.86, 2.35, "Europe/Paris"],
+    ["Berlin", 52.52, 13.40, "Europe/Berlin"],
+    ["Lagos", 6.52, 3.38, "Africa/Lagos"],
+    ["Cairo", 30.04, 31.24, "Africa/Cairo"],
+    ["Johannesburg", -26.20, 28.05, "Africa/Johannesburg"],
+    ["Nairobi", -1.29, 36.82, "Africa/Nairobi"],
+    ["Istanbul", 41.01, 28.98, "Europe/Istanbul"],
+    ["Dubai", 25.20, 55.27, "Asia/Dubai"],
+    ["Mumbai", 19.08, 72.88, "Asia/Kolkata"],
+    ["Singapore", 1.35, 103.82, "Asia/Singapore"],
+    ["Hong Kong", 22.32, 114.17, "Asia/Hong_Kong"],
+    ["Shanghai", 31.23, 121.47, "Asia/Shanghai"],
+    ["Seoul", 37.57, 126.98, "Asia/Seoul"],
+    ["Tokyo", 35.68, 139.69, "Asia/Tokyo"],
+    ["Sydney", -33.87, 151.21, "Australia/Sydney"],
+    ["Auckland", -36.85, 174.76, "Pacific/Auckland"]
+  ];
+  const DEFAULT = ["San Francisco", "New York", "London", "Tokyo", "Sydney"];
+  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const HORIZON = 0.66;
+  const KEYS = [-18, -12, -6, 0, 6, 15, 40];
+
+  const { sin, cos, asin, atan2, PI, round, floor, abs, min, max } = Math;
+  const rad = d => d * PI / 180, deg = r => r * 180 / PI;
+  const clamp = (x, a, b) => min(b, max(a, x));
+  const pad = n => String(n).padStart(2, "0");
+
+  /* ---------- tokens ---------- */
+  const css = getComputedStyle(document.documentElement);
+  const tok = name => {
+    const h = css.getPropertyValue(name).trim().replace("#", "");
+    return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  };
+  const Z = KEYS.map((_, i) => tok("--z" + i)), H = KEYS.map((_, i) => tok("--h" + i));
+  const DEEP = tok("--deep"), LIGHT = tok("--ink-light"), DARK = tok("--ink-dark");
+  const SUN_HI = tok("--sun-high"), SUN_LO = tok("--sun-low");
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const rgb = (c, a = 1) => `rgba(${round(c[0])},${round(c[1])},${round(c[2])},${a})`;
+  const lum = c => {
+    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+  };
+  function skyAt(elev) {
+    if (elev <= KEYS[0]) return [Z[0], H[0]];
+    const last = KEYS.length - 1;
+    if (elev >= KEYS[last]) return [Z[last], H[last]];
+    let i = 0;
+    while (elev > KEYS[i + 1]) i++;
+    const t = (elev - KEYS[i]) / (KEYS[i + 1] - KEYS[i]);
+    return [mix(Z[i], Z[i + 1], t), mix(H[i], H[i + 1], t)];
+  }
+
+  /* ---------- the sun ---------- */
+  function sunElev(ms, lat, lon) {
+    const d = ms / 86400000 - 10957.5;                       // days since J2000.0
+    const g = rad(357.529 + 0.98560028 * d);
+    const L = rad(280.459 + 0.98564736 * d + 1.915 * sin(g) + 0.020 * sin(2 * g));
+    const e = rad(23.439 - 3.6e-7 * d);
+    const ra = atan2(cos(e) * sin(L), cos(L));
+    const dec = asin(sin(e) * sin(L));
+    const gmst = (18.697374558 + 24.06570982441908 * d) % 24;
+    const ha = rad(gmst * 15 + lon) - ra;
+    const p = rad(lat);
+    return deg(asin(sin(p) * sin(dec) + cos(p) * cos(dec) * cos(ha)));
+  }
+
+  /* ---------- time zones ---------- */
+  const fmts = {};
+  function offsetMin(tz, ms) {
+    const f = fmts[tz] || (fmts[tz] = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric",
+      hour: "numeric", minute: "numeric", second: "numeric"
+    }));
+    const o = {};
+    for (const x of f.formatToParts(new Date(ms))) o[x.type] = +x.value;
+    const wall = Date.UTC(o.year, o.month - 1, o.day, o.hour % 24, o.minute, o.second);
+    return round((wall - floor(ms / 1000) * 1000) / 60000);
+  }
+
+  /* ---------- state ---------- */
+  let chosen = DEFAULT.slice(), h12 = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem("five-skies") || "null");
+    if (saved && Array.isArray(saved.c) && saved.c.length === 5 && saved.c.every(n => CITIES.some(c => c[0] === n))) chosen = saved.c;
+    if (saved && saved.h12 === true) h12 = true;
+  } catch (e) { /* storage is a convenience only */ }
+  const save = () => { try { localStorage.setItem("five-skies", JSON.stringify({ c: chosen, h12 })); } catch (e) { /* ignore */ } };
+
+  let shift = 0;                 // minutes away from the real present
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* ---------- build ---------- */
+  const sky = document.getElementById("sky");
+  const rand = seed => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const panes = chosen.map((name, i) => {
+    const el = document.createElement("section");
+    el.className = "pane";
+    el.innerHTML =
+      `<canvas aria-hidden="true"></canvas>
+       <p class="time"><span class="vh" data-read></span><span class="hh" aria-hidden="true"><b data-h></b><i data-ap></i></span><span class="mm" aria-hidden="true"><b data-m></b><i data-s></i></span></p>
+       <div class="foot">
+         <span class="pick"><label class="vh" for="city${i}">City ${i + 1}</label><select id="city${i}">${CITIES.map(c => `<option${c[0] === name ? " selected" : ""}>${c[0]}</option>`).join("")}</select></span>
+         <p data-day></p><p class="sun" data-sun></p>
+       </div>`;
+    sky.appendChild(el);
+    const r = rand(977 + i * 131);
+    const p = {
+      el, i, canvas: el.querySelector("canvas"), w: 0, h: 0,
+      city: CITIES.find(c => c[0] === name), arcKey: "", arc: [], rise: null, set: null,
+      stars: Array.from({ length: 80 }, () => ({ x: r(), y: r(), s: 0.6 + r() * 1.2, a: 0.35 + r() * 0.65 })),
+      glit: Array.from({ length: 70 }, () => ({ o: r() * 2 - 1, l: r(), a: 0.5 + r() * 0.5 })),
+      q: {}
+    };
+    p.ctx = p.canvas.getContext("2d");
+    for (const k of ["read", "h", "ap", "m", "s", "day", "sun"]) p.q[k] = el.querySelector(`[data-${k}]`);
+    el.querySelector("select").addEventListener("change", e => {
+      p.city = CITIES.find(c => c[0] === e.target.value);
+      chosen[i] = p.city[0]; p.arcKey = ""; save(); render();
+    });
+    return p;
+  });
+  const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+
+  /* ---------- per-pane sums ---------- */
+  function clock(mins) {                      // minutes of a local day -> "07:52" or "7:52 am"
+    mins = ((round(mins) % 1440) + 1440) % 1440;
+    const h = floor(mins / 60), m = mins % 60;
+    return h12 ? `${h % 12 || 12}:${pad(m)} ${h < 12 ? "am" : "pm"}` : `${pad(h)}:${pad(m)}`;
+  }
+  function dayArc(p, dayStart) {
+    const key = p.city[0] + round(dayStart / 60000);
+    if (key === p.arcKey) return;
+    p.arcKey = key; p.arc = []; p.rise = p.set = null;
+    for (let k = 0; k <= 96; k++) p.arc.push(sunElev(dayStart + k * 900000, p.city[1], p.city[2]));
+    const edge = -0.833;                      // refraction and the sun's half width
+    for (let k = 0; k < 96; k++) {
+      const a = p.arc[k] - edge, b = p.arc[k + 1] - edge;
+      if (a < 0 && b >= 0 && p.rise === null) p.rise = (k + a / (a - b)) * 15;
+      if (a >= 0 && b < 0) p.set = (k + a / (a - b)) * 15;
+    }
+  }
+
+  /* ---------- drawing ---------- */
+  function draw(p, frac, elev, ink) {
+    const { ctx, w, h } = p;
+    if (!w || !h) return;
+    const hy = round(h * HORIZON), seaH = h - hy;
+    const [z, hz] = skyAt(elev);
+    const yOf = e => hy - (e / 90) * hy * 0.94;
+    const sr = clamp(w * 0.05, 8, 15);
+    // the drawn disc is wider than the real one, so sink it as it nears the horizon: gone at -0.83 degrees
+    const sx = frac * w, sy = yOf(elev) + sr * clamp((2 - elev) / 2.83, 0, 1.6);
+    const warm = clamp(elev / 25, 0, 1), sunC = mix(SUN_LO, SUN_HI, warm);
+
+    // air
+    let g = ctx.createLinearGradient(0, 0, 0, hy);
+    g.addColorStop(0, rgb(z)); g.addColorStop(0.55, rgb(mix(z, hz, 0.3))); g.addColorStop(1, rgb(hz));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, hy);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, w, hy); ctx.clip();
+
+    // stars, once the sun is well down
+    const night = clamp((-elev - 4) / 9, 0, 1);
+    if (night > 0) {
+      ctx.fillStyle = rgb(LIGHT);
+      for (const s of p.stars) {
+        ctx.globalAlpha = night * s.a * (1 - s.y * 0.6);
+        ctx.fillRect(s.x * w, s.y * hy * 0.97, s.s, s.s);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // today's path of the sun at this latitude
+    ctx.beginPath();
+    p.arc.forEach((e, k) => { const x = k / 96 * w, y = yOf(e); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.setLineDash([1.5, 5]); ctx.lineWidth = 1.25; ctx.lineCap = "round";
+    ctx.strokeStyle = rgb(ink, 0.42); ctx.stroke(); ctx.setLineDash([]);
+
+    // the sun: glow, then disc, cut by the horizon as it sets
+    if (elev > -6) {
+      const reach = sr * (5 + (1 - warm) * 9);
+      const glow = clamp((elev + 6) / 8, 0, 1);
+      g = ctx.createRadialGradient(sx, sy, 0, sx, sy, reach);
+      g.addColorStop(0, rgb(sunC, 0.7 * glow)); g.addColorStop(0.25, rgb(sunC, 0.26 * glow)); g.addColorStop(1, rgb(sunC, 0));
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = g; ctx.fillRect(sx - reach, sy - reach, reach * 2, reach * 2);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, PI * 2); ctx.fillStyle = rgb(mix(sunC, SUN_HI, 0.5)); ctx.fill();
+    }
+    ctx.restore();
+
+    // water
+    g = ctx.createLinearGradient(0, hy, 0, h);
+    g.addColorStop(0, rgb(mix(hz, DEEP, 0.6))); g.addColorStop(0.5, rgb(mix(hz, DEEP, 0.8))); g.addColorStop(1, rgb(mix(hz, DEEP, 0.92)));
+    ctx.fillStyle = g; ctx.fillRect(0, hy, w, seaH);
+
+    // glitter path under the sun
+    const lit = clamp((elev + 1.5) / 6, 0, 1);
+    if (lit > 0) {
+      const depth = max(10, min(seaH * 0.42, seaH - 104));   // stops short of the labels
+      ctx.fillStyle = rgb(sunC);
+      p.glit.forEach((d, k) => {
+        const t = k / p.glit.length, y = hy + 2 + (t ** 1.4) * depth;
+        const spread = sr * 0.7 + (y - hy) * 0.3, len = 3 + d.l * (5 + (y - hy) * 0.16);
+        ctx.globalAlpha = lit * d.a * (1 - t) ** 1.3 * 0.85;
+        ctx.fillRect(sx + d.o * spread - len / 2, y, len, 1.4);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // horizon as a 24-hour rule: a tick every three hours, noon longest, and a mark at this minute
+    ctx.fillStyle = rgb(LIGHT, 0.5);
+    ctx.fillRect(0, hy, w, 1);
+    for (let k = 1; k < 8; k++) ctx.fillRect(round(k / 8 * w), hy, 1, k === 4 ? 9 : k % 2 ? 3 : 6);
+    ctx.fillStyle = rgb(LIGHT);
+    ctx.beginPath(); ctx.moveTo(sx, hy + 3); ctx.lineTo(sx - 4.5, hy + 11); ctx.lineTo(sx + 4.5, hy + 11); ctx.closePath(); ctx.fill();
+  }
+
+  /* ---------- render ---------- */
+  const out = document.getElementById("shiftOut"), slider = document.getElementById("shift");
+  const nowBtn = document.getElementById("now"), h12Btn = document.getElementById("h12");
+
+  function span(mins) {
+    const a = abs(round(mins)), h = floor(a / 60), m = a % 60;
+    return (h ? h + " h" : "") + (h && m ? " " : "") + (m || !h ? m + " min" : "");
+  }
+  function render() {
+    const real = Date.now(), t = real + shift * 60000;
+    const mine = -new Date(t).getTimezoneOffset();
+    for (const p of panes) {
+      const [, lat, lon, tz] = p.city;
+      const off = offsetMin(tz, t), wall = new Date(t + off * 60000);
+      const H = wall.getUTCHours(), M = wall.getUTCMinutes(), S = wall.getUTCSeconds();
+      const dayMs = ((H * 60 + M) * 60 + S) * 1000 + wall.getUTCMilliseconds();
+      dayArc(p, t - dayMs);
+      const elev = sunElev(t, lat, lon);
+      const [z, hz] = skyAt(elev);
+      const dark = lum(mix(z, hz, 0.2)) > 0.2;
+      p.el.style.setProperty("--pane-ink", dark ? "var(--ink-dark)" : "var(--ink-light)");
+      p.el.style.setProperty("--w", String(round(200 + 600 * clamp((elev + 6) / 50, 0, 1))));
+      draw(p, dayMs / 86400000, elev, dark ? DARK : LIGHT);
+
+      put(p.q.h, h12 ? String(H % 12 || 12) : pad(H));
+      put(p.q.m, pad(M));
+      put(p.q.s, pad(S));
+      put(p.q.ap, h12 ? (H < 12 ? "am" : "pm") : "");
+      const date = `${DAYS[wall.getUTCDay()]} ${wall.getUTCDate()} ${MONTHS[wall.getUTCMonth()]}`;
+      put(p.q.read, `${p.city[0]}, ${clock(H * 60 + M)}, ${date}`);
+      const diff = off - mine;
+      put(p.q.day, `${date} · ${diff ? (diff > 0 ? "+" : "−") + span(diff) + " from you" : "your time"}`);
+      const e = round(elev), height = `sun ${e < 0 ? "−" : ""}${abs(e)}°`;
+      const light = p.rise !== null && p.set !== null ? `↑ ${clock(p.rise)}  ↓ ${clock(p.set)}` : max(...p.arc) < 0 ? "no sunrise today" : "no sunset today";
+      put(p.q.sun, `${light}  ${height}`);
+    }
+    const live = abs(shift) < 0.5;
+    put(out, live ? "now" : `${span(shift)} ${shift > 0 ? "ahead" : "back"}`);
+    slider.value = String(round(shift / 15) * 15);
+    nowBtn.disabled = live;
+  }
+
+  /* ---------- sizing ---------- */
+  const ro = new ResizeObserver(entries => {
+    for (const en of entries) {
+      const p = panes.find(x => x.el === en.target), dpr = min(window.devicePixelRatio || 1, 2);
+      p.w = en.contentRect.width; p.h = en.contentRect.height;
+      p.canvas.width = round(p.w * dpr); p.canvas.height = round(p.h * dpr);
+      p.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    render();
+  });
+  panes.forEach(p => ro.observe(p.el));
+
+  /* ---------- the hand ---------- */
+  let spring = 0;
+  const stopSpring = () => { cancelAnimationFrame(spring); spring = 0; };
+  panes.forEach(p => {
+    let from = null;
+    p.el.addEventListener("pointerdown", e => {
+      if (e.target.closest("select") || e.button) return;
+      stopSpring();
+      from = { x: e.clientX, shift };
+      p.el.setPointerCapture(e.pointerId);
+    });
+    p.el.addEventListener("pointermove", e => {
+      if (!from) return;
+      shift = clamp(from.shift + (e.clientX - from.x) / p.w * 1440, -1440, 1440);   // the sun stays under the pointer
+      render();
+    });
+    const end = () => { from = null; };
+    p.el.addEventListener("pointerup", end);
+    p.el.addEventListener("pointercancel", end);
+  });
+  slider.addEventListener("input", () => { stopSpring(); shift = +slider.value; render(); });
+  nowBtn.addEventListener("click", () => {
+    stopSpring();
+    if (still.matches) { shift = 0; render(); return; }
+    let v = 0;
+    const step = () => {
+      v = (v + (0 - shift) * 0.09) * 0.74;
+      shift += v;
+      if (abs(shift) < 0.4 && abs(v) < 0.4) { shift = 0; spring = 0; render(); return; }
+      render();
+      spring = requestAnimationFrame(step);
+    };
+    spring = requestAnimationFrame(step);
+  });
+  h12Btn.setAttribute("aria-pressed", String(h12));
+  h12Btn.addEventListener("click", () => { h12 = !h12; h12Btn.setAttribute("aria-pressed", String(h12)); save(); render(); });
+
+  /* ---------- the tick ---------- */
+  (function tick() {
+    if (!spring) render();
+    setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+  })();
+})();
+</script>
+</body>
+</html>

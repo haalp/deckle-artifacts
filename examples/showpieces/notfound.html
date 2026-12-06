@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skerry Line Page Not Found</title>
+<!-- material: sea water over a real depth field (jade shoals to petrol deeps, foam at the coast, swell that turns to follow the shore)
+               and wet gneiss with lichen and turf, relief-shaded from a height field. All computed per pixel from one signed distance field.
+     light:    a lighthouse lamp on the middle skerry. Its beam rakes the rock, glints off the swell and hangs in the fog,
+               and it swings to wherever the pointer or the focused link is.
+     bold:     the error code is not typeset anywhere. 4, 0 and 4 are the islands themselves, 400px tall, charted with isobaths.
+     at rest:  the lamp turns once every 8 seconds, the swell runs, and a ferry (the lost request) circles the middle skerry trailing a wake. -->
+<!-- language: "Night pilotage". Material: water, rock, fog. Light: one lamp, plus cold sky. Geometry: no boxes, hairlines only,
+     links are piers that run up into the sea. Type: terminal signage capitals against small chart lettering.
+     Colour: petrol and jade sea, warm lamp, one coral livery colour. Motion: a vessel with inertia, a turning lamp.
+     Cliche avoided: navy and cream with a compass rose and an anchor. Signature: the ferry sets course for the link you point at. -->
+<!-- deckle-allow: theme-by-accident One theme on purpose: the scene is a sea at night, lit by a lamp, in either host theme -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Hanken+Grotesk:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Night pilotage: one sea, edge to edge. Everything else is a single strip in the fog at the foot. */
+  color-scheme: dark;
+  --fog: #0a1b22;        /* page ground, and what the chart fades into */
+  --deep: #062b37;       /* deep water */
+  --mid: #0d6670;        /* mid water */
+  --shoal: #5fdcc4;      /* shallows and isobath ink */
+  --rock: #40363a;       /* gneiss in shade */
+  --rock-hi: #a48d86;    /* gneiss in light */
+  --lichen: #cdb85c;
+  --turf: #5f7d47;
+  --foam: #eef7f2;
+  --sky: #9cc0d2;        /* cold ambient light */
+  --beam: #ffd9a0;       /* the lamp */
+  --ink: #e8f1ed;
+  --ink-dim: #a3babb;
+  --rule: #3c555c;
+  --signal: #ff5f3d;     /* Skerry Line livery: funnel, home light */
+  --on-signal: #1a0c08;
+  --hull: #f3f6f1;
+  --display: "Big Shoulders Display", "Oswald", "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
+  --body: "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --pier: 4.5rem;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--fog); color: var(--ink);
+  font-family: var(--body); font-size: 1rem; line-height: 1.45;
+  overflow: hidden; position: relative;
+  -webkit-font-smoothing: antialiased;
+}
+#sea { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: manipulation; }
+.chart, .chart * { pointer-events: none; }
+.chart { position: absolute; inset: 0; overflow: hidden; }
+.snd, .isle, .lampnote {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  font-size: 0.6875rem; font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.snd { opacity: .5; font-style: italic; }
+.isle { opacity: .8; font-style: italic; letter-spacing: .14em; }
+.lampnote { color: var(--beam); opacity: .9; letter-spacing: .04em; }
+#mark {
+  position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border: 1px solid var(--beam); border-radius: 50%; opacity: 0;
+}
+#mark.on { opacity: .9; }
+#ferry { position: absolute; left: 0; top: 0; width: 60px; height: 20px; margin: -10px 0 0 -30px; overflow: visible; will-change: transform; }
+
+.brand {
+  position: absolute; left: 2.5rem; top: 1.75rem; margin: 0;
+  display: flex; align-items: center; gap: .7rem;
+  font-family: var(--display); font-weight: 900; font-size: 1.5rem; letter-spacing: .09em; text-transform: uppercase; line-height: 1;
+}
+.brand svg { width: 2rem; height: 1.25rem; flex: none; }
+.legend {
+  position: absolute; right: 2.5rem; top: 1.75rem; margin: 0; text-align: right;
+  font-size: 0.6875rem; letter-spacing: .06em; color: var(--ink-dim); line-height: 1.7;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.legend b { color: var(--ink); font-weight: 600; }
+
+.strip {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 0 2.5rem 2.25rem;
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.3fr); gap: 3.5rem; align-items: end;
+  pointer-events: none;
+}
+.strip > * { pointer-events: auto; }
+h1 {
+  margin: 0 0 .9rem; font-family: var(--display); font-weight: 900; text-transform: uppercase;
+  font-size: clamp(2.5rem, 4.7vw, 4.25rem); line-height: .9; text-wrap: balance;
+}
+.say p { margin: 0; max-width: 34rem; color: var(--ink-dim); }
+.say code { font-family: inherit; color: var(--ink); overflow-wrap: anywhere; }
+#back {
+  font: inherit; color: var(--ink); background: none; border: 0; padding: 0; margin: 0 0 0 .15rem; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .22em;
+}
+#back:hover { text-decoration-color: var(--ink); }
+#back:active { color: var(--beam); }
+
+.quays { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.quay {
+  position: relative; display: block; height: 100%; padding: .1rem .75rem 2.6rem 1rem;
+  color: var(--ink); text-decoration: none; border-left: 1px solid var(--rule);
+}
+.quay::before {            /* the pier: the link's own edge, run out into the sea */
+  content: ""; position: absolute; left: -1px; bottom: 100%; width: 1px; height: var(--pier); background: var(--rule);
+}
+.quay::after {             /* the pier-head light */
+  content: ""; position: absolute; left: -4px; bottom: calc(100% + var(--pier)); width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ink-dim);
+}
+.quay b { display: block; font-family: var(--display); font-weight: 700; font-size: 1.375rem; text-transform: uppercase; line-height: 1.1; overflow-wrap: anywhere; }
+.quay.home::after { background: var(--signal); box-shadow: 0 0 10px 2px var(--signal); }
+.quay.home b { color: var(--signal); }
+.quay:hover, .quay.set { border-left-color: var(--beam); }
+.quay:hover::before, .quay.set::before { background: var(--beam); }
+.quay:hover::after, .quay.set::after { background: var(--beam); box-shadow: 0 0 12px 3px var(--beam); }
+.quay.home:hover::after, .quay.home.set::after { background: var(--signal); box-shadow: 0 0 14px 4px var(--signal); }
+.quay:hover b, .quay.set b { color: var(--beam); }
+.quay.home:hover b, .quay.home.set b { color: var(--signal); }
+.quay:active b { transform: translateY(1px); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--beam); outline-offset: 4px; border-radius: 1px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .quay, .quay::before, .quay::after, .quay b { transition: color .12s, background-color .12s, border-color .12s, box-shadow .12s; }
+  #mark { transition: opacity .16s; }
+}
+@media (max-width: 900px) {
+  .brand { left: 1.25rem; top: 1.1rem; font-size: 1.25rem; }
+  .legend { right: 1.25rem; top: 1.1rem; }
+  .legend .wide { display: none; }
+  .strip { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 0 1.25rem 1.5rem; }
+  .quays { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1.1rem; }
+  .quay { padding-bottom: .5rem; }
+  .quay::before, .quay::after { display: none; }
+  .quay.home { border-left-color: var(--signal); }
+  .isle { display: none; }
+}
+@media (max-height: 560px) {
+  h1 { font-size: 2.25rem; }
+  .legend { display: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="sea" role="img" aria-label="A night chart of three skerries shaped like the numerals 4, 0 and 4. A lighthouse turns on the middle one and a small ferry circles it."></canvas>
+
+<div class="chart" id="chart" aria-hidden="true">
+  <svg id="ferry" viewBox="-30 -10 60 20">
+    <path d="M-27,-6.2 L9,-7.2 Q23,-5.6 29.5,0 Q23,5.6 9,7.2 L-27,6.2 Q-28.5,0 -27,-6.2Z" fill="var(--hull)"/>
+    <path d="M-23,-4.2 L8,-5 Q18,-4 23,0 Q18,4 8,5 L-23,4.2Z" fill="var(--rule)"/>
+    <rect x="-9" y="-4.6" width="19" height="9.2" rx="1.6" fill="var(--hull)"/>
+    <rect x="6.5" y="-3.4" width="2.2" height="6.8" fill="var(--deep)"/>
+    <circle cx="-3.5" cy="0" r="2.7" fill="var(--signal)"/>
+    <circle cx="-19" cy="-2.6" r=".9" fill="var(--beam)"/><circle cx="-19" cy="2.6" r=".9" fill="var(--beam)"/>
+  </svg>
+  <div id="mark"></div>
+</div>
+
+<p class="brand">
+  <svg viewBox="0 0 32 20" aria-hidden="true"><path d="M1,1 H31 L22,10 L31,19 H1Z" fill="var(--signal)"/><path d="M1,7.5 H24.5 L22,10 L24.5,12.5 H1Z" fill="var(--hull)"/></svg>
+  Skerry Line
+</p>
+
+<p class="legend" aria-hidden="true">
+  <b>Chart 404</b><span class="wide"> · soundings in metres · not for navigation</span><br>
+  <span id="status">Your ferry · circling The Nought</span><br>
+  <span class="wide">Click open water to send the ferry there</span>
+</p>
+
+<main class="strip" id="strip">
+  <div class="say">
+    <h1>No berth at this address</h1>
+    <p>Page not found. We looked for <code id="path">that address</code> and found open water. The link may be out of date, or the page has moved. <button type="button" id="back">Go back one page</button></p>
+  </div>
+  <nav aria-label="Ways back">
+    <ul class="quays">
+      <li><a class="quay home" id="q-home" href="/" data-name="home port"><b>Sail home</b></a></li>
+      <li><a class="quay" id="q-times" href="/timetables" data-name="Timetables"><b>Timetables</b></a></li>
+      <li><a class="quay" id="q-status" href="/sailings-today" data-name="Sailings today"><b>Sailings today</b></a></li>
+      <li><a class="quay" id="q-office" href="/contact" data-name="the quay office"><b>Quay office</b></a></li>
+    </ul>
+  </nav>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('sea'), chart = $('chart'), ferryEl = $('ferry'), markEl = $('mark'), strip = $('strip'), statusEl = $('status');
+  const css = getComputedStyle(document.documentElement);
+  const tok = (name) => { const h = css.getPropertyValue(name).trim().replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) / 255); };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // The address that was asked for, when this is really being served as a 404.
+  try {
+    const p = decodeURIComponent(location.pathname);
+    if (/^https?:$/.test(location.protocol) && p.length > 1 && !/notfound\.html?$/.test(p)) $('path').textContent = p.length > 60 ? p.slice(0, 57) + '…' : p;
+  } catch (e) { /* keep the plain wording */ }
+  $('back').addEventListener('click', () => history.back());
+
+  /* ---------- 1. The chart: a signed distance field, in sea units. Positive is water, negative is rock. ---------- */
+  const HX = 2.4, HY = 1.5, FW = 1280, FH = 800, PPU = FW / (HX * 2);
+  const LAMP = { x: 0.02, y: -0.52 };
+  const BEAM_PERIOD = 8; // seconds per turn: "Fl 8s" on the chart
+  const M_PER_UNIT = 60; // sounding scale
+
+  const hsh = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const vnz = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const a = hsh(xi, yi), b = hsh(xi + 1, yi), c = hsh(xi, yi + 1), d = hsh(xi + 1, yi + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+  const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  function edt(src, w, h) { // exact squared distance to the nearest zero cell (Felzenszwalb)
+    const n = Math.max(w, h), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+    const out = new Float32Array(w * h);
+    const pass = (len) => {
+      let k = 0; v[0] = 0; z[0] = -1e30; z[1] = 1e30;
+      for (let q = 1; q < len; q++) {
+        let s;
+        for (;;) { const p = v[k]; s = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p); if (s <= z[k] && k > 0) k--; else break; }
+        k++; v[k] = q; z[k] = s; z[k + 1] = 1e30;
+      }
+      k = 0;
+      for (let q = 0; q < len; q++) { while (z[k + 1] < q) k++; const p = v[k]; d[q] = (q - p) * (q - p) + f[p]; }
+    };
+    for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) f[y] = src[y * w + x]; pass(h); for (let y = 0; y < h; y++) out[y * w + x] = d[y]; }
+    for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) f[x] = out[y * w + x]; pass(w); for (let x = 0; x < w; x++) out[y * w + x] = d[x]; }
+    return out;
+  }
+  function signedField(isLand) {
+    const n = FW * FH, a = new Float32Array(n), b = new Float32Array(n);
+    for (let i = 0; i < n; i++) { a[i] = isLand[i] ? 0 : 1e20; b[i] = isLand[i] ? 1e20 : 0; }
+    const toLand = edt(a, FW, FH), toSea = edt(b, FW, FH), sd = new Float32Array(n);
+    for (let i = 0; i < n; i++) sd[i] = (Math.sqrt(toLand[i]) - Math.sqrt(toSea[i])) / PPU;
+    return sd;
+  }
+  function buildField() {
+    const c = document.createElement('canvas'); c.width = FW; c.height = FH;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.setTransform(PPU, 0, 0, PPU, FW / 2, FH / 2); g.fillStyle = '#fff';
+    const four = (x0) => {
+      const k = 0.9 / 0.95, X = (x) => x0 + x * k, Y = (y) => y - 0.65;
+      g.beginPath();
+      [[.5, 0], [.83, 0], [.83, .8], [.95, .8], [.95, 1.04], [.83, 1.04], [.83, 1.3], [.56, 1.3], [.56, 1.04], [0, 1.04], [0, .82]]
+        .forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))));
+      g.closePath();
+      g.moveTo(X(.56), Y(.36)); g.lineTo(X(.56), Y(.8)); g.lineTo(X(.27), Y(.8)); g.closePath();
+      g.fill('evenodd');
+    };
+    four(-1.71); four(0.81);
+    g.beginPath(); g.ellipse(0, 0, 0.45, 0.65, 0, 0, 7); g.ellipse(0, 0, 0.19, 0.37, 0, 0, 7); g.fill('evenodd');
+    const px = g.getImageData(0, 0, FW, FH).data, n = FW * FH, land = new Uint8Array(n);
+    for (let i = 0; i < n; i++) land[i] = px[i * 4] > 127 ? 1 : 0;
+    const clean = signedField(land);
+    // Weather the coast and scatter a few outlying rocks, then measure again so depths are true distances.
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+      const i = y * FW + x, qx = (x + .5) / PPU - HX, qy = (y + .5) / PPU - HY, d = clean[i];
+      let w = d + (vnz(qx * 3.1 + 7, qy * 3.1) * .6 + vnz(qx * 6.7, qy * 6.7 + 3) * .4 - .5) * .13 + (vnz(qx * 17, qy * 17) - .5) * .035;
+      const outer = Math.max(sstep(.78, .95, Math.abs(qy)), sstep(1.85, 2.0, Math.abs(qx)));
+      w -= .26 * sstep(.74, .93, vnz(qx * 4.3 + 31, qy * 4.3 + 11)) * sstep(.12, .2, d) * sstep(.62, .3, d) * outer;
+      land[i] = w < 0 ? 1 : 0;
+    }
+    const sd = signedField(land), tmp = new Float32Array(n);
+    for (let pass = 0; pass < 5; pass++) { // soften the pixel stair
+      for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const i = y * FW + x; tmp[i] = (sd[i - (x > 0)] + sd[i] * 2 + sd[i + (x < FW - 1)]) / 4; }
+      for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const i = y * FW + x; sd[i] = (tmp[i - (y > 0 ? FW : 0)] + tmp[i] * 2 + tmp[i + (y < FH - 1 ? FW : 0)]) / 4; }
+    }
+    return sd;
+  }
+  const SD = buildField();
+  function depthAt(x, y) { // bilinear sample, sea units
+    const cx = Math.min(HX, Math.max(-HX, x)), cy = Math.min(HY, Math.max(-HY, y));
+    const fx = Math.min(FW - 1.001, Math.max(0, (cx + HX) * PPU - .5)), fy = Math.min(FH - 1.001, Math.max(0, (cy + HY) * PPU - .5));
+    const x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0, i = y0 * FW + x0;
+    const v = (SD[i] * (1 - tx) + SD[i + 1] * tx) * (1 - ty) + (SD[i + FW] * (1 - tx) + SD[i + FW + 1] * tx) * ty;
+    return v + Math.hypot(x - cx, y - cy);
+  }
+
+  /* ---------- 2. Pilotage: a coarse grid of navigable water and a route through it ---------- */
+  const GW = 120, GH = 75, CELL = (HX * 2) / GW, KEEL = 0.075;
+  const open = new Uint8Array(GW * GH);
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) open[j * GW + i] = depthAt(-HX + (i + .5) * CELL, -HY + (j + .5) * CELL) > KEEL ? 1 : 0;
+  const cellOf = (x, y) => {
+    let i = Math.min(GW - 1, Math.max(0, Math.floor((x + HX) / CELL))), j = Math.min(GH - 1, Math.max(0, Math.floor((y + HY) / CELL)));
+    if (open[j * GW + i]) return j * GW + i;
+    for (let r = 1; r < 30; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+      const a = i + di, b = j + dj;
+      if (a >= 0 && b >= 0 && a < GW && b < GH && open[b * GW + a]) return b * GW + a;
+    }
+    return j * GW + i;
+  };
+  const cellPos = (c) => ({ x: -HX + ((c % GW) + .5) * CELL, y: -HY + (((c / GW) | 0) + .5) * CELL });
+  const cost = new Float32Array(GW * GH);
+  function route(from, to) {
+    const goal = cellOf(to.x, to.y), start = cellOf(from.x, from.y);
+    cost.fill(1e9); cost[goal] = 0;
+    const queue = [goal];
+    for (let h = 0; h < queue.length; h++) {
+      const c = queue[h], ci = c % GW, cj = (c / GW) | 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const a = ci + di, b = cj + dj; if (a < 0 || b < 0 || a >= GW || b >= GH) continue;
+        const nb = b * GW + a; if (!open[nb]) continue;
+        const nc = cost[c] + (di && dj ? 1.4142 : 1);
+        if (nc < cost[nb] - 1e-4) { cost[nb] = nc; queue.push(nb); }
+      }
+    }
+    const pts = []; let c = start, guard = 0;
+    while (c !== goal && guard++ < 600) {
+      const ci = c % GW, cj = (c / GW) | 0; let best = c, bc = cost[c];
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const a = ci + di, b = cj + dj; if (a < 0 || b < 0 || a >= GW || b >= GH) continue;
+        if (cost[b * GW + a] < bc) { bc = cost[b * GW + a]; best = b * GW + a; }
+      }
+      if (best === c) break;
+      c = best; pts.push(cellPos(c));
+    }
+    const end = depthAt(to.x, to.y) > KEEL * .8 ? { x: to.x, y: to.y } : cellPos(goal);
+    pts.push(end);
+    return pts;
+  }
+  function clearRun(a, b) {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.03);
+    for (let k = 1; k <= n; k++) { const t = k / n; if (depthAt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) < KEEL * .85) return false; }
+    return true;
+  }
+
+  /* ---------- 3. The ferry ---------- */
+  const HOLD = [[-.63, -.3], [-.55, -.86], [0, -.92], [.55, -.86], [.63, 0], [.55, .88], [0, .93], [-.55, .88], [-.63, .3]].map(([x, y]) => cellPos(cellOf(x, y)));
+  const CRUISE = 0.15;
+  const ferry = { x: HOLD[7].x, y: HOLD[7].y, hdg: Math.PI, turn: 0, spd: CRUISE, mode: 'hold', wp: 8, path: [], name: '', goal: null, arrived: 0 };
+  ferry.path = route(ferry, HOLD[ferry.wp]);
+  const wake = [];
+  let quayEl = null;
+
+  function setCourse(mode, goal, name) {
+    ferry.mode = mode; ferry.goal = goal; ferry.name = name || ''; ferry.arrived = 0;
+    if (mode === 'hold') {
+      let bi = 0, bd = 1e9; HOLD.forEach((p, i) => { const d = Math.hypot(p.x - ferry.x, p.y - ferry.y); if (d < bd) { bd = d; bi = i; } });
+      ferry.wp = (bi + 1) % HOLD.length; ferry.path = route(ferry, HOLD[ferry.wp]);
+    } else {
+      ferry.path = route(ferry, goal);
+      if (reduced.matches) { const e = ferry.path[ferry.path.length - 1]; ferry.x = e.x; ferry.y = e.y; ferry.spd = 0; ferry.arrived = 1; ferry.hdg = Math.PI / 2; }
+    }
+    markEl.classList.toggle('on', mode === 'point');
+  }
+  function sail(dt) {
+    const path = ferry.path, end = path[path.length - 1];
+    let aim = path[0];
+    for (let i = path.length - 1; i > 0; i--) if (clearRun(ferry, path[i])) { aim = path[i]; path.splice(0, i); break; }
+    const toEnd = Math.hypot(end.x - ferry.x, end.y - ferry.y);
+    let want = CRUISE;
+    if (ferry.mode === 'hold') {
+      if (toEnd < 0.17) { ferry.wp = (ferry.wp + 1) % HOLD.length; ferry.path = route(ferry, HOLD[ferry.wp]); }
+    } else {
+      want = CRUISE * 1.5 * Math.min(1, toEnd / 0.3);
+      if (toEnd < 0.035) {
+        want = 0;
+        if (!ferry.arrived) ferry.arrived = performance.now();
+        if (ferry.mode === 'point' && performance.now() - ferry.arrived > 3500) setCourse('hold');
+      }
+    }
+    if (path.length > 1 && Math.hypot(aim.x - ferry.x, aim.y - ferry.y) < 0.05) path.shift();
+    if (want > 0) {
+      let ax = aim.x - ferry.x, ay = aim.y - ferry.y; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+      const d0 = depthAt(ferry.x, ferry.y);
+      if (d0 < 0.16) { // lean off the rocks
+        const gx = depthAt(ferry.x + .02, ferry.y) - depthAt(ferry.x - .02, ferry.y), gy = depthAt(ferry.x, ferry.y + .02) - depthAt(ferry.x, ferry.y - .02);
+        const gl = Math.hypot(gx, gy) || 1, push = (1 - d0 / 0.16) * 1.6; ax += gx / gl * push; ay += gy / gl * push;
+        if (d0 < 0.03) { ferry.x += gx / gl * .01; ferry.y += gy / gl * .01; }
+      }
+      let diff = Math.atan2(ay, ax) - ferry.hdg; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      const rate = Math.max(-1.25, Math.min(1.25, diff * 2.6));
+      ferry.turn += (rate - ferry.turn) * Math.min(1, dt * 3.2);
+      ferry.hdg += ferry.turn * dt;
+      want *= 1 - Math.min(.55, Math.abs(diff) * .35);
+    } else ferry.turn *= .9;
+    ferry.spd += (want - ferry.spd) * Math.min(1, dt * 1.4);
+    const cx = Math.cos(ferry.hdg), cy = Math.sin(ferry.hdg);
+    ferry.x += cx * ferry.spd * dt; ferry.y += cy * ferry.spd * dt;
+    if (ferry.spd > 0.02) {
+      const sx = ferry.x - cx * .09, sy = ferry.y - cy * .09, k = ferry.spd / CRUISE;
+      wake.push({ x: sx, y: sy, vx: -cy * .028, vy: cx * .028, age: 0, life: 6, a: .5 * k, r: .008 });
+      wake.push({ x: sx, y: sy, vx: cy * .028, vy: -cx * .028, age: 0, life: 6, a: .5 * k, r: .008 });
+      wake.push({ x: sx + (Math.random() - .5) * .016, y: sy + (Math.random() - .5) * .016, vx: 0, vy: 0, age: 0, life: 3.2, a: .75 * k, r: .014 });
+    }
+    for (let i = wake.length - 1; i >= 0; i--) { const p = wake[i]; p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.age > p.life) wake.splice(i, 1); }
+  }
+  function seedWake() { // a ferry that has been circling a while already has a wake behind it
+    for (let i = 0; i < 520; i++) sail(1 / 30);
+  }
+
+  /* ---------- 4. Layout: where the chart sits in the window ---------- */
+  const view = { w: 1, h: 1, cx: 0, cy: 0, scale: 300, fog: 0, ratio: 1 };
+  const toPx = (p) => ({ x: view.cx + p.x * view.scale, y: view.cy + p.y * view.scale });
+  const toSea = (x, y) => ({ x: (x - view.cx) / view.scale, y: (y - view.cy) / view.scale });
+  const notes = [];
+  const note = (cls, text, q, dx, dy) => { const el = document.createElement('div'); el.className = cls; el.textContent = text; chart.insertBefore(el, ferryEl); notes.push({ el, q, dx: dx || 0, dy: dy || 0 }); };
+  [[-2.12, -.82], [-1.26, -1.08], [0, -1.14], [1.26, -1.08], [2.12, -.5], [-2.1, .5], [-1.26, 1.12], [0, 1.16], [1.26, 1.12], [2.1, .86]]
+    .forEach(([x, y]) => { const d = depthAt(x, y); if (d > 0.06) note('snd', String(Math.max(1, Math.round(d * M_PER_UNIT))), { x, y }, -5, -7); });
+  note('isle', 'FORE FOUR', { x: -1.26, y: .82 }, -34, 0);
+  note('isle', 'THE NOUGHT', { x: 0, y: .8 }, -38, 0);
+  note('isle', 'AFT FOUR', { x: 1.26, y: .82 }, -30, 0);
+  note('lampnote', 'Fl ' + BEAM_PERIOD + 's', LAMP, 22, -30);
+
+  function layout() {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    const top = strip.getBoundingClientRect().top;
+    const head = w <= 900 ? 56 : 30;
+    const room = Math.max(120, top - head);
+    view.w = w; view.h = h; view.fog = top;
+    view.scale = Math.min(w * (w <= 900 ? .93 : .78) / 3.42, room * .6 / 1.3);
+    view.cx = w / 2; view.cy = head + room * .5;
+    for (const n of notes) {
+      const p = toPx(n.q), show = p.x > 8 && p.x < w - 30 && p.y > 50 && p.y < top - 14 && !(p.x > w - 330 && p.y < 100) && !(p.x < 230 && p.y < 70) && (view.scale > 150 || !n.el.classList.contains('snd') || Math.abs(n.q.y) > 1);
+      n.el.style.display = show ? '' : 'none';
+      n.el.style.transform = 'translate(' + (p.x + n.dx).toFixed(1) + 'px,' + (p.y + n.dy).toFixed(1) + 'px)';
+    }
+    if (quayEl) setCourse('course', quayGoal(quayEl), quayEl.dataset.name);
+    sizeGl();
+  }
+  function quayGoal(a) {
+    const r = a.getBoundingClientRect();
+    const pier = w900() ? 0 : parseFloat(getComputedStyle(a, '::before').height) || 0;
+    const y = pier ? r.top - pier - 20 : view.fog - 26;
+    return toSea(r.left + 22, Math.min(y, view.fog - 26));
+  }
+  const w900 = () => view.w <= 900;
+
+  /* ---------- 5. The lamp ---------- */
+  const beam = { ang: 2.45, vel: 0, aim: null };
+  function turnLamp(dt) {
+    if (beam.aim) {
+      let diff = Math.atan2(beam.aim.y - LAMP.y, beam.aim.x - LAMP.x) - beam.ang; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      beam.vel += (diff * 38 - beam.vel * 9.5) * dt; // a lantern with mass: it swings round and settles
+    } else beam.vel += (Math.PI * 2 / BEAM_PERIOD - beam.vel) * Math.min(1, dt * 2);
+    beam.ang += beam.vel * dt;
+  }
+
+  /* ---------- 6. Drawing: every pixel of sea, rock, light and fog ---------- */
+  const VERT = '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uRes, uCentre, uHalf, uLamp, uFerry;
+uniform float uTime, uScale, uBeam, uFog, uRatio;
+uniform sampler2D uSdf, uWake;
+uniform vec3 cFog, cDeep, cMid, cShoal, cRock, cRockHi, cLichen, cTurf, cFoam, cSky, cBeam;
+out vec4 o;
+float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+17.1; a*=.5; } return s; }
+float sdf(vec2 q){ vec2 uv=q/(2.*uHalf)+.5; return texture(uSdf,clamp(uv,0.,1.)).r + length(max(abs(q)-uHalf,0.)) + (vn(q*52.)-.5)*.012; }
+float land(vec2 q){ float inl=-sdf(q);
+  float base=smoothstep(-.004,.1,inl);
+  float crag=fbm(q*10.+3.)*.6 + (1.-abs(2.*vn(q*25.)-1.))*.2 + vn(q*70.)*.07;
+  return base*(.5+crag); }
+float swell(vec2 q, float d, float t){
+  vec2 w=q+.07*vec2(vn(q*3.+t*.05), vn(q*3.+9.-t*.04));
+  float a=sin(dot(w,vec2(.86,.5))*40.-t*1.3)*.5 + sin(dot(w,vec2(.35,.94))*63.+t*1.7)*.3 + sin(dot(w,vec2(-.6,.8))*101.-t*2.3)*.16;
+  float shore=sin(d*125.+t*1.9+vn(q*7.)*5.)*exp(-d*9.);
+  return a*smoothstep(.0,.22,d) + shore*1.1; }
+void main(){
+  vec2 px=vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y);
+  vec2 q=(px-uCentre)/uScale;
+  float t=uTime;
+  float d=sdf(q);
+  vec2 tl=q-uLamp; float r=length(tl);
+  float da=abs(mod(atan(tl.y,tl.x)-uBeam+3.14159265,6.2831853)-3.14159265);
+  float fall=1./(1.+r*r*.4);
+  float lit=(exp(-da*da/.045)*.7 + exp(-da*da/.005)*.75)*fall*smoothstep(.0,.08,r);
+  vec3 L=normalize(vec3(-tl,.13));
+  vec3 S=normalize(vec3(-.5,-.62,.6));
+  vec3 col;
+  if(d<0.){
+    float e=.005; float h=land(q), hx=land(q+vec2(e,0.)), hy=land(q+vec2(0.,e));
+    vec3 n=normalize(vec3((h-hx)/e*.065,(h-hy)/e*.065,1.));
+    vec3 alb=mix(cRock,cRockHi,smoothstep(.25,.75,fbm(q*18.+1.7)));
+    float lich=smoothstep(.6,.78,vn(q*31.)*.6+vn(q*74.)*.4+h*.12)*smoothstep(.02,.07,-d);
+    alb=mix(alb,cLichen,lich*.55);
+    float turf=smoothstep(.74,.95,h)*smoothstep(.42,.6,fbm(q*6.+5.));
+    alb=mix(alb,cTurf,turf*.85);
+    alb*=mix(.38,1.,smoothstep(0.,.028,-d));
+    float ds=max(dot(n,S),0.), dl=max(dot(n,L),0.);
+    col=alb*cSky*(.36+1.25*ds*ds) + alb*cBeam*lit*(dl*7.+.7) + alb*cBeam*exp(-r*r/.02)*.9;
+  } else {
+    float dep=1.-exp(-d*3.4);
+    col=mix(cShoal*.82,cMid,smoothstep(0.,.3,dep));
+    col=mix(col,cDeep,smoothstep(.22,.9,dep));
+    float e=.004; float w0=swell(q,d,t), wx=swell(q+vec2(e,0.),d,t), wy=swell(q+vec2(0.,e),d,t);
+    vec3 n=normalize(vec3((w0-wx)/e*.02,(w0-wy)/e*.02,1.));
+    col*=1.+w0*.07; col+=cMid*smoothstep(.6,1.,w0)*.07*smoothstep(.05,.3,d);
+    float sp=.085, f=d/sp;
+    float ld=abs(fract(f+.5)-.5)*sp*uScale/uRatio;
+    float major=mod(floor(f+.5),4.)<.5?1.:.42;
+    float line=(1.-smoothstep(.35,1.25,ld))*major*exp(-d*1.25);
+    col+=cShoal*line*(.34+lit*1.6);
+    float spec=pow(max(dot(n,normalize(L+vec3(0.,0.,1.))),0.),90.);
+    float glint=pow(max(dot(n,normalize(S+vec3(0.,0.,1.))),0.),140.);
+    col+=cBeam*lit*(.2+spec*3.) + cSky*glint*.13;
+    float surf=smoothstep(.024+.014*sin(t*.9+vn(q*5.)*6.283),0.,d)*(.3+.7*vn(q*95.+vec2(t*.35,0.)));
+    vec2 uv=q/(2.*uHalf)+.5;
+    float wk=texture(uWake,clamp(uv,0.,1.)).r*(.45+.55*vn(q*130.+t*.2));
+    col=mix(col,cFoam*(cSky*.72+cBeam*lit*1.6),clamp(surf+wk,0.,1.));
+    float rf=length(q-uFerry); col+=cBeam*exp(-rf*rf/.0035)*.16;
+  }
+  col+=cBeam*(exp(-r*r/.0003)*2.4+exp(-r/.05)*.45);
+  float haze=fbm(q*1.5+vec2(t*.02,-t*.008));
+  float fog=smoothstep(.6,1.2,length(q/vec2(2.55,1.7)))*(.65+.7*haze) + smoothstep(uFog-10.*uRatio,uFog+130.*uRatio,px.y);
+  fog=clamp(fog,0.,1.);
+  col=mix(col,cFog,fog*.95);
+  col+=cBeam*lit*(.15+.26*haze+.1*fog)*(1.-smoothstep(uFog+10.*uRatio,uFog+120.*uRatio,px.y)*.85);
+  col+=(hash(px+fract(t)*91.7)-.5)*.028;
+  o=vec4(col,1.);
+}`;
+
+  let gl = null, prog = null, uni = {}, wakeTex = null, quality = Math.min(devicePixelRatio || 1, 1.5);
+  const wakeCv = document.createElement('canvas'); wakeCv.width = 512; wakeCv.height = 320;
+  const wk = wakeCv.getContext('2d');
+  function initGl() {
+    try { gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
+    if (!gl) return false;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    try {
+      prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    } catch (e) { console.warn(e); gl = null; return false; }
+    gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    ['uRes', 'uCentre', 'uHalf', 'uLamp', 'uFerry', 'uTime', 'uScale', 'uBeam', 'uFog', 'uRatio', 'uSdf', 'uWake', 'cFog', 'cDeep', 'cMid', 'cShoal', 'cRock', 'cRockHi', 'cLichen', 'cTurf', 'cFoam', 'cSky', 'cBeam']
+      .forEach((n) => { uni[n] = gl.getUniformLocation(prog, n); });
+    const params = () => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, FW, FH, 0, gl.RED, gl.FLOAT, SD); params();
+    gl.activeTexture(gl.TEXTURE1); wakeTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, wakeTex); params();
+    gl.uniform1i(uni.uSdf, 0); gl.uniform1i(uni.uWake, 1);
+    gl.uniform2f(uni.uHalf, HX, HY); gl.uniform2f(uni.uLamp, LAMP.x, LAMP.y);
+    [['cFog', '--fog'], ['cDeep', '--deep'], ['cMid', '--mid'], ['cShoal', '--shoal'], ['cRock', '--rock'], ['cRockHi', '--rock-hi'], ['cLichen', '--lichen'], ['cTurf', '--turf'], ['cFoam', '--foam'], ['cSky', '--sky'], ['cBeam', '--beam']]
+      .forEach(([u, t]) => gl.uniform3fv(uni[u], tok(t)));
+    return true;
+  }
+  function sizeGl() {
+    view.ratio = quality;
+    const W = Math.max(2, Math.round(view.w * quality)), H = Math.max(2, Math.round(view.h * quality));
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    if (gl) gl.viewport(0, 0, W, H); else flatChart();
+  }
+  function drawWake() {
+    wk.globalCompositeOperation = 'source-over'; wk.fillStyle = '#000'; wk.fillRect(0, 0, 512, 320);
+    wk.globalCompositeOperation = 'lighter'; wk.fillStyle = '#fff';
+    const s = 512 / (HX * 2);
+    for (const p of wake) {
+      const k = 1 - p.age / p.life;
+      wk.globalAlpha = p.a * k * k * Math.min(1, p.age * 6);
+      wk.beginPath(); wk.arc((p.x + HX) * s, (p.y + HY) * s, (p.r + p.age * .006) * s, 0, 7); wk.fill();
+    }
+    wk.globalAlpha = 1;
+  }
+  function draw(time) {
+    const fp = toPx(ferry);
+    const fs = Math.max(.5, view.scale / 300);
+    ferryEl.style.transform = 'translate(' + fp.x.toFixed(2) + 'px,' + fp.y.toFixed(2) + 'px) rotate(' + ferry.hdg.toFixed(4) + 'rad) scale(' + fs.toFixed(3) + ')';
+    if (ferry.mode === 'point' && ferry.goal) { const m = toPx(ferry.goal); markEl.style.transform = 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px)'; }
+    if (!gl) return;
+    drawWake();
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, wakeTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, wakeCv);
+    const k = view.ratio;
+    gl.uniform2f(uni.uRes, canvas.width, canvas.height);
+    gl.uniform2f(uni.uCentre, view.cx * k, view.cy * k);
+    gl.uniform1f(uni.uScale, view.scale * k); gl.uniform1f(uni.uRatio, k); gl.uniform1f(uni.uFog, view.fog * k);
+    gl.uniform1f(uni.uTime, time); gl.uniform1f(uni.uBeam, beam.ang);
+    gl.uniform2f(uni.uFerry, ferry.x, ferry.y);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function flatChart() { // no WebGL2: a still chart from the same field, so the page is never blank
+    const g = canvas.getContext('2d'); if (!g) return;
+    const c = document.createElement('canvas'); c.width = FW; c.height = FH;
+    const cg = c.getContext('2d'), im = cg.createImageData(c.width, c.height), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+    const T = { fog: tok('--fog'), deep: tok('--deep'), mid: tok('--mid'), shoal: tok('--shoal'), rock: tok('--rock'), hi: tok('--rock-hi') };
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+      const d = SD[y * FW + x]; let col;
+      if (d < 0) col = mix(T.rock, T.hi, sstep(0, .12, -d) * .7);
+      else { const dep = 1 - Math.exp(-d * 3.4); col = mix(mix(T.shoal, T.mid, sstep(0, .3, dep)), T.deep, sstep(.22, .9, dep)); const f = d / .085; if (Math.abs(f - Math.round(f)) < .04) col = mix(col, T.shoal, .3 * Math.exp(-d * 1.25)); }
+      const qx = x / c.width * 2 - 1, qy = y / c.height * 2 - 1; col = mix(col, T.fog, sstep(.62, 1.15, Math.hypot(qx * 1.02, qy * 1.12)));
+      const i = (y * c.width + x) * 4; im.data[i] = col[0] * 255; im.data[i + 1] = col[1] * 255; im.data[i + 2] = col[2] * 255; im.data[i + 3] = 255;
+    }
+    cg.putImageData(im, 0, 0);
+    g.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
+    g.fillStyle = css.getPropertyValue('--fog'); g.fillRect(0, 0, view.w, view.h);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(c, view.cx - HX * view.scale, view.cy - HY * view.scale, HX * 2 * view.scale, HY * 2 * view.scale);
+  }
+
+  /* ---------- 7. Status line ---------- */
+  let lastStatus = '', statusAt = 0;
+  function report(now) {
+    if (now - statusAt < 240) return; statusAt = now;
+    const course = String(Math.round(((ferry.hdg * 180 / Math.PI + 90) % 360 + 360) % 360) % 360).padStart(3, '0') + '°';
+    let s;
+    if (ferry.mode === 'hold') s = 'Your ferry · ' + course + ' · circling The Nought';
+    else if (ferry.arrived) s = ferry.mode === 'course' ? 'Your ferry · lying off ' + ferry.name : 'Your ferry · hove to';
+    else s = 'Your ferry · ' + course + ' · making for ' + (ferry.mode === 'course' ? ferry.name : 'your mark');
+    if (s !== lastStatus) { statusEl.textContent = s; lastStatus = s; }
+  }
+
+  /* ---------- 8. The hand ---------- */
+  const overSea = (e) => { const p = toSea(e.clientX, e.clientY); if (!quayEl) beam.aim = p; if (reduced.matches) once(); };
+  canvas.addEventListener('pointermove', overSea);
+  canvas.addEventListener('pointerleave', () => { if (!quayEl) beam.aim = null; });
+  canvas.addEventListener('pointerdown', (e) => {
+    const p = toSea(e.clientX, e.clientY);
+    if (e.clientY > view.fog - 10) return;
+    const c = cellPos(cellOf(Math.max(-HX, Math.min(HX, p.x)), Math.max(-HY, Math.min(HY, p.y))));
+    const goal = depthAt(p.x, p.y) > KEEL ? p : c;
+    setCourse('point', goal); beam.aim = goal; if (reduced.matches) once();
+  });
+  document.querySelectorAll('.quay').forEach((a) => {
+    const on = () => { quayEl = a; a.classList.add('set'); const g = quayGoal(a); setCourse('course', g, a.dataset.name); beam.aim = g; if (reduced.matches) once(); };
+    const off = () => { a.classList.remove('set'); if (quayEl === a) { quayEl = null; beam.aim = null; setCourse('hold'); if (reduced.matches) once(); } };
+    a.addEventListener('pointerenter', on); a.addEventListener('focus', on);
+    a.addEventListener('pointerleave', () => { if (document.activeElement !== a) off(); }); a.addEventListener('blur', off);
+  });
+
+  /* ---------- 9. Run ---------- */
+  initGl();
+  seedWake();
+  layout();
+  let last = 0, t0 = performance.now(), slow = 0, raf = 0;
+  function once() { if (beam.aim) beam.ang = Math.atan2(beam.aim.y - LAMP.y, beam.aim.x - LAMP.x); statusAt = 0; report(performance.now()); draw((performance.now() - t0) / 1000); }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(.05, (now - last) / 1000 || .016);
+    if (last && gl && now - last > 34 && quality > .7) { if (++slow > 40) { quality = quality > 1 ? 1 : .7; slow = 0; sizeGl(); } } else if (slow > 0) slow--;
+    last = now;
+    sail(dt); turnLamp(dt); report(now); draw((now - t0) / 1000);
+  }
+  function run() { cancelAnimationFrame(raf); last = 0; if (reduced.matches) once(); else raf = requestAnimationFrame(frame); }
+  addEventListener('resize', () => { layout(); if (reduced.matches) once(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf); else run(); });
+  reduced.addEventListener('change', run);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); if (reduced.matches) once(); });
+  once(); run();
+})();
+</script>
+</body>
+</html>

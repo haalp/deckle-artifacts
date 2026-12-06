@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon Phase Calendar</title>
+<style>
+  :root {
+    --bg: #0a0d16;
+    --panel: #121726;
+    --cell: #10152250;
+    --line: #232a3d;
+    --text: #ebe8df;
+    --dim: #9aa3b8;
+    --moon: #f3e9c8;
+    --accent: #f0d98a;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(1px 1px at 12% 18%, #ffffff90 50%, transparent 51%),
+      radial-gradient(1px 1px at 78% 9%, #ffffff70 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 91% 42%, #ffffff60 50%, transparent 51%),
+      radial-gradient(1px 1px at 33% 71%, #ffffff50 50%, transparent 51%),
+      radial-gradient(1px 1px at 58% 88%, #ffffff60 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 6% 55%, #ffffff50 50%, transparent 51%),
+      radial-gradient(1200px 700px at 80% -10%, #1a2340 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 40px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between;
+    gap: 14px 24px; margin-bottom: 20px;
+  }
+  .eyebrow { color: var(--dim); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 2px; }
+  h1 {
+    margin: 0; font: 400 clamp(28px, 5vw, 42px)/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    letter-spacing: -.01em; text-wrap: balance;
+  }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .group { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--panel); }
+  .group button {
+    appearance: none; border: 0; background: none; color: var(--text); font: inherit;
+    padding: 8px 14px; min-height: 38px; cursor: pointer;
+  }
+  .group button + button { border-left: 1px solid var(--line); }
+  .group button:hover { background: #1b2238; }
+  .group button[aria-pressed="true"] { background: var(--accent); color: #1a1606; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .group button:focus-visible { outline-offset: -3px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+
+  .dow, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .dow { margin-bottom: 6px; color: var(--dim); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; text-align: center; }
+  .day {
+    appearance: none; font: inherit; color: var(--text); cursor: pointer; text-align: left;
+    background: var(--cell); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 8px 7px; min-height: 104px; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: background .15s, border-color .15s;
+  }
+  .day:hover { background: #182036; }
+  .day.out { opacity: .38; }
+  .day.sel { border-color: var(--accent); background: #1a2138; opacity: 1; }
+  .day .num { align-self: flex-start; font-size: 13px; line-height: 22px; min-width: 22px; text-align: center; border-radius: 999px; padding: 0 5px; }
+  .day.today .num { background: var(--accent); color: #1a1606; font-weight: 600; }
+  .day svg { width: 44%; max-width: 46px; min-width: 24px; height: auto; flex: none; }
+  .day .cap { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .day .cap.ev { color: var(--accent); font-weight: 600; }
+
+  aside {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 20px;
+    position: sticky; top: 16px;
+  }
+  aside .big { display: block; width: 170px; height: 170px; margin: 0 auto 16px; filter: drop-shadow(0 0 22px #f3e9c830); }
+  aside .date { color: var(--dim); font-size: 13px; text-align: center; }
+  aside h2 { margin: 2px 0 14px; text-align: center; font: 400 26px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; margin: 0; padding: 14px 0; border-top: 1px solid var(--line); }
+  dt { color: var(--dim); }
+  dd { margin: 0; text-align: right; }
+  aside h3 { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 500; color: var(--dim); letter-spacing: .14em; text-transform: uppercase; }
+  ul.next { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+  ul.next li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; }
+  ul.next svg { width: 26px; height: 26px; }
+  ul.next small { color: var(--dim); font-size: 13px; text-align: right; }
+  footer { margin-top: 22px; color: var(--dim); font-size: 12.5px; max-width: 70ch; }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: static; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 18px 10px 30px; }
+    .dow, .grid { gap: 3px; }
+    .day { min-height: 70px; padding: 5px 2px; border-radius: 9px; gap: 2px; }
+    .day .num { align-self: center; font-size: 12px; line-height: 20px; }
+    .day svg { width: 60%; }
+    .day .cap { display: none; }
+    .day.has-ev { box-shadow: inset 0 -3px 0 var(--accent); }
+  }
+  @media (prefers-reduced-motion: reduce) { .day { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="lit" cx="40%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e3d6ab"/>
+    </radialGradient>
+  </defs>
+</svg>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Moon phase calendar</p>
+      <h1 id="title" aria-live="polite"></h1>
+    </div>
+    <div class="controls">
+      <div class="group" role="group" aria-label="Change month">
+        <button id="prev" aria-label="Previous month">&#8592;</button>
+        <button id="today">Today</button>
+        <button id="next" aria-label="Next month">&#8594;</button>
+      </div>
+      <div class="group" role="group" aria-label="Hemisphere">
+        <button id="north" aria-pressed="true">Northern</button>
+        <button id="south" aria-pressed="false">Southern</button>
+      </div>
+    </div>
+  </header>
+  <div class="layout">
+    <main>
+      <div class="dow" id="dow" aria-hidden="true"></div>
+      <div class="grid" id="grid" role="group" aria-label="Days"></div>
+    </main>
+    <aside id="detail" aria-live="polite"></aside>
+  </div>
+  <footer id="foot"></footer>
+</div>
+<script>
+/* ---------- astronomy (truncated Meeus series; phase times good to a few minutes) ---------- */
+const DAY = 86400000, RAD = Math.PI / 180;
+const sin = d => Math.sin(d * RAD), cos = d => Math.cos(d * RAD);
+const norm = d => ((d % 360) + 360) % 360;
+
+function moon(ms) {
+  const T = (ms / DAY + 2440587.5 - 2451545.0) / 36525;
+  const L0 = 280.46646 + 36000.76983 * T;
+  const M  = 357.5291092 + 35999.0502909 * T;
+  const sunLon = L0 + (1.914602 - 0.004817 * T) * sin(M) + 0.019993 * sin(2 * M) + 0.000289 * sin(3 * M);
+  const Lp = 218.3164477 + 481267.88123421 * T;
+  const D  = 297.8501921 + 445267.1114034 * T;
+  const Mp = 134.9633964 + 477198.8675055 * T;
+  const F  = 93.2720950 + 483202.0175233 * T;
+  const lon = Lp
+    + 6.288774 * sin(Mp) + 1.274027 * sin(2*D - Mp) + 0.658314 * sin(2*D) + 0.213618 * sin(2*Mp)
+    - 0.185116 * sin(M) - 0.114332 * sin(2*F) + 0.058793 * sin(2*D - 2*Mp) + 0.057066 * sin(2*D - M - Mp)
+    + 0.053322 * sin(2*D + Mp) + 0.045758 * sin(2*D - M) - 0.040923 * sin(M - Mp) - 0.034720 * sin(D)
+    - 0.030383 * sin(M + Mp) + 0.015327 * sin(2*D - 2*F) - 0.012528 * sin(Mp + 2*F) + 0.010980 * sin(Mp - 2*F);
+  const dist = 385000.56
+    - 20905.355 * cos(Mp) - 3699.111 * cos(2*D - Mp) - 2955.968 * cos(2*D) - 569.925 * cos(2*Mp)
+    + 48.888 * cos(M) - 3.149 * cos(2*F) + 246.158 * cos(2*D - 2*Mp) - 152.138 * cos(2*D - M - Mp)
+    - 170.733 * cos(2*D + Mp) - 204.586 * cos(2*D - M) - 129.620 * cos(M - Mp) + 108.743 * cos(D)
+    + 104.755 * cos(M + Mp) + 10.321 * cos(2*D - 2*F) + 79.661 * cos(Mp - 2*F);
+  const elong = norm(lon - sunLon);
+  return { elong, lit: (1 - cos(elong)) / 2, dist };
+}
+
+/* principal phases (q: 0 new, 1 first quarter, 2 full, 3 last quarter) between two instants */
+function phaseEvents(t0, t1) {
+  const out = [], step = DAY / 4;
+  const g = (t, q) => ((moon(t).elong - q * 90 + 540) % 360) - 180;
+  for (let q = 0; q < 4; q++) {
+    let a = t0, ga = g(a, q);
+    for (let b = t0 + step; a < t1; b += step) {
+      const gb = g(b, q);
+      if (ga < 0 && gb >= 0 && gb - ga < 90) {
+        let lo = a, hi = b;
+        for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; g(mid, q) < 0 ? lo = mid : hi = mid; }
+        if (hi >= t0 && hi < t1) out.push({ t: hi, q });
+      }
+      a = b; ga = gb;
+    }
+  }
+  return out.sort((x, y) => x.t - y.t);
+}
+/*END-ASTRO*/
+
+/* ---------- drawing ---------- */
+const QNAME = ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter'];
+const QSHORT = ['New', 'First qtr', 'Full', 'Last qtr'];
+const QELONG = [0, 90, 180, 270];
+let south = false;
+
+function moonSVG(elong, cls) {
+  const c = Math.cos(elong * RAD), rx = Math.abs(c) * 50;
+  const lit = `M0,-50A50,50 0 0 1 0,50A${rx.toFixed(2)},50 0 0 ${c > 0 ? 0 : 1} 0,-50Z`;
+  return `<svg ${cls ? `class="${cls}"` : ''} viewBox="-52 -52 104 104" aria-hidden="true">
+    <g${south ? ' transform="rotate(180)"' : ''}>
+      <circle r="50" fill="#1a2032" stroke="#ffffff30" stroke-width="1"/>
+      <path d="${lit}" fill="url(#lit)"${elong >= 180 ? ' transform="scale(-1,1)"' : ''}/>
+      <g fill="#27304d" opacity=".16">
+        <circle cx="-18" cy="-22" r="14"/><circle cx="8" cy="-20" r="9"/><circle cx="20" cy="-7" r="10"/>
+        <ellipse cx="-31" cy="2" rx="9" ry="18"/><circle cx="-10" cy="23" r="9"/>
+        <circle cx="33" cy="-19" r="5"/><circle cx="32" cy="5" r="6"/>
+      </g>
+    </g></svg>`;
+}
+
+function nameFor(elong) {
+  return elong < 90 ? 'Waxing Crescent' : elong < 180 ? 'Waxing Gibbous' : elong < 270 ? 'Waning Gibbous' : 'Waning Crescent';
+}
+
+/* ---------- state & rendering ---------- */
+const $ = id => document.getElementById(id);
+const now = new Date();
+const startOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const key = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+let sel = startOf(now), viewY = sel.getFullYear(), viewM = sel.getMonth();
+
+let firstDay = 0;
+try {
+  const loc = new Intl.Locale(navigator.language);
+  const wi = loc.getWeekInfo ? loc.getWeekInfo() : loc.weekInfo;
+  if (wi && wi.firstDay) firstDay = wi.firstDay % 7;
+} catch (e) {}
+
+const fmtTime = t => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const pct = x => Math.round(x * 100) + '%';
+
+function render(focus) {
+  $('title').textContent = new Date(viewY, viewM, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+  $('dow').innerHTML = Array.from({ length: 7 }, (_, i) =>
+    `<div>${new Date(2023, 0, 1 + firstDay + i).toLocaleDateString(undefined, { weekday: 'short' })}</div>`).join('');
+
+  const offset = (new Date(viewY, viewM, 1).getDay() - firstDay + 7) % 7;
+  const dim = new Date(viewY, viewM + 1, 0).getDate();
+  const cells = Math.ceil((offset + dim) / 7) * 7;
+  const gridStart = new Date(viewY, viewM, 1 - offset);
+  const gridEnd = new Date(viewY, viewM, 1 - offset + cells);
+
+  const evByDay = {};
+  for (const e of phaseEvents(gridStart.getTime(), gridEnd.getTime())) evByDay[key(new Date(e.t))] = e;
+
+  const todayKey = key(new Date());
+  let html = '';
+  for (let i = 0; i < cells; i++) {
+    const d = new Date(viewY, viewM, 1 - offset + i);
+    const k = key(d), ev = evByDay[k];
+    const m = moon(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime());
+    const el = ev ? QELONG[ev.q] : m.elong;
+    const lit = ev ? (1 - cos(el)) / 2 : m.lit;
+    const name = ev ? QNAME[ev.q] : nameFor(m.elong);
+    const isSel = k === key(sel);
+    const cls = ['day', d.getMonth() !== viewM && 'out', k === todayKey && 'today', isSel && 'sel', ev && 'has-ev'].filter(Boolean).join(' ');
+    const label = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) +
+      `, ${name}, ${pct(lit)} illuminated` + (ev ? ` at ${fmtTime(ev.t)}` : '') + (k === todayKey ? ', today' : '');
+    html += `<button class="${cls}" data-t="${d.getTime()}" tabindex="${isSel ? 0 : -1}" aria-pressed="${isSel}" aria-label="${label}">
+      <span class="num">${d.getDate()}</span>${moonSVG(el)}
+      <span class="cap${ev ? ' ev' : ''}">${ev ? QSHORT[ev.q] + ' ' + fmtTime(ev.t) : pct(lit)}</span></button>`;
+  }
+  $('grid').innerHTML = html;
+  renderDetail(evByDay[key(sel)]);
+  if (focus) { const b = $('grid').querySelector('.sel'); if (b) b.focus(); }
+}
+
+function renderDetail(evToday) {
+  const isToday = key(sel) === key(new Date());
+  const t = evToday ? evToday.t : isToday ? Date.now() : new Date(sel.getFullYear(), sel.getMonth(), sel.getDate(), 12).getTime();
+  const m = moon(t);
+  const name = evToday ? QNAME[evToday.q] : nameFor(m.elong);
+  const prevNew = phaseEvents(t - 30.5 * DAY, t + 60000).filter(e => e.q === 0).pop();
+  const age = prevNew ? (t - prevNew.t) / DAY : m.elong / 360 * 29.53;
+  const upcoming = phaseEvents(sel.getTime() + (evToday ? DAY : 0), sel.getTime() + 31 * DAY).slice(0, 4);
+  const trend = evToday ? '' : m.elong < 180 ? ', waxing' : ', waning';
+  $('detail').innerHTML = `
+    ${moonSVG(evToday ? QELONG[evToday.q] : m.elong, 'big')}
+    <div class="date">${sel.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</div>
+    <h2>${name}</h2>
+    <dl>
+      <dt>Illuminated</dt><dd>${pct(m.lit)}${trend}</dd>
+      ${evToday ? `<dt>Exact at</dt><dd>${fmtTime(evToday.t)}</dd>` : ''}
+      <dt>Moon age</dt><dd>${age.toFixed(1)} days</dd>
+      <dt>Distance</dt><dd>${Math.round(m.dist).toLocaleString()} km</dd>
+    </dl>
+    <h3>Coming up</h3>
+    <ul class="next">${upcoming.map(e => `<li>${moonSVG(QELONG[e.q])}<span>${QNAME[e.q]}</span>
+      <small>${new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${fmtTime(e.t)}</small></li>`).join('')}</ul>`;
+}
+
+function select(d, focus) {
+  sel = startOf(d); viewY = sel.getFullYear(); viewM = sel.getMonth(); render(focus);
+}
+function shiftMonth(n) {
+  const d = new Date(viewY, viewM + n, 1); viewY = d.getFullYear(); viewM = d.getMonth(); render();
+}
+
+$('prev').onclick = () => shiftMonth(-1);
+$('next').onclick = () => shiftMonth(1);
+$('today').onclick = () => select(new Date());
+function setHemi(s) {
+  south = s; $('north').setAttribute('aria-pressed', !s); $('south').setAttribute('aria-pressed', s); render();
+}
+$('north').onclick = () => setHemi(false);
+$('south').onclick = () => setHemi(true);
+
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.day'); if (b) select(new Date(+b.dataset.t), true);
+});
+$('grid').addEventListener('keydown', e => {
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+  if (step) { e.preventDefault(); select(new Date(sel.getFullYear(), sel.getMonth(), sel.getDate() + step), true); }
+  else if (e.key === 'PageUp' || e.key === 'PageDown') {
+    e.preventDefault(); select(new Date(sel.getFullYear(), sel.getMonth() + (e.key === 'PageUp' ? -1 : 1), sel.getDate()), true);
+  }
+});
+
+$('foot').textContent = `Times are shown in your local time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone}). ` +
+  'Each day shows the Moon at local noon; days with a principal phase show the exact moment. Phase times are computed in the browser and are accurate to within a few minutes.';
+render();
+</script>
+</body>
+</html>

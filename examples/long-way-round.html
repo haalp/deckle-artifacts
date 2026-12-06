@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Way Round, a Slow Orbit compilation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- material: a pressed vinyl record half out of a printed card sleeve; the vinyl has real grooves and darker gaps between tracks
+     light:    one lamp, fixed; its two streaks stay put on the vinyl while the label turns, and lean when the pointer moves
+     bold:     the page is the record: no background art at all, a flat table, a flat sleeve, and a disc most of the window tall
+     at rest:  the record turns at 33 1/3, so the label goes round once every 1.8 seconds -->
+<style>
+  /* Concept: the landing page for a compilation is the record itself. Each track is a band of groove, as wide as it is long.
+     Mapping: band width = running time, lit band = chosen track, the disc flips for side B, label speed = 33 1/3 rpm.
+     Language: record shop counter. Flat ink on card, black vinyl. Geometry: one square, one circle. Type: one wide grotesque, one mono.
+     Colour: bone table, vermilion sleeve, black. Motion: the turn, and a flip between sides.
+     Single theme on purpose: printed card under daylight. Hero: the record. */
+  :root {
+    --table: #ece6da; --ink: #131210; --soft: #5f5a50; --line: #b9b1a1; --sleeve: #ff4a1c; --sleeve-ink: #131210; --vinyl: #0d0d0e; --groove: #1b1b1d; --gap: #050505; --card: #f7f3ea; --focus: #1648d8;
+    --display: "Archivo", "Arial Black", "Helvetica Neue", Arial, sans-serif; --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--table); color: var(--ink); font: 400 0.9rem/1.4 var(--mono); }
+  .app { height: 100%; overflow: clip; container-type: size; display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem); gap: 2rem; padding: 2rem 2.5rem; }
+  .stage { position: relative; min-width: 0; min-height: 0; --s: min(74cqh, 43cqw); }
+  .record { position: absolute; top: 50%; left: calc(var(--s) * 0.66); width: calc(var(--s) * 0.96); aspect-ratio: 1; translate: 0 -50%; border-radius: 50%; --lx: 0deg;
+    transition: transform 0.7s cubic-bezier(0.6, 0, 0.2, 1); box-shadow: 0.4rem 0.8rem 1.6rem color-mix(in srgb, var(--ink) 30%, transparent); }
+  .record.flip { transform: rotateY(180deg) scaleX(-1); }
+  .record .vinyl { position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from calc(38deg + var(--lx)), transparent 0 4deg, color-mix(in srgb, var(--card) 26%, transparent) 16deg, transparent 30deg 176deg, color-mix(in srgb, var(--card) 15%, transparent) 194deg, transparent 212deg),
+      var(--bands, none), repeating-radial-gradient(circle, var(--vinyl) 0 0.6px, var(--groove) 0.6px 1.6px); }
+  .record .lit { position: absolute; inset: 0; border-radius: 50%; background: var(--lit, none); mix-blend-mode: screen; }
+  .record .label { position: absolute; inset: 33%; border-radius: 50%; background: var(--sleeve); color: var(--sleeve-ink); display: grid; place-items: center; text-align: center; animation: turn 1.8s linear infinite;
+    font: 800 calc(var(--s) * 0.024) / 1.05 var(--display); font-stretch: 110%; text-transform: uppercase; box-shadow: 0 0 0 calc(var(--s) * 0.006) var(--gap); }
+  .record .label span { display: block; font: 500 calc(var(--s) * 0.014) var(--mono); text-transform: none; margin-top: 0.3em; }
+  .record .label::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: var(--table); box-shadow: inset 0 1px 2px var(--ink); }
+  .record .label b { position: absolute; top: 12%; left: 50%; translate: -50% 0; font-size: 2.6em; line-height: 1; }
+  @keyframes turn { to { rotate: 360deg; } }
+  .sleeve { position: absolute; top: 50%; left: 0; width: var(--s); aspect-ratio: 1; translate: 0 -50%; background: var(--sleeve); color: var(--sleeve-ink); padding: calc(var(--s) * 0.06);
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto; box-shadow: 0.2rem 0.5rem 1.2rem color-mix(in srgb, var(--ink) 28%, transparent), inset -0.5rem 0 0.6rem -0.5rem color-mix(in srgb, var(--ink) 55%, transparent); }
+  .sleeve small { font: 500 calc(var(--s) * 0.022) var(--mono); display: flex; justify-content: space-between; }
+  .sleeve h1 { margin: 0; align-self: center; font: 900 calc(var(--s) * 0.19) / 0.82 var(--display); font-stretch: 125%; letter-spacing: -0.035em; text-transform: uppercase; }
+  .sleeve p { margin: 0; font: 500 calc(var(--s) * 0.024) / 1.35 var(--mono); max-width: 34ch; }
+
+  .side { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1rem; align-content: center; }
+  .side header { font-size: 0.8rem; color: var(--soft); display: flex; justify-content: space-between; border-bottom: 2px solid var(--ink); padding-bottom: 0.5rem; }
+  .side header b { color: var(--ink); font-weight: 500; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; align-content: center; }
+  ol li.sideword { font: 800 0.8rem var(--display); font-stretch: 115%; padding: 0.6rem 0 0.2rem; }
+  ol button { width: 100%; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: baseline; padding: 0.3rem 0.4rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 0.2rem; }
+  ol button i { font-style: normal; color: var(--soft); }
+  ol button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  ol button em { font-style: normal; color: var(--soft); }
+  ol button small { grid-column: 2 / 4; color: var(--soft); font-size: 0.78rem; display: none; }
+  ol button[aria-current="true"] { background: var(--ink); color: var(--card); } ol button[aria-current="true"] i, ol button[aria-current="true"] em, ol button[aria-current="true"] small { color: var(--line); }
+  ol button[aria-current="true"] small { display: block; }
+  ol button:hover:not([aria-current="true"]) { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  .cta { display: grid; gap: 0.5rem; }
+  .cta button { height: 2.9rem; border: 2px solid var(--ink); background: var(--ink); color: var(--card); font: 800 0.95rem var(--display); font-stretch: 110%; cursor: pointer; border-radius: 0.2rem; }
+  .cta button:hover { background: var(--sleeve); color: var(--sleeve-ink); }
+  .cta p { margin: 0; font-size: 0.75rem; color: var(--soft); }
+  button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  @media (max-width: 820px) {
+    .app { display: block; overflow: visible; height: auto; container-type: inline-size; padding: 1.25rem; }
+    .stage { --s: 62cqw; height: calc(var(--s) + 2rem); margin-bottom: 1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .record .label { animation: none; } .record { transition: none; } }
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <div class="stage" id="stage">
+    <div class="record" id="record" aria-hidden="true"><div class="vinyl"></div><div class="lit" id="lit"></div><div class="label"><b id="sideLetter">A</b><div>Slow Orbit<span>SO-012 · 33⅓ rpm</span></div></div></div>
+    <div class="sleeve">
+      <small><span>Slow Orbit</span><span>SO-012 · 2×LP</span></small>
+      <h1>Long<br>Way<br>Round</h1>
+      <p>Twelve artists, nothing faster than 92 beats a minute. Out 19 March 2027.</p>
+    </div>
+  </div>
+  <aside class="side">
+    <header><b>Compilation, 12 tracks</b><span id="total"></span></header>
+    <ol id="list"></ol>
+    <div class="cta">
+      <button type="button" id="cal">Add 19 March 2027 to calendar</button>
+      <p id="note">Slow Orbit is a fictional label; artists and tracks are sample content. Nothing is sold on this page. Arrow keys change track.</p>
+    </div>
+  </aside>
+</main>
+<script>
+(() => {
+  // Sample content: fictional artists and tracks. dur in seconds.
+  const TRACKS = [
+    { side: 'A', by: 'Pale Ferry', title: 'Low Tide Arithmetic', dur: 282, bpm: 58 }, { side: 'A', by: 'Ondine Vasquel', title: 'Glasshouse, 4 a.m.', dur: 316, bpm: 64 },
+    { side: 'A', by: 'The Quiet Apogee', title: 'Borrowed Light', dur: 238, bpm: 72 }, { side: 'A', by: 'Morrow & Sedge', title: 'Saltmarsh Radio', dur: 364, bpm: 54 },
+    { side: 'A', by: 'Ilka Thren', title: 'Every Slow Train', dur: 267, bpm: 80 }, { side: 'A', by: 'Tin Weather', title: 'Nine Winters Out', dur: 333, bpm: 66 },
+    { side: 'B', by: 'Hollow Meridian', title: 'Perihelion Waltz', dur: 250, bpm: 84 }, { side: 'B', by: 'Sable Antenna', title: 'Dust on the Dial', dur: 348, bpm: 60 },
+    { side: 'B', by: 'Wren Okafor-Lind', title: 'Paper Moons, Folded', dur: 216, bpm: 92 }, { side: 'B', by: 'Nightshift Cartographers', title: 'The Far Side of Noon', dur: 432, bpm: 52 },
+    { side: 'B', by: 'Lumen Halberg', title: 'Unsent', dur: 295, bpm: 70 }, { side: 'B', by: 'Far Ellipse', title: 'Home by Morning', dur: 381, bpm: 56 }];
+  const $ = (id) => document.getElementById(id), mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const record = $('record'), list = $('list'), OUTER = 97, INNER = 38;      // groove area, as a percentage of the disc's radius
+  let current = 6;
+  // Where each track's band sits: the outer edge plays first, and a band is as wide as the track is long.
+  const bandsFor = (side) => { const ts = TRACKS.filter((t) => t.side === side), total = ts.reduce((a, t) => a + t.dur, 0); let r = OUTER;
+    return ts.map((t) => { const w = (OUTER - INNER) * t.dur / total, b = { t, outer: r, inner: r - w }; r -= w; return b; }); };
+  const paint = () => { const t = TRACKS[current], bands = bandsFor(t.side), gap = getComputedStyle(document.documentElement).getPropertyValue('--gap').trim();
+    const stops = ['transparent 0'];
+    for (const b of bands.slice().reverse()) stops.push(`transparent ${b.inner.toFixed(2)}%`, `${gap} ${b.inner.toFixed(2)}%`, `${gap} ${(b.inner + 0.8).toFixed(2)}%`, `transparent ${(b.inner + 0.8).toFixed(2)}%`);
+    record.style.setProperty('--bands', `radial-gradient(closest-side, ${stops.join(', ')}, transparent 100%)`);
+    const me = bands.find((b) => b.t === t), tint = 'color-mix(in srgb, var(--sleeve) 62%, transparent)';
+    record.style.setProperty('--lit', `radial-gradient(closest-side, transparent ${(me.inner + 0.8).toFixed(2)}%, ${tint} ${(me.inner + 0.8).toFixed(2)}%, ${tint} ${me.outer.toFixed(2)}%, transparent ${me.outer.toFixed(2)}%)`);
+    const turned = record.dataset.side && record.dataset.side !== t.side; record.classList.toggle('flip', t.side === 'B'); record.dataset.side = t.side;
+    setTimeout(() => { $('sideLetter').textContent = t.side; }, turned ? 350 : 0);
+    list.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', i === current)); };
+  let lastSide = '';
+  TRACKS.forEach((t, i) => { if (t.side !== lastSide) { const h = document.createElement('li'); h.className = 'sideword'; h.textContent = 'SIDE ' + t.side; list.append(h); lastSide = t.side; }
+    const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = `<i>${String(i + 1).padStart(2, '0')}</i><span></span><em>${mmss(t.dur)}</em><small></small>`; b.children[1].textContent = t.title; b.children[3].textContent = `${t.by} · ${t.bpm} bpm`;
+    b.addEventListener('click', () => { current = i; paint(); }); li.append(b); list.append(li); });
+  $('total').textContent = mmss(TRACKS.reduce((a, t) => a + t.dur, 0)) + ' in all';
+  addEventListener('keydown', (e) => { if (e.target.id === 'cal') return; const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!k) return; e.preventDefault(); current = (current + k + 12) % 12; paint();
+    list.querySelectorAll('button')[current].focus({ preventScroll: true }); });
+  // The lamp stays put; moving the pointer leans its streaks a little.
+  $('stage').addEventListener('pointermove', (e) => { const r = record.getBoundingClientRect(); record.style.setProperty('--lx', (((e.clientX - r.left) / r.width - 0.5) * 34).toFixed(1) + 'deg'); });
+  $('cal').addEventListener('click', () => { const ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Slow Orbit sample//EN\r\nBEGIN:VEVENT\r\nUID:long-way-round@sample.invalid\r\nDTSTAMP:20261201T000000Z\r\nDTSTART;VALUE=DATE:20270319\r\nDTEND;VALUE=DATE:20270320\r\nSUMMARY:Long Way Round is out (sample)\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'long-way-round.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    $('note').textContent = 'Saved a calendar file for 19 March 2027. Slow Orbit is a fictional label; nothing is sold on this page.'; });
+  paint();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gamut Palette</title>
+<!-- material: a shaded relief of the sRGB gamut. Height is the most chroma a screen can reach at each hue and lightness,
+               hill-shaded per pixel and ruled with contour lines; the palette is five enamel beads pressed into it
+     light:    one lamp, resting off the top-left corner. It travels with the pointer, so slopes rake and bead
+               highlights and shadows turn to face it; the chroma slider floods or drains the whole field
+     bold:     the whole colour space is the window, edge to edge, and the palette is a rigid chord pinned across it
+     at rest:  a dealt palette is already pinned and lit; nothing loops, the relief waits under the lamp -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Language: "Gamut survey". A neutral bench so no chrome colour biases the eye; the only colour is the data.
+   Material: computed relief + enamel beads. Light: one lamp, top-left, follows the pointer.
+   Geometry: square corners, hairlines, beads are the only round things. Type: condensed poster capitals for
+   the codes, mono for every label. Motion: beads travel on springs; swatches sweep through the colours between.
+   Layout: one strip of controls, the field (hue across, lightness down), five swatches bleeding off the bottom. */
+:root {
+  --bench: #e9e9e5;
+  --raise: #f7f7f4;
+  --ink: #17181b;
+  --ink-2: #53555a;
+  --rule: #c3c4bf;
+  --go-bg: #17181b;
+  --go-ink: #f3f3f0;
+  --focus: #17181b;
+  --on-light: #15171a;
+  --on-dark: #f3f3f0;
+  --contour-a: rgba(255, 255, 255, 0.30);
+  --contour-b: rgba(10, 12, 16, 0.22);
+  --chord: #ffffff;
+  --chord-case: rgba(10, 12, 16, 0.55);
+  --bead-ring: #ffffff;
+  --bead-shadow: rgba(8, 9, 12, 0.5);
+  --chip: #15171a;
+  --chip-ink: #f3f3f0;
+  --display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  --body: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bench: #17181b; --raise: #26282c; --ink: #ecece8; --ink-2: #a5a6a1; --rule: #383a40;
+    --go-bg: #ecece8; --go-ink: #17181b; --focus: #ecece8;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bench: #17181b; --raise: #26282c; --ink: #ecece8; --ink-2: #a5a6a1; --rule: #383a40;
+  --go-bg: #ecece8; --go-ink: #17181b; --focus: #ecece8;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bench); color: var(--ink);
+  font: 500 0.75rem/1.3 var(--body);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 13.5rem; }
+
+/* ---- the one strip ---- */
+.band { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.4rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--rule); }
+.band h1 { margin: 0; font: 800 1.25rem/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+.seg { display: flex; border: 1px solid var(--rule); margin: 0; padding: 0; min-width: 0; }
+.seg legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.seg label { position: relative; cursor: pointer; }
+.seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 0.4rem 0.7rem; color: var(--ink-2); border-right: 1px solid var(--rule); }
+.seg label:last-child span { border-right: 0; }
+.seg label:hover span { color: var(--ink); background: var(--raise); }
+.seg input:checked + span { background: var(--ink); color: var(--bench); }
+.seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chroma { display: flex; align-items: center; gap: 0.6rem; color: var(--ink-2); }
+.chroma input { width: 9rem; accent-color: var(--ink); cursor: ew-resize; }
+.chroma output { color: var(--ink); min-width: 7.5em; }
+.status { flex: 1 1 4rem; min-width: 0; text-align: right; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn { border: 1px solid var(--rule); background: var(--raise); padding: 0.4rem 0.8rem; cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn:active { transform: translateY(1px); }
+.btn.go { background: var(--go-bg); color: var(--go-ink); border-color: var(--go-bg); font-weight: 600; }
+.btn kbd { font: inherit; opacity: 0.7; margin-left: 0.6em; }
+
+/* ---- the field ---- */
+.field { position: relative; overflow: hidden; cursor: crosshair; touch-action: none; background: var(--chip); }
+.field canvas, .field svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.field svg { pointer-events: none; }
+.chord-case { fill: none; stroke: var(--chord-case); stroke-width: 4; stroke-linejoin: round; }
+.chord-line { fill: none; stroke: var(--chord); stroke-width: 1.5; stroke-linejoin: round; }
+.bead {
+  position: absolute; left: 0; top: 0; width: 2.5rem; height: 2.5rem; margin: -1.25rem 0 0 -1.25rem; padding: 0;
+  border: 3px solid var(--bead-ring); border-radius: 50%;
+  background: radial-gradient(circle at var(--gx, 32%) var(--gy, 28%), rgba(255, 255, 255, 0.7) 0, rgba(255, 255, 255, 0) 42%), var(--c);
+  box-shadow: var(--sx, 3px) var(--sy, 5px) 7px var(--bead-shadow), 0 0 0 1px var(--chord-case);
+  font: 600 0.75rem/1 var(--body); cursor: grab; touch-action: none;
+}
+.bead[aria-pressed="true"] { border-radius: 3px; cursor: not-allowed; }
+.bead.drag { cursor: grabbing; }
+.bead:focus-visible { outline: 2px solid var(--on-dark); outline-offset: 3px; box-shadow: var(--sx, 3px) var(--sy, 5px) 7px var(--bead-shadow), 0 0 0 3px var(--on-light); }
+.probe {
+  position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap;
+  background: var(--chip); color: var(--chip-ink); padding: 0.3rem 0.5rem; visibility: hidden;
+}
+.print { position: absolute; bottom: 0.7rem; margin: 0; color: var(--on-dark); font-size: 0.6875rem; pointer-events: none; }
+.print.l { left: 1rem; }
+.print.r { right: 1rem; }
+
+/* ---- the palette ---- */
+.swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sw { background: var(--c); color: var(--on-light); padding: 0.8rem 1rem 0.9rem; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+.sw.dark { color: var(--on-dark); }
+.sw-top { display: flex; justify-content: space-between; align-items: center; }
+.sw-n { font-weight: 600; }
+.lock { background: transparent; border: 1px solid currentColor; padding: 0.2rem 0.55rem; cursor: pointer; }
+.lock[aria-pressed="true"] { background: currentColor; }
+.lock[aria-pressed="true"] b { color: var(--c); }
+.lock b { font-weight: 500; }
+.lock:focus-visible, .hex:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.hex {
+  align-self: end; justify-self: start; background: none; border: 0; padding: 0; cursor: copy; text-align: left;
+  font: 800 var(--hex-size, 4rem)/0.86 var(--display); letter-spacing: -0.005em; text-transform: uppercase;
+}
+.hex:active { transform: translateY(2px); }
+.sw-ok { margin-top: 0.55rem; font-size: 0.6875rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .hex { transition: transform 90ms ease-out; }
+  .seg span { transition: background-color 120ms, color 120ms; }
+}
+
+@media (max-width: 960px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-rows: auto auto auto; }
+  .field { height: max(62vw, 17.5rem); }
+  .swatches { min-height: 12rem; }
+  .status { text-align: left; }
+}
+@media (max-width: 700px) {
+  .band { gap: 0.6rem 0.8rem; }
+  .seg span { padding: 0.4rem 0.45rem; }
+  .chroma { flex: 1 1 100%; }
+  .chroma input { flex: 1; }
+  .status { flex-basis: 100%; order: 9; }
+  .print { display: none; }
+  .swatches { grid-template-columns: minmax(0, 1fr); }
+  .sw { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 1rem; padding: 0.7rem 1rem; }
+  .sw-top { grid-column: 2; grid-row: 1 / 3; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
+  .sw-ok { margin-top: 0.3rem; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="band">
+    <h1>Gamut Palette</h1>
+    <fieldset class="seg" id="harmony">
+      <legend>Harmony</legend>
+      <label><input type="radio" name="harmony" id="h-analogous" value="analogous" checked><span>Analogous</span></label>
+      <label><input type="radio" name="harmony" id="h-complement" value="complement"><span>Complement</span></label>
+      <label><input type="radio" name="harmony" id="h-triad" value="triad"><span>Triad</span></label>
+      <label><input type="radio" name="harmony" id="h-split" value="split"><span>Split</span></label>
+      <label><input type="radio" name="harmony" id="h-mono" value="mono"><span>Mono</span></label>
+    </fieldset>
+    <label class="chroma" for="chroma">Chroma
+      <input type="range" id="chroma" min="0" max="100" step="1" value="66">
+      <output id="chroma-out" for="chroma">66% of gamut</output>
+    </label>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <button class="btn" id="copy-css" type="button">Copy CSS</button>
+    <button class="btn go" id="deal" type="button">New palette<kbd>Space</kbd></button>
+  </header>
+
+  <main class="field" id="field" aria-label="sRGB gamut: hue across, lightness down">
+    <canvas id="relief" aria-hidden="true"></canvas>
+    <svg id="chord" aria-hidden="true"><path class="chord-case" id="chord-case"/><path class="chord-line" id="chord-line"/></svg>
+    <div id="beads"></div>
+    <div class="probe" id="probe" aria-hidden="true"></div>
+    <p class="print l">Height is the chroma sRGB can reach. Contours every 0.04.</p>
+    <p class="print r">Drag turns the chord · Shift moves one pin · L locks</p>
+  </main>
+
+  <section class="swatches" id="swatches" aria-label="Palette"></section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var field = $("field"), canvas = $("relief"), ctx = canvas.getContext("2d");
+  var beadsEl = $("beads"), swEl = $("swatches"), probe = $("probe"), statusEl = $("status");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* ---------- colour maths (OKLCH to sRGB) ---------- */
+  var L_TOP = 0.97, L_BOT = 0.08, L_MIN = 0.18, L_MAX = 0.95;
+  var RAD = Math.PI / 180;
+  function lin(L, a, b) {
+    var l = L + 0.3963377774 * a + 0.2158037573 * b,
+        m = L - 0.1055613458 * a - 0.0638541728 * b,
+        s = L - 0.0894841775 * a - 1.2914855480 * b;
+    l = l * l * l; m = m * m * m; s = s * s * s;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  }
+  function enc(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055; }
+  function cmax(L, h) {
+    var ca = Math.cos(h * RAD), sb = Math.sin(h * RAD), lo = 0, hi = 0.4;
+    for (var k = 0; k < 16; k++) {
+      var c = (lo + hi) / 2, p = lin(L, c * ca, c * sb);
+      if (p[0] > -5e-4 && p[0] < 1.0005 && p[1] > -5e-4 && p[1] < 1.0005 && p[2] > -5e-4 && p[2] < 1.0005) lo = c; else hi = c;
+    }
+    return lo;
+  }
+  function colourAt(L, h, rel) {
+    var C = cmax(L, h) * rel, p = lin(L, C * Math.cos(h * RAD), C * Math.sin(h * RAD));
+    var r = Math.round(enc(p[0]) * 255), g = Math.round(enc(p[1]) * 255), b = Math.round(enc(p[2]) * 255);
+    var hex = "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1).toUpperCase();
+    var Y = 0.2126 * Math.min(1, Math.max(0, p[0])) + 0.7152 * Math.min(1, Math.max(0, p[1])) + 0.0722 * Math.min(1, Math.max(0, p[2]));
+    return { hex: hex, C: C, dark: 1.05 / (Y + 0.05) > (Y + 0.05) / 0.05 };
+  }
+  function mod(x, n) { return ((x % n) + n) % n; }
+
+  /* ---------- the relief: chroma ceiling on a 1 degree grid ---------- */
+  var GW = 360, GH = 168;
+  var cm = new Float32Array(GW * GH), cosT = new Float32Array(GW), sinT = new Float32Array(GW);
+  var i, j;
+  for (i = 0; i < GW; i++) { cosT[i] = Math.cos((i + 0.5) * RAD); sinT[i] = Math.sin((i + 0.5) * RAD); }
+  function rowL(jj) { return L_TOP - (jj + 0.5) / GH * (L_TOP - L_BOT); }
+  for (j = 0; j < GH; j++) for (i = 0; i < GW; i++) cm[j * GW + i] = cmax(rowL(j), i + 0.5);
+  var slopeX = new Float32Array(GW * GH), slopeY = new Float32Array(GW * GH), K = 26;
+  for (j = 0; j < GH; j++) for (i = 0; i < GW; i++) {
+    var jm = j > 0 ? j - 1 : j, jp = j < GH - 1 ? j + 1 : j;
+    slopeX[j * GW + i] = K * (cm[j * GW + (i + 1) % GW] - cm[j * GW + (i + GW - 1) % GW]) / 2;
+    slopeY[j * GW + i] = K * (cm[jp * GW + i] - cm[jm * GW + i]) / (jp - jm);
+  }
+  // soften the slopes a little so the ridges at the primaries read as relief, not as seams
+  [slopeX, slopeY].forEach(function (S) {
+    for (var pass = 0; pass < 2; pass++) {
+      var T = new Float32Array(S);
+      for (var y = 1; y < GH - 1; y++) for (var x = 0; x < GW; x++) {
+        var xl = (x + GW - 1) % GW, xr = (x + 1) % GW, acc = 0;
+        for (var yy = y - 1; yy <= y + 1; yy++) acc += T[yy * GW + xl] + T[yy * GW + x] + T[yy * GW + xr];
+        S[y * GW + x] = acc / 9;
+      }
+    }
+  });
+  var GAM = new Uint8ClampedArray(4097);
+  for (i = 0; i <= 4096; i++) GAM[i] = Math.round(enc(i / 4096) * 255);
+
+  // contour segments by marching squares, in grid units, built once
+  var LEVELS = [0.04, 0.08, 0.12, 0.16, 0.20, 0.24, 0.28, 0.32], segs = LEVELS.map(function () { return []; });
+  LEVELS.forEach(function (lv, li) {
+    var out = segs[li];
+    for (var y = 0; y < GH - 1; y++) for (var x = 0; x < GW; x++) {
+      var x1 = (x + 1) % GW;
+      var a = cm[y * GW + x] - lv, b = cm[y * GW + x1] - lv, c = cm[(y + 1) * GW + x1] - lv, d = cm[(y + 1) * GW + x] - lv;
+      var pts = [];
+      if ((a > 0) !== (b > 0)) pts.push(x + a / (a - b), y);
+      if ((b > 0) !== (c > 0)) pts.push(x + 1, y + b / (b - c));
+      if ((d > 0) !== (c > 0)) pts.push(x + d / (d - c), y + 1);
+      if ((a > 0) !== (d > 0)) pts.push(x, y + a / (a - d));
+      for (var q = 0; q + 3 < pts.length; q += 4) out.push(pts[q], pts[q + 1], pts[q + 2], pts[q + 3]);
+    }
+  });
+
+  var off = document.createElement("canvas"); off.width = GW; off.height = GH;
+  var octx = off.getContext("2d"), img = octx.createImageData(GW, GH);
+  var W = 0, H = 0, dpr = 0, paths = [];
+  var css = getComputedStyle(document.documentElement);
+  function tok(n) { return css.getPropertyValue(n).trim(); }
+
+  /* ---------- state ---------- */
+  var SCHEMES = {
+    analogous: [-36, -18, 0, 18, 36],
+    complement: [0, 180, 8, 188, -8],
+    triad: [0, 120, 240, 8, 128],
+    split: [0, 150, 210, 10, 160],
+    mono: [-6, -3, 0, 3, 6]
+  };
+  var NAMES = { analogous: "Analogous", complement: "Complement", triad: "Triad", split: "Split complement", mono: "Monochrome" };
+  var state = { scheme: "analogous", rel: 0.66, key: 0 };
+  var pins = [];
+  var lamp = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, inside: false };
+  var fieldDirty = true, running = false, drag = null;
+
+  function deal(first) {
+    state.key = Math.random() * 360;
+    var base = [0.90, 0.77, 0.63, 0.47, 0.31], offs = SCHEMES[state.scheme];
+    for (var n = 0; n < 5; n++) {
+      var p = pins[n];
+      if (p.locked) continue;
+      p.L = Math.min(L_MAX, Math.max(L_MIN, base[n] + (Math.random() - 0.5) * 0.08));
+      var t = state.key + offs[n];
+      p.h = first ? t : p.dh + (mod(t - p.dh + 180, 360) - 180); // shortest way round the cylinder
+      if (first) { p.dh = p.h; p.dL = p.L; }
+    }
+    kick();
+  }
+  function applyScheme() {
+    var offs = SCHEMES[state.scheme];
+    pins.forEach(function (p, n) {
+      if (p.locked) return;
+      var t = state.key + offs[n];
+      p.h = p.dh + (mod(t - p.dh + 180, 360) - 180);
+    });
+    kick();
+  }
+
+  /* ---------- build beads and swatches ---------- */
+  for (i = 0; i < 5; i++) {
+    var bead = document.createElement("button");
+    bead.type = "button"; bead.className = "bead"; bead.id = "bead-" + (i + 1); bead.textContent = i + 1;
+    bead.setAttribute("aria-roledescription", "colour pin"); bead.setAttribute("aria-pressed", "false");
+    beadsEl.appendChild(bead);
+
+    var sw = document.createElement("div"); sw.className = "sw";
+    sw.innerHTML = '<div class="sw-top"><span class="sw-n">' + (i + 1) + '</span>' +
+      '<button type="button" class="lock" id="lock-' + (i + 1) + '" aria-pressed="false"><b>Lock</b></button></div>' +
+      '<button type="button" class="hex" id="hex-' + (i + 1) + '"></button><div class="sw-ok"></div>';
+    swEl.appendChild(sw);
+    pins.push({ h: 0, L: 0.5, dh: 0, dL: 0.5, vh: 0, vL: 0, locked: false, hex: "", el: bead, sw: sw,
+      hexEl: sw.querySelector(".hex"), okEl: sw.querySelector(".sw-ok"), lockEl: sw.querySelector(".lock") });
+    wire(i);
+  }
+
+  function setLock(n, on) {
+    var p = pins[n]; p.locked = on;
+    p.el.setAttribute("aria-pressed", String(on)); p.lockEl.setAttribute("aria-pressed", String(on));
+    p.lockEl.firstChild.textContent = on ? "Locked" : "Lock";
+    say(on ? "Pin " + (n + 1) + " locked. It stays when you deal or turn the chord." : "Pin " + (n + 1) + " unlocked.");
+    kick();
+  }
+  function turn(n, dHue, solo) {
+    if (pins[n].locked) { say("Pin " + (n + 1) + " is locked. Press L to free it."); return; }
+    if (solo) { pins[n].h += dHue; return; }
+    state.key += dHue;
+    pins.forEach(function (p) { if (!p.locked) p.h += dHue; });
+  }
+  function lift(n, dL) {
+    if (pins[n].locked) return;
+    pins[n].L = Math.min(L_MAX, Math.max(L_MIN, pins[n].L + dL));
+  }
+
+  function wire(n) {
+    var p = function () { return pins[n]; };
+    var el = beadsEl.children[n];
+    el.addEventListener("pointerdown", function (e) {
+      el.setPointerCapture(e.pointerId); el.classList.add("drag");
+      drag = { n: n, x: e.clientX, y: e.clientY }; probe.style.visibility = "hidden";
+      e.preventDefault(); el.focus();
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (!drag || drag.n !== n) return;
+      turn(n, (e.clientX - drag.x) / W * 360, e.shiftKey);
+      lift(n, -(e.clientY - drag.y) / H * (L_TOP - L_BOT));
+      drag.x = e.clientX; drag.y = e.clientY;
+      pins.forEach(function (q) { q.dh = q.h; q.dL = q.L; q.vh = q.vL = 0; }); // follows the hand exactly
+      kick();
+    });
+    var end = function () { if (drag && drag.n === n) { drag = null; el.classList.remove("drag"); } };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    el.addEventListener("keydown", function (e) {
+      var k = e.key, used = true;
+      if (k === "ArrowLeft") turn(n, -2, e.shiftKey);
+      else if (k === "ArrowRight") turn(n, 2, e.shiftKey);
+      else if (k === "ArrowUp") lift(n, 0.01);
+      else if (k === "ArrowDown") lift(n, -0.01);
+      else if (k === "l" || k === "L") setLock(n, !p().locked);
+      else if (k === "Enter") copy(p().hex, "Copied " + p().hex);
+      else used = false;
+      if (used) { e.preventDefault(); kick(); }
+    });
+    el.addEventListener("click", function (e) { e.preventDefault(); });
+    pins[n].lockEl.addEventListener("click", function () { setLock(n, !p().locked); });
+    pins[n].hexEl.addEventListener("click", function () { copy(p().hex, "Copied " + p().hex); });
+  }
+
+  /* ---------- drawing ---------- */
+  function resize() {
+    var r = field.getBoundingClientRect();
+    var nd = Math.min(2, window.devicePixelRatio || 1);
+    fitHex();
+    if (Math.abs(r.width - W) < 0.5 && Math.abs(r.height - H) < 0.5 && nd === dpr) return;
+    W = Math.max(1, r.width); H = Math.max(1, r.height); dpr = nd;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    $("chord").setAttribute("viewBox", "0 0 " + W + " " + H);
+    var sx = W / GW, sy = H / GH;
+    paths = segs.map(function (s) {
+      var p = new Path2D();
+      for (var q = 0; q < s.length; q += 4) { p.moveTo((s[q] + 0.5) * sx, (s[q + 1] + 0.5) * sy); p.lineTo((s[q + 2] + 0.5) * sx, (s[q + 3] + 0.5) * sy); }
+      return p;
+    });
+    if (!lamp.inside) { restLamp(); lamp.x = lamp.tx; lamp.y = lamp.ty; }
+    drawField(); fieldDirty = false; place(); // draw now: a cleared canvas must never reach the screen
+  }
+  // size the codes to their column, whichever face loaded
+  function fitHex() {
+    var col = pins[0].hexEl.parentNode.clientWidth - 32;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = "800 100px " + tok("--display");
+    var w = Math.max(ctx.measureText("DDDDDD").width, ctx.measureText("B8B8B8").width);
+    ctx.restore();
+    var cap = window.innerWidth <= 700 ? 48 : 104;
+    swEl.style.setProperty("--hex-size", Math.floor(Math.min(cap, col / w * 100 * 0.97)) + "px");
+  }
+  function restLamp() { lamp.tx = -0.06 * W; lamp.ty = -0.3 * H; }
+
+  function drawField() {
+    var d = img.data, rel = state.rel, lx0 = lamp.x / W * GW, ly0 = lamp.y / H * GH, LZ = 46, o = 0, idx = 0;
+    for (var y = 0; y < GH; y++) {
+      var L0 = rowL(y), dy = ly0 - y;
+      for (var x = 0; x < GW; x++, idx++, o += 4) {
+        var dx = lx0 - x;
+        if (dx > 180) dx -= 360; else if (dx < -180) dx += 360;
+        var d2 = dx * dx + dy * dy, inv = 1 / Math.sqrt(d2 + LZ * LZ);
+        var sx = slopeX[idx], sy = slopeY[idx];
+        var sh = (-(sx * dx + sy * dy) * inv) / Math.sqrt(sx * sx + sy * sy + 1) * 0.17;
+        if (sh > 0.075) sh = 0.075; else if (sh < -0.075) sh = -0.075;
+        var L = L0 + sh + 0.03 * Math.exp(-d2 / 2600), C = cm[idx] * rel, a = C * cosT[x], b = C * sinT[x];
+        var l = L + 0.3963377774 * a + 0.2158037573 * b, m = L - 0.1055613458 * a - 0.0638541728 * b, s = L - 0.0894841775 * a - 1.2914855480 * b;
+        l = l * l * l; m = m * m * m; s = s * s * s;
+        var r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            bl = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+        d[o] = GAM[r <= 0 ? 0 : r >= 1 ? 4096 : (r * 4096) | 0];
+        d[o + 1] = GAM[g <= 0 ? 0 : g >= 1 ? 4096 : (g * 4096) | 0];
+        d[o + 2] = GAM[bl <= 0 ? 0 : bl >= 1 ? 4096 : (bl * 4096) | 0];
+        d[o + 3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(off, 0, 0, W, H);
+
+    // contours: a dark hairline with a light one beside it on the lamp side, so they read as cut edges
+    ctx.save(); ctx.beginPath(); ctx.rect(46, 22, W - 46, H - 58); ctx.clip(); // keep the scales and small print clear
+    for (var k = 0; k < paths.length; k++) {
+      var major = k % 2 === 1;
+      ctx.lineWidth = major ? 1.1 : 0.6;
+      ctx.strokeStyle = tok("--contour-b"); ctx.stroke(paths[k]);
+      ctx.save(); ctx.translate(-0.8, -0.8); ctx.strokeStyle = tok("--contour-a"); ctx.stroke(paths[k]); ctx.restore();
+    }
+    ctx.restore();
+
+    // scales: hue along the top, lightness down the left
+    var small = W < 700;
+    ctx.font = "500 11px " + tok("--body"); ctx.textBaseline = "middle";
+    ctx.fillStyle = ctx.strokeStyle = tok("--on-light"); ctx.lineWidth = 1;
+    for (var hh = 0; hh < 360; hh += 30) {
+      var tx = hh / 360 * W;
+      ctx.beginPath(); ctx.moveTo(tx + 0.5, 0); ctx.lineTo(tx + 0.5, 7); ctx.stroke();
+      if (!small || hh % 60 === 0) ctx.fillText((hh === 0 ? "H " : "") + hh + "°", tx + 5, 12);
+    }
+    for (var ll = 90; ll >= 10; ll -= 10) {
+      var ty = (L_TOP - ll / 100) / (L_TOP - L_BOT) * H;
+      ctx.fillStyle = ctx.strokeStyle = tok(ll >= 60 ? "--on-light" : "--on-dark");
+      if (ty > H - 34) continue;
+      ctx.beginPath(); ctx.moveTo(0, ty + 0.5); ctx.lineTo(7, ty + 0.5); ctx.stroke();
+      ctx.fillText("L " + ll, 11, ty + 1);
+    }
+  }
+
+  function place() {
+    var d = "", px = [], py = [];
+    pins.forEach(function (p, n) {
+      var x = mod(p.dh, 360) / 360 * W, y = (L_TOP - p.dL) / (L_TOP - L_BOT) * H;
+      px.push(x); py.push(y);
+      var hh = mod(p.dh, 360), c = colourAt(p.dL, hh, state.rel);
+      p.el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+      p.el.style.setProperty("--c", c.hex);
+      p.el.style.color = tok(c.dark ? "--on-dark" : "--on-light");
+      // the bead's highlight faces the lamp and its shadow falls away from it
+      var ux = lamp.x - x, uy = lamp.y - y, ul = Math.sqrt(ux * ux + uy * uy) || 1, far = Math.min(1, ul / 160);
+      ux /= ul; uy /= ul;
+      p.el.style.setProperty("--gx", (50 + ux * 24 * far).toFixed(1) + "%");
+      p.el.style.setProperty("--gy", (50 + uy * 24 * far).toFixed(1) + "%");
+      p.el.style.setProperty("--sx", (-ux * 6 * far).toFixed(1) + "px");
+      p.el.style.setProperty("--sy", (-uy * 6 * far + 2).toFixed(1) + "px");
+      var ok = Math.round(p.dL * 100) + "% " + c.C.toFixed(3) + " " + Math.round(hh) % 360;
+      if (c.hex !== p.hex || ok !== p.ok || p.locked !== p.wasLocked) {
+        p.hex = c.hex; p.ok = ok; p.wasLocked = p.locked;
+        p.sw.style.setProperty("--c", c.hex);
+        p.sw.classList.toggle("dark", c.dark);
+        p.hexEl.textContent = c.hex.slice(1);
+        p.hexEl.setAttribute("aria-label", "Copy " + c.hex);
+        p.okEl.textContent = "oklch(" + p.ok + ")";
+        p.el.setAttribute("aria-label", "Pin " + (n + 1) + ", " + c.hex + ", hue " + Math.round(hh) % 360 +
+          " degrees, lightness " + Math.round(p.dL * 100) + " percent" + (p.locked ? ", locked" : "") +
+          ". Arrow keys move, L locks, Enter copies.");
+      }
+    });
+    for (var n = 0; n < 5; n++) {
+      if (n === 0) { d += "M" + px[0].toFixed(1) + " " + py[0].toFixed(1); continue; }
+      var dx = px[n] - px[n - 1];
+      if (Math.abs(dx) > W / 2) { // the hue axis is a cylinder: leave by one edge, arrive by the other
+        var s = dx > 0 ? -W : W;
+        d += "L" + (px[n] + s).toFixed(1) + " " + py[n].toFixed(1) + "M" + (px[n - 1] - s).toFixed(1) + " " + py[n - 1].toFixed(1);
+      }
+      d += "L" + px[n].toFixed(1) + " " + py[n].toFixed(1);
+    }
+    $("chord-case").setAttribute("d", d); $("chord-line").setAttribute("d", d);
+  }
+
+  function frame() {
+    var moving = false, still = reduce.matches;
+    pins.forEach(function (p) {
+      if (still) { p.dh = p.h; p.dL = p.L; p.vh = p.vL = 0; return; }
+      p.vh = (p.vh + (p.h - p.dh) * 0.10) * 0.74; p.dh += p.vh;
+      p.vL = (p.vL + (p.L - p.dL) * 0.10) * 0.74; p.dL += p.vL;
+      if (Math.abs(p.h - p.dh) > 0.02 || Math.abs(p.vh) > 0.02 || Math.abs(p.L - p.dL) > 0.0002 || Math.abs(p.vL) > 0.0002) moving = true;
+      else { p.dh = p.h; p.dL = p.L; }
+    });
+    if (still) { lamp.x = lamp.tx; lamp.y = lamp.ty; fieldDirty = true; }
+    else if (Math.abs(lamp.tx - lamp.x) > 0.5 || Math.abs(lamp.ty - lamp.y) > 0.5 || Math.abs(lamp.vx) > 0.3 || Math.abs(lamp.vy) > 0.3) {
+      lamp.vx = (lamp.vx + (lamp.tx - lamp.x) * 0.09) * 0.7; lamp.x += lamp.vx;
+      lamp.vy = (lamp.vy + (lamp.ty - lamp.y) * 0.09) * 0.7; lamp.y += lamp.vy;
+      fieldDirty = true; moving = true;
+    }
+    if (fieldDirty) { drawField(); fieldDirty = false; }
+    place();
+    if (moving) requestAnimationFrame(frame); else running = false;
+  }
+  function kick() { if (!running) { running = true; requestAnimationFrame(frame); } }
+
+  /* ---------- pointer: lamp and probe ---------- */
+  field.addEventListener("pointermove", function (e) {
+    var r = field.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    lamp.inside = true; lamp.tx = x; lamp.ty = y; kick();
+    if (drag || e.target.closest(".bead")) { probe.style.visibility = "hidden"; return; }
+    var h = mod(x / W * 360, 360), L = L_TOP - y / H * (L_TOP - L_BOT), c = colourAt(L, h, state.rel);
+    probe.textContent = "L " + Math.round(L * 100) + "  C " + c.C.toFixed(3) + "  H " + Math.round(h) + "°  " + c.hex;
+    var pw = probe.offsetWidth, ph = probe.offsetHeight;
+    probe.style.transform = "translate(" + (x + 16 + pw > W ? x - 16 - pw : x + 16) + "px," + (y + 18 + ph > H ? y - 14 - ph : y + 18) + "px)";
+    probe.style.visibility = "visible";
+  });
+  field.addEventListener("pointerleave", function () { lamp.inside = false; restLamp(); probe.style.visibility = "hidden"; kick(); });
+
+  /* ---------- controls ---------- */
+  var sayTimer = 0;
+  function say(t) { statusEl.textContent = t; clearTimeout(sayTimer); sayTimer = setTimeout(function () { statusEl.textContent = ""; }, 3200); }
+  function copy(text, done) {
+    var fallback = function () {
+      var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+      document.body.removeChild(ta);
+      say(ok ? done : "The browser blocked copying. The value is " + text.split("\n")[0]);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { say(done); }, fallback);
+    else fallback();
+  }
+  $("harmony").addEventListener("change", function (e) { state.scheme = e.target.value; applyScheme(); say(NAMES[state.scheme] + " chord"); });
+  $("chroma").addEventListener("input", function (e) {
+    state.rel = e.target.value / 100; $("chroma-out").textContent = e.target.value + "% of gamut";
+    fieldDirty = true; kick();
+  });
+  $("deal").addEventListener("click", function () { deal(false); });
+  $("copy-css").addEventListener("click", function () {
+    var out = ":root {\n" + pins.map(function (p, n) { return "  --colour-" + (n + 1) + ": " + p.hex + "; /* " + p.okEl.textContent + " */"; }).join("\n") + "\n}";
+    copy(out, "Copied five custom properties");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== " " && e.key !== "g" && e.key !== "G") return;
+    var t = e.target, tag = t.tagName;
+    if (e.key === " " && (tag === "INPUT" || (tag === "BUTTON" && !t.classList.contains("bead")))) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault(); deal(false);
+  });
+
+  /* ---------- start in a working state ---------- */
+  deal(true);
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(field); else window.addEventListener("resize", resize);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitHex(); fieldDirty = true; kick(); });
+  var themeWatch = function () { css = getComputedStyle(document.documentElement); fieldDirty = true; kick(); };
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeWatch);
+  new MutationObserver(themeWatch).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>
+</body>
+</html>

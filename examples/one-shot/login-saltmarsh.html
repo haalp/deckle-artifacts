@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saltmarsh Sign In</title>
+<!-- material: sea water in section. The wordmark and a tide staff stand in it; what is under the surface is seen through the water, bent by it and fading with depth. The form is an enamel harbour sign on two posts.
+     light:    a low sun, upper left. It sends slanted shafts down through the water and a bright line along the surface; the surface is a real wave simulation that answers the pointer and each keystroke.
+     bold:     the name fills the window and is drowned to the height of the tide at this minute, so the page looks different every hour.
+     at rest:  the surface is already moving and the waterline already sits at the current height on the staff. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Language: "Tide staff". Enamel signs and painted graduations standing in cold estuary water.
+   Layout: one sea section edge to edge; the wordmark stands in it; one enamel board holds every control. */
+:root {
+  --sky-top: #b9cbc8;
+  --sky-low: #efe7d6;
+  --sun: #fff8e2;
+  --ink: #142a2c;
+  --water-top: #7a9c92;
+  --water-deep: #143438;
+  --foam: #f6faf3;
+  --enamel: #f7f6ee;
+  --enamel-shade: #dedfd2;
+  --enamel-ink: #131f1e;
+  --enamel-muted: #46544f;
+  --field: #fffffa;
+  --post: #5d6a5c;
+  --buoy: #c2370f;
+  --buoy-deep: #8f2606;
+  --on-buoy: #fffaf2;
+  --shade: rgba(9, 28, 30, 0.34);
+  --display: "Big Shoulders Display", "Big Shoulders", "Arial Narrow", Impact, "Haettenschweiler", sans-serif;
+  --body: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sky-top: #071114;
+    --sky-low: #1b3237;
+    --sun: #e6ede4;
+    --ink: #dde7df;
+    --water-top: #1f4d4c;
+    --water-deep: #03151a;
+    --foam: #cfe2da;
+    --enamel: #dcddd1;
+    --enamel-shade: #bcbfb2;
+    --enamel-ink: #131f1e;
+    --enamel-muted: #3c4945;
+    --field: #eeeee4;
+    --post: #33443f;
+    --buoy: #b8340e;
+    --buoy-deep: #842305;
+    --on-buoy: #fffaf2;
+    --shade: rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sky-top: #071114;
+  --sky-low: #1b3237;
+  --sun: #e6ede4;
+  --ink: #dde7df;
+  --water-top: #1f4d4c;
+  --water-deep: #03151a;
+  --foam: #cfe2da;
+  --enamel: #dcddd1;
+  --enamel-shade: #bcbfb2;
+  --enamel-ink: #131f1e;
+  --enamel-muted: #3c4945;
+  --field: #eeeee4;
+  --post: #33443f;
+  --buoy: #b8340e;
+  --buoy-deep: #842305;
+  --on-buoy: #fffaf2;
+  --shade: rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--sky-low);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#sea { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+main {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 2rem 4rem;
+}
+
+/* The enamel sign */
+.board {
+  width: 22rem;
+  max-width: 100%;
+  color: var(--enamel-ink);
+  background: linear-gradient(158deg, var(--field) 0%, var(--enamel) 34%, var(--enamel-shade) 100%);
+  border: 3px solid var(--enamel-ink);
+  border-radius: 6px;
+  outline: 1px solid var(--enamel);
+  box-shadow: 10px 14px 0 -2px var(--shade);
+  padding: 1.25rem 1.4rem 1.2rem;
+}
+.tide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 0.9rem;
+  align-items: end;
+  padding-bottom: 0.9rem;
+  border-bottom: 2px solid var(--enamel-ink);
+}
+.tide-value {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 4rem;
+  line-height: 0.8;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tide-value .unit { font-size: 1.6rem; font-weight: 700; margin-left: 0.15em; }
+.tide-meta { margin: 0; font-size: 0.8rem; line-height: 1.35; color: var(--enamel-muted); font-variant-numeric: tabular-nums; }
+.tide-meta strong { color: var(--enamel-ink); font-weight: 700; }
+
+h2 {
+  margin: 1rem 0 0.7rem;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 1.6rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.row { margin-bottom: 0.75rem; }
+label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.25rem; }
+.control { position: relative; }
+input {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.7rem;
+  font: inherit;
+  color: var(--enamel-ink);
+  background: var(--field);
+  border: 2px solid var(--enamel-ink);
+  border-radius: 3px;
+  box-shadow: inset 0 2px 0 var(--enamel-shade);
+}
+input:hover { background: var(--enamel); }
+input[aria-invalid="true"] { border-color: var(--buoy-deep); }
+#password { padding-right: 4.2rem; }
+.peek {
+  position: absolute; right: 5px; top: 5px; bottom: 5px;
+  min-width: 3.4rem;
+  font: inherit; font-size: 0.8rem; font-weight: 700;
+  color: var(--enamel-ink);
+  background: var(--enamel-shade);
+  border: 0; border-radius: 2px;
+  cursor: pointer;
+}
+.peek:hover { background: var(--enamel); box-shadow: inset 0 0 0 2px var(--enamel-ink); }
+.peek[aria-pressed="true"] { background: var(--enamel-ink); color: var(--enamel); }
+.err { min-height: 1.1rem; margin: 0.2rem 0 0; font-size: 0.8rem; font-weight: 600; color: var(--buoy-deep); }
+
+.actions { display: flex; align-items: center; gap: 1rem; margin-top: 0.2rem; }
+.go {
+  flex: 1 1 auto;
+  height: 3rem;
+  font-family: var(--display); font-weight: 900; font-size: 1.25rem; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--on-buoy);
+  background: var(--buoy);
+  border: 2px solid var(--enamel-ink);
+  border-radius: 3px;
+  box-shadow: inset 0 -5px 0 var(--buoy-deep), inset 0 2px 0 rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+}
+.go:hover { background: var(--buoy-deep); }
+.go:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--buoy-deep); }
+.plain {
+  flex: 0 0 auto;
+  padding: 0.5rem 0;
+  font: inherit; font-size: 0.8rem; font-weight: 700;
+  color: var(--enamel-ink);
+  background: none; border: 0;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px;
+  cursor: pointer;
+}
+.plain:hover { color: var(--buoy-deep); }
+.plain:active { transform: translateY(1px); }
+:focus-visible { outline: 3px solid var(--buoy); outline-offset: 2px; }
+
+.status { min-height: 2.3rem; margin: 0.7rem 0 0; font-size: 0.8rem; font-weight: 600; }
+.status[data-kind="bad"] { color: var(--buoy-deep); }
+.demo { margin: 0.5rem 0 0; padding-top: 0.6rem; border-top: 1px solid var(--enamel-muted); font-size: 0.75rem; color: var(--enamel-muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  input, .peek, .go, .plain { transition: background-color 120ms, transform 90ms, box-shadow 90ms, color 120ms; }
+}
+
+@media (max-width: 959px) {
+  html, body { height: auto; min-height: 100%; }
+  main {
+    height: auto;
+    display: block;
+    padding: calc(56px + 0.69 * min(100vw - 92px, 520px)) 16px 28px 68px;
+  }
+  .board { width: auto; max-width: 24rem; margin-left: auto; box-shadow: 6px 9px 0 -2px var(--shade); padding: 1rem 1.05rem; }
+  .tide-value { font-size: 3.2rem; }
+}
+@media (max-height: 640px) and (min-width: 960px) {
+  .board { padding-top: 0.8rem; padding-bottom: 0.7rem; }
+  h2 { margin-top: 0.7rem; }
+  .status { min-height: 1.2rem; }
+}
+</style>
+</head>
+<body>
+<canvas id="sea" aria-hidden="true"></canvas>
+<main>
+  <h1 class="sr">Saltmarsh, tide tables for sea swimmers</h1>
+  <section class="board" id="board" aria-label="Sign in to Saltmarsh">
+    <div class="tide">
+      <p class="tide-value"><span id="tide-h">2.90</span><span class="unit">m</span></p>
+      <p class="tide-meta"><strong id="tide-dir">Rising</strong>, high water <span id="tide-hw">00:00</span><br>Sample tide, not a forecast</p>
+    </div>
+
+    <form id="signin" novalidate>
+      <h2>Sign in</h2>
+      <div class="row">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" inputmode="email" spellcheck="false" aria-describedby="email-err">
+        <p class="err" id="email-err"></p>
+      </div>
+      <div class="row">
+        <label for="password">Password</label>
+        <div class="control">
+          <input id="password" name="password" type="password" autocomplete="current-password" aria-describedby="password-err">
+          <button class="peek" id="peek" type="button" aria-pressed="false" aria-controls="password">Show</button>
+        </div>
+        <p class="err" id="password-err"></p>
+      </div>
+      <div class="actions">
+        <button class="go" id="go" type="submit">Sign in</button>
+        <button class="plain" id="reset" type="button">Reset password</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="demo">Demo page. Saltmarsh is fictional, and nothing you type here is sent or stored.</p>
+    </form>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const cv = document.getElementById("sea");
+  const ctx = cv.getContext("2d");
+  const off = document.createElement("canvas");
+  const octx = off.getContext("2d");
+  const board = document.getElementById("board");
+  const reduceMq = matchMedia("(prefers-reduced-motion: reduce)");
+  const TOKENS = ["sky-top", "sky-low", "sun", "ink", "water-top", "water-deep", "foam", "enamel", "enamel-shade", "enamel-ink", "post", "buoy"];
+  const tok = {};
+  let W = 0, H = 0, dpr = 1, geo = null, cols = 0, u = [], v = [], raf = 0;
+
+  /* Sample tide: the two main semi-diurnal constituents with their real periods
+     (M2 12.4206 h, S2 12 h) and sample amplitudes. Metres above a sample datum. */
+  const M2 = 12.4206012 * 3600e3, S2 = 12 * 3600e3, TOP = 6;
+  const tide = ms => 2.9 + 1.9 * Math.cos(2 * Math.PI * ms / M2) + 0.6 * Math.cos(2 * Math.PI * ms / S2);
+
+  const hex = s => {
+    s = s.trim().replace("#", "");
+    if (s.length === 3) s = [...s].map(c => c + c).join("");
+    const n = parseInt(s, 16);
+    return [n >> 16 & 255, n >> 8 & 255, n & 255];
+  };
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  function readTokens() {
+    const cs = getComputedStyle(root);
+    for (const k of TOKENS) tok[k] = hex(cs.getPropertyValue("--" + k));
+    tok.display = cs.getPropertyValue("--display").trim();
+  }
+
+  const levelY = m => geo.y0 + (geo.y6 - geo.y0) * (m / TOP);
+
+  function build() {
+    readTokens();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    if (!W || !H) return;
+    cv.width = off.width = Math.round(W * dpr);
+    cv.height = off.height = Math.round(H * dpr);
+    const narrow = W < 960;
+    const sx = narrow ? 14 : 30, sw = narrow ? 38 : 46;
+    const br = board.getBoundingClientRect();
+    const x0 = sx + sw + (narrow ? 20 : 48);
+    const availW = Math.max(120, narrow ? Math.min(W - x0 - 20, 520) : br.left - 56 - x0);
+    const availH = narrow ? 0.69 * availW : H - 150;
+
+    octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    octx.clearRect(0, 0, W, H);
+
+    /* Wordmark: two lines, each fitted to the same width. */
+    const lines = ["SALT", "MARSH"].map(word => {
+      octx.font = `900 100px ${tok.display}`;
+      const m = octx.measureText(word);
+      const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+      const size = availW / w * 100;
+      return { word, size, left: m.actualBoundingBoxLeft * size / 100, cap: m.actualBoundingBoxAscent * size / 100 };
+    });
+    let gap = 0.04 * availW;
+    let total = lines[0].cap + lines[1].cap + gap;
+    if (total > availH) {
+      const k = availH / total;
+      lines.forEach(l => { l.size *= k; l.left *= k; l.cap *= k; });
+      gap *= k; total = availH;
+    }
+    const top = narrow ? 26 : (H - total) / 2;
+    octx.fillStyle = rgba(tok.ink, 1);
+    octx.textBaseline = "alphabetic";
+    let base = top;
+    lines.forEach((l, i) => {
+      base += l.cap + (i ? gap : 0);
+      octx.font = `900 ${l.size}px ${tok.display}`;
+      octx.fillText(l.word, x0 + l.left, base);
+    });
+
+    geo = {
+      narrow, sx, sw, top, total,
+      y6: top + 0.05 * total,
+      y0: Math.min(top + total * 1.09, H - 18),
+      postA: br.left + br.width * 0.16,
+      postB: br.left + br.width * 0.84,
+      mid: br.left + br.width / 2
+    };
+
+    /* Posts under the sign. */
+    for (const px of [geo.postA, geo.postB]) {
+      octx.fillStyle = rgba(tok.post, 1);
+      octx.fillRect(px - 7, br.bottom - 4, 14, H);
+      octx.fillStyle = rgba(tok.foam, 0.22);
+      octx.fillRect(px - 7, br.bottom - 4, 3, H);
+    }
+
+    /* Tide staff: decimetre ticks, numbered metres, alternating metre blocks. */
+    const st = geo.y6 - 30;
+    octx.fillStyle = rgba(tok.enamel, 1);
+    octx.fillRect(sx, st, sw, H);
+    octx.fillStyle = rgba(tok["enamel-shade"], 1);
+    octx.fillRect(sx + sw - 5, st, 5, H);
+    octx.lineWidth = 2;
+    octx.strokeStyle = rgba(tok["enamel-ink"], 1);
+    octx.strokeRect(sx, st, sw, H);
+    for (let m = 0; m < TOP; m++) {
+      octx.fillStyle = rgba(m % 2 ? tok["enamel-ink"] : tok.buoy, 1);
+      octx.fillRect(sx + 3, levelY(m + 1), 6, levelY(m) - levelY(m + 1));
+    }
+    octx.fillStyle = rgba(tok["enamel-ink"], 1);
+    octx.font = `900 ${narrow ? 14 : 17}px ${tok.display}`;
+        for (let i = 0; i <= TOP * 10; i++) {
+      const y = levelY(i / 10);
+      const len = i % 10 === 0 ? sw - 14 : i % 5 === 0 ? 14 : 8;
+      octx.fillRect(sx + sw - 4 - len, y - (i % 10 === 0 ? 1 : 0.5), len, i % 10 === 0 ? 2 : 1);
+      if (i % 10 === 0) octx.fillText(String(i / 10), sx + 13, y - 4);
+    }
+
+    const n = Math.max(24, Math.ceil(W / 8));
+    if (n !== cols) { cols = n; u = new Float32Array(n); v = new Float32Array(n); }
+    draw(performance.now());
+  }
+
+  function impulse(x, amt) {
+    if (reduceMq.matches || !cols) return;
+    const c = Math.round(x / W * (cols - 1));
+    for (let j = -4; j <= 4; j++) {
+      const i = c + j;
+      if (i >= 0 && i < cols) v[i] += amt * Math.exp(-j * j / 5);
+    }
+    start();
+  }
+
+  function step() {
+    for (let i = 0; i < cols; i++) {
+      const l = u[i ? i - 1 : 0], r = u[i < cols - 1 ? i + 1 : i];
+      v[i] = (v[i] + 0.24 * (l + r - 2 * u[i]) - 0.01 * u[i]) * 0.978;
+    }
+    for (let i = 0; i < cols; i++) u[i] = clamp(u[i] + v[i], -34, 34);
+  }
+
+  function draw(now) {
+    if (!geo) return;
+    const t = reduceMq.matches ? 0 : now / 1000;
+    const yw = levelY(tide(Date.now()));
+    const surf = x => {
+      const f = clamp(x / W, 0, 1) * (cols - 1), a = Math.floor(f), b = Math.min(cols - 1, a + 1);
+      return yw + u[a] + (u[b] - u[a]) * (f - a) + Math.sin(x * 0.011 + t * 0.9) * 2.4 + Math.sin(x * 0.029 - t * 1.5) * 1.2;
+    };
+    const tracePath = () => { for (let x = 0; x <= W + 6; x += 6) ctx.lineTo(x, surf(x)); };
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+
+    /* Sky and the low sun. */
+    let g = ctx.createLinearGradient(0, 0, 0, Math.max(yw, 60));
+    g.addColorStop(0, rgba(tok["sky-top"], 1));
+    g.addColorStop(1, rgba(tok["sky-low"], 1));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    const sunX = W * 0.22, sunY = Math.max(30, geo.top * 0.5);
+    g = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, H * 0.6);
+    g.addColorStop(0, rgba(tok.sun, 0.75));
+    g.addColorStop(1, rgba(tok.sun, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = rgba(tok.sun, 1);
+    ctx.beginPath(); ctx.arc(sunX, sunY, geo.narrow ? 9 : 17, 0, 7); ctx.fill();
+
+    /* Everything above the surface, drawn straight. */
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, surf(0)); tracePath(); ctx.lineTo(W, 0); ctx.closePath(); ctx.clip();
+    ctx.drawImage(off, 0, 0, W, H);
+    ctx.restore();
+
+    /* Everything below it, seen through the water. */
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, surf(0)); tracePath(); ctx.lineTo(W, H); ctx.closePath(); ctx.clip();
+    const depth = Math.max(1, H - yw);
+    g = ctx.createLinearGradient(0, yw - 30, 0, H);
+    g.addColorStop(0, rgba(tok["water-top"], 1));
+    g.addColorStop(1, rgba(tok["water-deep"], 1));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    const y1 = Math.max(0, Math.floor(yw - 40));
+    for (let y = y1; y < H; y += 2) {
+      const d = Math.max(0, y - yw);
+      const dx = Math.sin(y * 0.052 + t * 1.3) * Math.min(5, 1 + d * 0.03) + Math.sin(y * 0.017 - t * 0.7) * 1.2;
+      ctx.globalAlpha = 0.92 - 0.6 * Math.min(1, d / depth);
+      ctx.drawImage(off, 0, y * dpr, off.width, 2 * dpr, dx, y, W, 2);
+    }
+    ctx.globalAlpha = 1;
+    g = ctx.createLinearGradient(0, yw, 0, H);
+    g.addColorStop(0, rgba(tok["water-top"], 0.22));
+    g.addColorStop(1, rgba(tok["water-deep"], 0.62));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    /* Shafts of sun, slanting away from the upper left. */
+    g = ctx.createLinearGradient(0, yw, 0, H);
+    g.addColorStop(0, rgba(tok.foam, 0.2));
+    g.addColorStop(1, rgba(tok.foam, 0));
+    ctx.fillStyle = g;
+    for (let k = 0; k < 6; k++) {
+      const bx = (k * 0.19 + 0.02) * W + Math.sin(t * 0.13 + k * 1.7) * 36;
+      const wd = 26 + (k % 3) * 22, sl = depth * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(bx, yw - 8); ctx.lineTo(bx + wd, yw - 8); ctx.lineTo(bx + wd * 1.7 + sl, H); ctx.lineTo(bx + sl, H);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    /* The surface itself: a bright line, lit most on the sun's side. */
+    g = ctx.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, rgba(tok.foam, 1));
+    g.addColorStop(1, rgba(tok.foam, 0.55));
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-6, surf(0)); tracePath(); ctx.stroke();
+    ctx.strokeStyle = rgba(tok.foam, 0.22);
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    for (let x = 0; x <= W + 6; x += 6) ctx.lineTo(x, surf(x) + 5);
+    ctx.stroke();
+
+    /* Index mark against the staff. */
+    const ix = geo.sx + geo.sw + 4;
+    ctx.fillStyle = rgba(tok.buoy, 1);
+    ctx.strokeStyle = rgba(tok["enamel-ink"], 1);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(ix, yw); ctx.lineTo(ix + 13, yw - 8); ctx.lineTo(ix + 13, yw + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+  function frame(now) {
+    raf = 0;
+    step();
+    draw(now);
+    if (!reduceMq.matches && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf && !reduceMq.matches && !document.hidden) raf = requestAnimationFrame(frame); }
+
+  /* Tide read-out on the sign. */
+  const elH = document.getElementById("tide-h"), elDir = document.getElementById("tide-dir"), elHw = document.getElementById("tide-hw");
+  function readout() {
+    const now = Date.now(), min = 60e3;
+    elH.textContent = tide(now).toFixed(2);
+    const rising = tide(now + min) > tide(now);
+    elDir.textContent = rising ? "Rising" : "Falling";
+    let ts = now, prev = tide(now), was = rising;
+    for (let i = 0; i < 26 * 60; i++) {
+      ts += min;
+      const h = tide(ts), up = h > prev;
+      if (was && !up) { ts -= min; break; }
+      was = up; prev = h;
+    }
+    elHw.textContent = new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (reduceMq.matches) draw(0);
+  }
+
+  /* Form: checked in the page, sent nowhere. */
+  const form = document.getElementById("signin");
+  const email = document.getElementById("email"), pass = document.getElementById("password");
+  const status = document.getElementById("status"), peek = document.getElementById("peek");
+  const setErr = (input, msg) => {
+    document.getElementById(input.id + "-err").textContent = msg;
+    if (msg) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+    return !msg;
+  };
+  const say = (msg, kind) => { status.textContent = msg; status.dataset.kind = kind || ""; };
+  const checkEmail = () => {
+    const val = email.value.trim();
+    if (!val) return setErr(email, "Enter your email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) return setErr(email, "Use the form name@example.com.");
+    return setErr(email, "");
+  };
+  const checkPass = () => {
+    if (!pass.value) return setErr(pass, "Enter your password.");
+    if (pass.value.length < 8) return setErr(pass, "Passwords are 8 characters or more.");
+    return setErr(pass, "");
+  };
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const okE = checkEmail(), okP = checkPass();
+    if (!okE || !okP) {
+      say("Fix the marked field" + (!okE && !okP ? "s" : "") + " and try again.", "bad");
+      (okE ? pass : email).focus();
+      return;
+    }
+    say("Those details pass the checks. This is a demo, so no account was opened and nothing was sent.");
+    if (geo) { impulse(geo.postA, 11); impulse(geo.postB, 11); impulse(geo.mid, -7); }
+  });
+  document.getElementById("reset").addEventListener("click", () => {
+    if (!checkEmail()) { say("Enter your email first.", "bad"); email.focus(); return; }
+    say("A reset link would go to that address. This is a demo, so no email was sent.");
+  });
+  peek.addEventListener("click", () => {
+    const show = pass.type === "password";
+    pass.type = show ? "text" : "password";
+    peek.setAttribute("aria-pressed", String(show));
+    peek.textContent = show ? "Hide" : "Show";
+  });
+  for (const input of [email, pass]) {
+    input.addEventListener("input", () => {
+      if (input.hasAttribute("aria-invalid")) (input === email ? checkEmail : checkPass)();
+      if (geo) impulse(input === email ? geo.postA : geo.postB, 1.6);
+    });
+  }
+
+  /* The water answers the pointer. */
+  let lastX = null, lastY = null;
+  window.addEventListener("pointermove", e => {
+    if (!geo || lastX === null) { lastX = e.clientX; lastY = e.clientY; return; }
+    const yw = levelY(tide(Date.now()));
+    const near = Math.exp(-Math.pow((e.clientY - yw) / 120, 2));
+    const amt = clamp((e.clientY - lastY) * 0.16 + Math.abs(e.clientX - lastX) * 0.04, -4, 4) * near;
+    lastX = e.clientX; lastY = e.clientY;
+    if (Math.abs(amt) > 0.05) impulse(e.clientX, amt);
+  }, { passive: true });
+
+  let pending = 0;
+  const rebuild = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; build(); }); };
+  window.addEventListener("resize", rebuild);
+  window.addEventListener("scroll", rebuild, { passive: true });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rebuild);
+  reduceMq.addEventListener("change", () => { build(); start(); });
+  new MutationObserver(rebuild).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  document.addEventListener("visibilitychange", start);
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('900 100px "Big Shoulders Display"').then(rebuild, () => {});
+    document.fonts.ready.then(rebuild);
+  }
+
+  build();
+  readout();
+  setInterval(readout, 20e3);
+  start();
+})();
+</script>
+</body>
+</html>

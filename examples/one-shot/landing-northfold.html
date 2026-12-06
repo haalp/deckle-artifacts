@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northfold Folding Kits</title>
+<!-- material: one square of kami on a green cutting mat. White on one face, dyed on the other, matt, with grain;
+               every folded layer has thickness you can see because it drops its own shadow on the layer below
+     light:    one lamp, upper left. A flap in mid-fold goes bright as it turns to the lamp, dark as it turns away,
+               and its shadow on the mat lengthens with its height
+     bold:     the landing page has no product photograph and no section stack: the whole window is the mat,
+               and the sheet really folds, crease by crease, into the model the selected kit teaches
+     at rest:  the cup is two creases in and the third flap is held a quarter open, lit, shadow on the mat -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Language: "cutting mat". Printed vinyl ground with a true millimetre grid, one sheet of kami, one lamp.
+     Layout: the mat is the window; the sheet takes the right seven twelfths, the pitch is printed on the mat
+     at the left, one strip of controls along the bottom. Single theme on purpose: the mat is the mat. */
+  color-scheme: dark;
+  --mat: #123a30;
+  --mat-lit: #1d5646;
+  --mat-deep: #0a251f;
+  --mat-ink: #cfe3a4;
+  --sheet: #f5f2e9;
+  --ink: #17201c;
+  --kami-cup: #e9562b;
+  --kami-dog: #f1b42a;
+  --kami-helmet: #2a66c8;
+  --kami: var(--kami-cup);
+  --shade: #04110d;
+  --display: "Archivo", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --gutter: clamp(1rem, 3.4vw, 3.25rem);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--mat);
+  color: var(--sheet);
+  font-family: var(--body);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.mat {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+#matc { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* pitch, printed on the mat */
+.pitch {
+  position: relative;
+  grid-column: 1; grid-row: 1;
+  display: flex; flex-direction: column;
+  padding: 1.75rem 0 1.5rem var(--gutter);
+  min-height: 0;
+}
+.mark {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-family: var(--display); font-stretch: 112%; font-weight: 700;
+  font-size: 1rem; letter-spacing: 0.16em; text-transform: uppercase;
+}
+.mark svg { width: 1.35rem; height: 1.35rem; flex: none; }
+.mark small { font-family: var(--body); font-weight: 400; font-size: 0.6875rem; letter-spacing: 0.04em; text-transform: none; color: var(--mat-ink); }
+h1 {
+  margin: auto 0 0;
+  font-family: var(--display);
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: min(9.4vw, 17.5vh);
+  line-height: 0.84;
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+}
+h1 span { display: block; width: max-content; white-space: nowrap; }
+h1 .model { color: var(--kami); }
+.lede { max-width: 31rem; margin: 1.5rem 0 0; color: var(--sheet); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.4rem; margin-top: 1.4rem; }
+.go {
+  font: 500 0.875rem/1 var(--body);
+  color: var(--ink); background: var(--sheet);
+  border: 0; border-radius: 0;
+  padding: 0.95rem 1.2rem 0.9rem;
+  min-width: 15.5rem; text-align: left;
+  box-shadow: 3px 4px 0 var(--shade);
+  cursor: pointer;
+  display: inline-flex; justify-content: space-between; gap: 1rem;
+}
+.go::after { content: "\2192"; }
+.go:hover { background: var(--mat-ink); }
+.go:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--shade); }
+.dl { color: var(--sheet); text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
+.dl:hover { color: var(--mat-ink); }
+.dl small { display: inline-block; color: var(--mat-ink); font-size: 0.6875rem; margin-left: 0.7em; }
+.fine { margin: auto 0 0; padding-top: 1.25rem; font-size: 0.6875rem; color: var(--mat-ink); max-width: 34rem; }
+
+/* the sheet */
+.sheetcell { position: relative; grid-column: 2; grid-row: 1; min-height: 0; }
+#paper { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+#paper:active { cursor: grabbing; }
+
+/* one strip of everything else */
+.strip {
+  position: relative;
+  grid-column: 1 / -1; grid-row: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem 2.5rem;
+  padding: 0.9rem var(--gutter) 1rem;
+  background: rgba(10, 37, 31, 0.86);
+  border-top: 1px solid rgba(207, 227, 164, 0.28);
+}
+.lab { font-size: 0.6875rem; color: var(--mat-ink); letter-spacing: 0.04em; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; align-items: center; gap: 0.8rem; }
+legend { float: left; padding: 0; margin-right: 0.8rem; }
+.seg { display: flex; border: 1px solid rgba(207, 227, 164, 0.5); }
+.seg label { position: relative; display: block; cursor: pointer; }
+.seg label + label { border-left: 1px solid rgba(207, 227, 164, 0.5); }
+.seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.seg span { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.85rem 0.5rem; white-space: nowrap; }
+.seg span::before { content: ""; width: 0.6rem; height: 0.6rem; background: var(--chip); transform: rotate(45deg); flex: none; }
+.seg label:hover span { background: rgba(207, 227, 164, 0.12); }
+.seg input:checked + span { background: var(--sheet); color: var(--ink); }
+.seg input:active + span { background: var(--mat-ink); color: var(--ink); }
+.seg input:focus-visible + span { outline: 2px solid var(--mat-ink); outline-offset: 3px; }
+
+.scrub { display: grid; grid-template-columns: auto minmax(0, 1fr) 15.5rem; align-items: center; gap: 1rem; min-width: 0; }
+.rail { position: relative; padding: 0 8px; }
+.rail::before {
+  content: ""; position: absolute; left: 8px; right: 7px; top: 50%; height: 11px; margin-top: -5px;
+  background: repeating-linear-gradient(90deg, var(--mat-ink) 0 1px, transparent 1px calc(100% / var(--n, 5)));
+  border-right: 1px solid var(--mat-ink);
+  opacity: 0.75; pointer-events: none;
+}
+input[type="range"] { -webkit-appearance: none; appearance: none; display: block; width: calc(100% + 16px); margin: 0 -8px; height: 2rem; background: transparent; cursor: ew-resize; position: relative; }
+input[type="range"]::-webkit-slider-runnable-track { height: 1px; background: var(--mat-ink); }
+input[type="range"]::-moz-range-track { height: 1px; background: var(--mat-ink); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -8px; background: var(--kami); border: 2px solid var(--sheet); transform: rotate(45deg); box-shadow: 2px 2px 0 var(--shade); }
+input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 0; background: var(--kami); border: 2px solid var(--sheet); transform: rotate(45deg); box-shadow: 2px 2px 0 var(--shade); }
+input[type="range"]:focus-visible { outline: 2px solid var(--mat-ink); outline-offset: 2px; }
+output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.read { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.read b { display: block; font-weight: 500; font-size: 0.875rem; }
+.cp { display: flex; align-items: center; gap: 0.7rem; }
+.cp svg { width: 3.4rem; height: 3.4rem; flex: none; overflow: visible; }
+.cp .lab { max-width: 5.5rem; line-height: 1.35; }
+button:focus-visible, a:focus-visible, #paper:focus-visible { outline: 2px solid var(--mat-ink); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .go { transition: transform 90ms ease-out, box-shadow 90ms ease-out, background-color 120ms; }
+  .seg span { transition: background-color 120ms, color 120ms; }
+}
+
+@media (max-width: 1180px) and (min-width: 961px) {
+  .strip { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .cp { display: none; }
+  .scrub { grid-template-columns: auto minmax(0, 1fr); }
+  .scrub output { grid-column: 1 / -1; }
+}
+@media (max-width: 960px) {
+  html, body, .mat { height: auto; }
+  .mat { display: block; overflow: visible; }
+  .pitch { padding: 1.25rem var(--gutter) 0; }
+  h1 { margin-top: 2.25rem; font-size: min(21vw, 9rem); }
+  .fine { margin-top: 1.25rem; padding-top: 0; }
+  .sheetcell { aspect-ratio: 1 / 1; max-height: 34rem; margin: 0 auto; }
+  .strip { display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; }
+  fieldset { flex-wrap: wrap; }
+  .scrub { grid-template-columns: auto minmax(0, 1fr); }
+  .scrub output { grid-column: 1 / -1; }
+  .read { text-align: left; }
+  .go { min-width: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+<main class="mat">
+  <canvas id="matc" aria-hidden="true"></canvas>
+
+  <section class="pitch">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 23 12 12 23 1 12Z" fill="var(--sheet)"/><path d="M12 1 23 12H1Z" fill="var(--kami)"/></svg>
+      Northfold <small>paper-folding kits</small>
+    </div>
+    <h1 id="head" aria-live="polite"><span id="hCount">Five folds</span><span>make a</span><span class="model" id="hModel">cup.</span></h1>
+    <p class="lede">Each Northfold kit is a flat box of 150&nbsp;mm kami, a bone folder and a printed crease pattern for one model. Drag the sheet to try the first three here.</p>
+    <div class="acts">
+      <button class="go" id="go" type="button">Fold crease 3 of 5</button>
+      <a class="dl" id="dl" href="#" download="northfold-cup-crease-pattern.svg">Download the crease pattern</a>
+    </div>
+    <p class="fine">Northfold is a fictional studio and this is a sample page. Kit contents are sample copy and nothing here is for sale.</p>
+  </section>
+
+  <div class="sheetcell" id="cell">
+    <canvas id="paper" role="img" tabindex="0" aria-label="A square sheet of paper being folded"></canvas>
+  </div>
+
+  <footer class="strip">
+    <fieldset>
+      <legend class="lab">Kit</legend>
+      <div class="seg" id="kits">
+        <label style="--chip: var(--kami-cup)"><input type="radio" name="kit" id="kit-cup" value="0" checked><span>01 Cup</span></label>
+        <label style="--chip: var(--kami-dog)"><input type="radio" name="kit" id="kit-dog" value="1"><span>02 Dog</span></label>
+        <label style="--chip: var(--kami-helmet)"><input type="radio" name="kit" id="kit-helmet" value="2"><span>03 Helmet</span></label>
+      </div>
+    </fieldset>
+    <div class="scrub">
+      <label class="lab" for="fold">Fold</label>
+      <div class="rail" id="rail"><input type="range" id="fold" min="0" max="5" step="0.01" value="2.24"></div>
+      <output id="foldOut" for="fold">Crease 3 of 5 · valley · 43°</output>
+    </div>
+    <div class="read" aria-live="off"><b id="size">–</b><span class="lab" id="thick">–</span></div>
+    <div class="cp">
+      <svg id="cp" viewBox="-1.08 -1.08 2.16 2.16" role="img" aria-label="Crease pattern so far"></svg>
+      <span class="lab">Crease pattern so far</span>
+    </div>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var css = getComputedStyle(document.documentElement);
+  function tok(name) {
+    var v = css.getPropertyValue(name).trim();
+    if (v.indexOf("var(") === 0) return tok(v.slice(4, -1).trim());
+    var n = parseInt(v.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgb(c, m, a) {
+    m = m == null ? 1 : m;
+    var f = function (x) { return Math.max(0, Math.min(255, Math.round(x * m))); };
+    return "rgba(" + f(c[0]) + "," + f(c[1]) + "," + f(c[2]) + "," + (a == null ? 1 : a) + ")";
+  }
+  var C = { mat: tok("--mat"), lit: tok("--mat-lit"), deep: tok("--mat-deep"), matInk: tok("--mat-ink"),
+            sheet: tok("--sheet"), ink: tok("--ink"), shade: tok("--shade") };
+
+  /* ---- models. Units: the sheet is a diamond with half-diagonal 1, so 1 unit = 150 / sqrt(2) mm. y runs down.
+     Each fold: a line through a and b, a point on the side that moves, V(alley) or M(ountain),
+     and optionally which layers: the top n layers lying under a point. ---- */
+  var MM = 150 / Math.SQRT2;
+  var k1 = Math.SQRT2 - 1, k2 = 2 - Math.SQRT2, k3 = 3 - 2 * Math.SQRT2;
+  var MODELS = [
+    { id: "cup", name: "cup", kami: "--kami-cup", rest: 2.24, folds: [
+      { a: [-1, 0], b: [1, 0], move: [0, 1], type: "V" },
+      { a: [-k3, 0], b: [-k1, -k2], move: [-1, 0], type: "V" },
+      { a: [k3, 0], b: [k1, -k2], move: [1, 0], type: "V" },
+      { a: [-k1, -k2], b: [k1, -k2], move: [0, -1], type: "V", pick: [{ at: [0, -0.8], n: 1 }] },
+      { a: [-k1, -k2], b: [k1, -k2], move: [0, -1], type: "M" }
+    ] },
+    { id: "dog", name: "dog", kami: "--kami-dog", rest: 1.2, folds: [
+      { a: [-1, 0], b: [1, 0], move: [0, -1], type: "V" },
+      { a: [-0.35, 0], b: [-0.8, 0.2], move: [-1, 0], type: "V" },
+      { a: [0.35, 0], b: [0.8, 0.2], move: [1, 0], type: "V" },
+      { a: [-1, 0.8], b: [1, 0.8], move: [0, 1], type: "M" }
+    ] },
+    { id: "helmet", name: "helmet", kami: "--kami-helmet", rest: 3.22, folds: [
+      { a: [-1, 0], b: [1, 0], move: [0, -1], type: "V" },
+      { a: [0, 0], b: [-0.5, 0.5], move: [-1, 0], type: "V" },
+      { a: [0, 0], b: [0.5, 0.5], move: [1, 0], type: "V" },
+      { a: [-1, 0.5], b: [1, 0.5], move: [0, 1], type: "V", pick: [{ at: [-0.2, 0.75], n: 2 }, { at: [0.2, 0.75], n: 2 }] },
+      { a: [0, 0.5], b: [-0.17, 0.17], move: [0, 0], type: "V", pick: [{ at: [-0.05, 0.12], n: 2 }] },
+      { a: [0, 0.5], b: [0.17, 0.17], move: [0, 0], type: "V", pick: [{ at: [0.05, 0.12], n: 2 }] },
+      { a: [-1, 0.6], b: [1, 0.6], move: [0, 1], type: "V", pick: [{ at: [0, 0.9], n: 1 }] },
+      { a: [-1, 0.5], b: [1, 0.5], move: [0, 1], type: "V", pick: [{ at: [0, 0.55], n: 2 }] },
+      { a: [-1, 0.5], b: [1, 0.5], move: [0, 1], type: "M" }
+    ] }
+  ];
+  var WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+  /* ---- flat-folding engine ---- */
+  var EPS = 1e-9;
+  function area(p) { var s = 0; for (var i = 0; i < p.length; i++) { var q = p[(i + 1) % p.length]; s += p[i][0] * q[1] - q[0] * p[i][1]; } return Math.abs(s) / 2; }
+  function dist(p, A, n) { var d = (p[0] - A[0]) * n[0] + (p[1] - A[1]) * n[1]; return Math.abs(d) < EPS ? 0 : d; }
+  function clip(poly, A, n, s) {
+    var out = [];
+    for (var i = 0; i < poly.length; i++) {
+      var p = poly[i], q = poly[(i + 1) % poly.length], dp = dist(p, A, n) * s, dq = dist(q, A, n) * s;
+      if (dp >= 0) out.push(p);
+      if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) { var t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    }
+    return out.length > 2 && area(out) > 1e-7 ? out : null;
+  }
+  function contains(poly, pt) {
+    var pos = false, neg = false;
+    for (var i = 0; i < poly.length; i++) {
+      var p = poly[i], q = poly[(i + 1) % poly.length];
+      var c = (q[0] - p[0]) * (pt[1] - p[1]) - (q[1] - p[1]) * (pt[0] - p[0]);
+      if (c > 1e-7) pos = true; else if (c < -1e-7) neg = true;
+    }
+    return !(pos && neg);
+  }
+  function refl(p, A, n) { var d = (p[0] - A[0]) * n[0] + (p[1] - A[1]) * n[1]; return [p[0] - 2 * d * n[0], p[1] - 2 * d * n[1]]; }
+  function mapM(m, p) { return [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]; }
+  function invM(m, p) { var det = m[0] * m[3] - m[1] * m[2], x = p[0] - m[4], y = p[1] - m[5]; return [(m[3] * x - m[2] * y) / det, (-m[1] * x + m[0] * y) / det]; }
+  function reflM(m, A, n) {
+    var o = refl(mapM(m, [0, 0]), A, n), x = refl(mapM(m, [1, 0]), A, n), y = refl(mapM(m, [0, 1]), A, n);
+    return [x[0] - o[0], x[1] - o[1], y[0] - o[0], y[1] - o[1], o[0], o[1]];
+  }
+  function foldStep(layers, op) {
+    var A = op.a, dx = op.b[0] - A[0], dy = op.b[1] - A[1], len = Math.hypot(dx, dy);
+    var n = [-dy / len, dx / len], t = [dx / len, dy / len];
+    if ((op.move[0] - A[0]) * n[0] + (op.move[1] - A[1]) * n[1] < 0) n = [-n[0], -n[1]];
+    var picked = null;
+    if (op.pick) {
+      picked = {};
+      op.pick.forEach(function (pk) {
+        var left = pk.n;
+        for (var i = layers.length - 1; i >= 0 && left > 0; i--) if (contains(layers[i].poly, pk.at)) { picked[i] = true; left--; }
+      });
+    }
+    var stay = [], moving = [], creases = [], lo = Infinity, hi = -Infinity, far = 0;
+    layers.forEach(function (L, i) {
+      if (picked && !picked[i]) { stay.push(L); return; }
+      var s = clip(L.poly, A, n, -1), mv = clip(L.poly, A, n, 1);
+      if (s) stay.push({ poly: s, face: L.face, m: L.m });
+      if (mv) {
+        moving.push({ poly: mv, face: L.face, m: L.m });
+        var on = [];
+        mv.forEach(function (p) {
+          var d = dist(p, A, n); if (d > far) far = d;
+          if (d === 0) { on.push(p); var u = (p[0] - A[0]) * t[0] + (p[1] - A[1]) * t[1]; if (u < lo) lo = u; if (u > hi) hi = u; }
+        });
+        if (s && on.length >= 2) creases.push({ a: invM(L.m, on[0]), b: invM(L.m, on[on.length - 1]), type: (op.type === "V") === L.face ? "V" : "M" });
+      }
+    });
+    var turned = moving.map(function (L) {
+      return { poly: L.poly.map(function (p) { return refl(p, A, n); }), face: !L.face, m: reflM(L.m, A, n) };
+    }).reverse();
+    return { A: A, n: n, t: t, type: op.type, stay: stay, moving: moving, far: far || 1, lo: lo, hi: hi, creases: creases,
+             after: op.type === "V" ? stay.concat(turned) : turned.concat(stay) };
+  }
+  MODELS.forEach(function (M) {
+    var layers = [{ poly: [[0, -1], [1, 0], [0, 1], [-1, 0]], face: true, m: [1, 0, 0, 1, 0, 0] }];
+    M.states = [layers]; M.steps = [];
+    M.folds.forEach(function (op) { var r = foldStep(layers, op); M.steps.push(r); layers = r.after; M.states.push(layers); });
+    M.N = M.folds.length;
+    M.stats = M.states.map(function (ls) {
+      var x0 = 9, x1 = -9, y0 = 9, y1 = -9, thick = 1;
+      ls.forEach(function (L) {
+        var cx = 0, cy = 0;
+        L.poly.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); cx += p[0]; cy += p[1]; });
+        var c = [cx / L.poly.length, cy / L.poly.length], k = 0;
+        ls.forEach(function (o) { if (contains(o.poly, c)) k++; });
+        thick = Math.max(thick, k);
+      });
+      return { w: Math.round((x1 - x0) * MM), h: Math.round((y1 - y0) * MM), thick: thick, c: [(x0 + x1) / 2, (y0 + y1) / 2], z: Math.max(1, Math.min(1.8, 1.72 / Math.max(x1 - x0, y1 - y0))) };
+    });
+  });
+
+  /* ---- state ---- */
+  var model = MODELS[0], p = model.rest, target = p, vel = 0, raf = 0;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var paper = $("paper"), pctx = paper.getContext("2d"), matc = $("matc"), mctx = matc.getContext("2d"), cell = $("cell");
+  var geo = { w: 1, h: 1, cx: 0, cy: 0, u: 1, dpr: 1 };
+  var LIGHT = [-0.42, -0.55, 0.72], AWAY = [0.61, 0.79];
+  var kami = tok(model.kami);
+
+  var grain = (function () {
+    var c = document.createElement("canvas"); c.width = c.height = 160;
+    var g = c.getContext("2d"), d = g.createImageData(160, 160);
+    for (var i = 0; i < d.data.length; i += 4) { var v = Math.random(); d.data[i] = d.data[i + 1] = d.data[i + 2] = v > 0.5 ? 255 : 0; d.data[i + 3] = Math.random() * 20; }
+    g.putImageData(d, 0, 0);
+    /* a few long fibres */
+    g.strokeStyle = "rgba(255,255,255,0.10)"; g.lineWidth = 0.6;
+    for (var j = 0; j < 26; j++) { var x = Math.random() * 160, y = Math.random() * 160, a = Math.random() * 6.28; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke(); }
+    return c;
+  })();
+
+  /* ---- drawing ---- */
+  var view = [0, 0], zoom = 1, matKey = "";
+  function X(pt) { return [geo.cx + (pt[0] - view[0]) * geo.u * zoom, geo.cy + (pt[1] - view[1]) * geo.u * zoom]; }
+  function path(ctx, pts) { ctx.beginPath(); pts.forEach(function (q, i) { var s = X(q); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); }); ctx.closePath(); }
+  function face(pts, isWhite, bright, lift) {
+    var base = isWhite ? C.sheet : kami, g = pctx.createLinearGradient(geo.cx - geo.u, geo.cy - geo.u, geo.cx + geo.u, geo.cy + geo.u);
+    g.addColorStop(0, rgb(base, bright * 1.05)); g.addColorStop(1, rgb(base, bright * 0.88));
+    pctx.save();
+    pctx.shadowColor = rgb(C.shade, 1, 0.5 - 0.25 * lift);
+    pctx.shadowBlur = (7 + 16 * lift) * geo.dpr; pctx.shadowOffsetX = (2 + 3 * lift) * geo.dpr; pctx.shadowOffsetY = (3 + 4 * lift) * geo.dpr;
+    path(pctx, pts); pctx.fillStyle = g; pctx.fill();
+    pctx.restore();
+    path(pctx, pts); pctx.lineWidth = 1; pctx.strokeStyle = rgb(C.ink, 1, 0.2); pctx.stroke();
+    /* the lamp catches the upper-left edges */
+    pctx.save(); path(pctx, pts); pctx.clip(); pctx.translate(1, 1.2); path(pctx, pts); pctx.strokeStyle = "rgba(255,255,255,0.35)"; pctx.lineWidth = 1; pctx.stroke(); pctx.restore();
+  }
+  function castShadow(pts, strength) {
+    if (strength < 0.01) return;
+    var off = 4000;
+    pctx.save();
+    pctx.shadowColor = rgb(C.shade, 1, 0.5 * strength); pctx.shadowBlur = (6 + 20 * strength) * geo.dpr;
+    pctx.shadowOffsetX = off * geo.dpr; pctx.shadowOffsetY = 0;
+    pctx.beginPath(); pts.forEach(function (q, i) { if (i) pctx.lineTo(q[0] - off, q[1]); else pctx.moveTo(q[0] - off, q[1]); }); pctx.closePath();
+    pctx.fillStyle = rgb(C.shade); pctx.fill();
+    pctx.restore();
+  }
+  function creaseLine(st, onPaper) {
+    if (!isFinite(st.lo)) return;
+    var e = onPaper ? 0 : 0.07, a = [st.A[0] + st.t[0] * (st.lo - e), st.A[1] + st.t[1] * (st.lo - e)], b = [st.A[0] + st.t[0] * (st.hi + e), st.A[1] + st.t[1] * (st.hi + e)];
+    var sa = X(a), sb = X(b);
+    pctx.save();
+    if (onPaper) pctx.globalCompositeOperation = "source-atop";
+    pctx.setLineDash(st.type === "V" ? [9, 6] : [13, 5, 2, 5, 2, 5]);
+    pctx.lineWidth = 1.5; pctx.strokeStyle = onPaper ? rgb(C.ink, 1, 0.8) : rgb(C.matInk, 1, 0.9);
+    pctx.beginPath(); pctx.moveTo(sa[0], sa[1]); pctx.lineTo(sb[0], sb[1]); pctx.stroke();
+    pctx.restore();
+  }
+  function draw() {
+    var N = model.N, k = Math.min(Math.floor(p + 1e-6), N - 1), f = Math.max(0, Math.min(1, p - k));
+    pctx.setTransform(geo.dpr, 0, 0, geo.dpr, 0, 0);
+    pctx.clearRect(0, 0, geo.w, geo.h);
+    var st = model.steps[k], e = f * f * (3 - 2 * f), c0 = model.stats[k].c, c1 = model.stats[k + 1].c;
+    /* the camera follows the model and moves in as it gets smaller; the mat's grid moves with it, so the scale stays true */
+    view = [c0[0] + (c1[0] - c0[0]) * e, c0[1] + (c1[1] - c0[1]) * e];
+    zoom = model.stats[k].z + (model.stats[k + 1].z - model.stats[k].z) * e;
+    var key = view[0].toFixed(4) + view[1].toFixed(4) + zoom.toFixed(4);
+    if (key !== matKey) { matKey = key; drawMat(false); }
+    if (f < 1) creaseLine(st, false);
+    if (f <= 0.0005 || f >= 0.9995) {
+      model.states[f >= 0.9995 ? k + 1 : k].forEach(function (L) { face(L.poly, L.face, 1, 0); });
+    } else {
+      var th = f * Math.PI, c = Math.cos(th), s = Math.sin(th), nl = st.n[0] * LIGHT[0] + st.n[1] * LIGHT[1];
+      var bright = (th < Math.PI / 2 ? (c * LIGHT[2] - s * nl) : (-c * LIGHT[2] + s * nl)) / LIGHT[2];
+      bright = Math.max(0.5, Math.min(1.22, bright));
+      var tx = function (q) { var d = dist(q, st.A, st.n); return [q[0] - st.n[0] * d * (1 - c) - AWAY[0] * d * s * 0.05, q[1] - st.n[1] * d * (1 - c) - AWAY[1] * d * s * 0.05]; };
+      var order = th < Math.PI / 2 ? st.moving : st.moving.slice().reverse();
+      var flaps = function () { order.forEach(function (L) { face(L.poly.map(tx), th < Math.PI / 2 ? L.face : !L.face, bright, st.type === "V" ? s : 0); }); };
+      if (st.type === "V") {
+        st.stay.forEach(function (L) { face(L.poly, L.face, 1, 0); });
+        st.moving.forEach(function (L) {
+          castShadow(L.poly.map(function (q) { var d = dist(q, st.A, st.n), b = tx(q), sc = X([b[0] + AWAY[0] * d * s * 0.42, b[1] + AWAY[1] * d * s * 0.42]); return sc; }), s);
+        });
+        flaps();
+      } else {
+        bright = Math.min(bright, 1) * (1 - 0.25 * s);
+        flaps();
+        st.stay.forEach(function (L) { face(L.poly, L.face, 1, 0.5 * s); });
+      }
+    }
+    /* grain belongs to the paper only */
+    pctx.save(); pctx.globalCompositeOperation = "source-atop"; pctx.globalAlpha = 0.55; pctx.fillStyle = pctx.createPattern(grain, "repeat"); pctx.fillRect(0, 0, geo.w, geo.h); pctx.restore();
+    if (f < 0.9995 && f < 0.5) creaseLine(st, true);
+  }
+  function drawMat(sized) {
+    var r = matc.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), w = r.width, h = r.height;
+    if (sized) { matc.width = Math.round(w * dpr); matc.height = Math.round(h * dpr); }
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var cr = cell.getBoundingClientRect(), o = X([0, 0]), lx = cr.left - r.left + geo.cx, ly = cr.top - r.top + geo.cy, cx = cr.left - r.left + o[0], cy = cr.top - r.top + o[1], s = geo.u * zoom * Math.SQRT2 / 150, wide = w > 960;
+    mctx.fillStyle = rgb(C.mat); mctx.fillRect(0, 0, w, h);
+    var g = mctx.createRadialGradient(lx - geo.u * 0.9, ly - geo.u * 1.1, 0, lx - geo.u * 0.9, ly - geo.u * 1.1, Math.max(w, h) * 0.95);
+    g.addColorStop(0, rgb(C.lit, 1, 0.95)); g.addColorStop(0.45, rgb(C.mat, 1, 0.6)); g.addColorStop(1, rgb(C.deep, 1, 0.95));
+    mctx.fillStyle = g; mctx.fillRect(0, 0, w, h);
+    mctx.save(); mctx.globalAlpha = 0.5; mctx.fillStyle = mctx.createPattern(grain, "repeat"); mctx.fillRect(0, 0, w, h); mctx.restore();
+    /* true millimetre grid: a line every 10 mm, heavier every 50 mm, set from the sheet's own 150 mm */
+    var step = 10 * s, kx0 = Math.ceil(-cx / step), ky0 = Math.ceil(-cy / step), bottom = wide ? cr.bottom - r.top : h;
+    mctx.font = "500 10px " + css.getPropertyValue("--body"); mctx.textBaseline = "alphabetic";
+    for (var k = kx0; cx + k * step < w; k++) {
+      var x = Math.round(cx + k * step) + 0.5, heavy = k % 5 === 0;
+      mctx.strokeStyle = rgb(C.matInk, 1, heavy ? 0.24 : 0.085); mctx.lineWidth = 1;
+      mctx.beginPath(); mctx.moveTo(x, 0); mctx.lineTo(x, h); mctx.stroke();
+      if (heavy && wide && x > cr.left - r.left + 20 && x < w - 40) { mctx.fillStyle = rgb(C.matInk, 1, 0.8); mctx.textAlign = "left"; mctx.fillText(String(400 + k * 10), x + 4, bottom - 7); }
+    }
+    for (var j = ky0; cy + j * step < h; j++) {
+      var y = Math.round(cy + j * step) + 0.5, hv = j % 5 === 0;
+      mctx.strokeStyle = rgb(C.matInk, 1, hv ? 0.24 : 0.085);
+      mctx.beginPath(); mctx.moveTo(0, y); mctx.lineTo(w, y); mctx.stroke();
+      if (hv && wide && y > 16 && y < bottom - 24) { mctx.fillStyle = rgb(C.matInk, 1, 0.8); mctx.textAlign = "right"; mctx.fillText(String(300 + j * 10), w - 6, y - 4); }
+    }
+    if (wide) { mctx.fillStyle = rgb(C.matInk, 1, 0.8); mctx.textAlign = "right"; mctx.fillText("mm", w - 6, bottom - 7); }
+    /* the mat's 45 degree guides, which the sheet is squared to */
+    mctx.strokeStyle = rgb(C.matInk, 1, 0.16); mctx.setLineDash([2, 5]);
+    var L = Math.max(w, h) * 2;
+    [[1, 1], [1, -1]].forEach(function (d) { mctx.beginPath(); mctx.moveTo(cx - d[0] * L, cy - d[1] * L); mctx.lineTo(cx + d[0] * L, cy + d[1] * L); mctx.stroke(); });
+    mctx.setLineDash([]);
+  }
+  function fitHead() {
+    var h1 = $("head"), pitch = h1.parentNode, wide = window.innerWidth > 960, cs = getComputedStyle(pitch);
+    var avail = pitch.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (wide ? 24 : 0), max = 1;
+    h1.style.fontSize = "100px";
+    [].forEach.call(h1.children, function (sp) { max = Math.max(max, sp.getBoundingClientRect().width); });
+    h1.style.fontSize = Math.floor(Math.min(avail / max * 100, wide ? window.innerHeight * 0.185 : 150)) + "px";
+  }
+  function resize() {
+    fitHead();
+    var r = cell.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    geo.w = r.width; geo.h = r.height; geo.dpr = dpr; geo.cx = r.width / 2; geo.cy = r.height / 2;
+    geo.u = Math.max(60, Math.min(r.width, r.height) / 2 - (r.width > 500 ? 34 : 18));
+    paper.width = Math.round(r.width * dpr); paper.height = Math.round(r.height * dpr);
+    matKey = ""; drawMat(true); draw();
+  }
+
+  /* ---- read-outs ---- */
+  function creaseSvg(upto, forFile) {
+    var out = "";
+    for (var i = 0; i < upto; i++) model.steps[i].creases.forEach(function (c) {
+      out += '<line x1="' + c.a[0].toFixed(4) + '" y1="' + c.a[1].toFixed(4) + '" x2="' + c.b[0].toFixed(4) + '" y2="' + c.b[1].toFixed(4) + '" stroke-dasharray="' +
+        (c.type === "V" ? "0.07 0.045" : "0.1 0.035 0.015 0.035 0.015 0.035") + '"' + (forFile ? "" : ' stroke="var(--mat-ink)"') + ' stroke-width="0.016"/>';
+    });
+    return out;
+  }
+  function sync() {
+    var N = model.N, k = Math.min(Math.floor(p + 1e-6), N - 1), f = p - k, done = p >= N - 0.0005, st = model.steps[k];
+    var slider = $("fold"); if (document.activeElement !== slider || !dragSlider) slider.value = p.toFixed(2);
+    var whole = f < 0.0005 ? k : (f > 0.9995 ? k + 1 : null);
+    $("foldOut").textContent = done ? "All " + N + " creases made" :
+      "Crease " + (k + 1) + " of " + N + " · " + (st.type === "V" ? "valley" : "mountain") + " · " + Math.round(Math.max(0, f) * 180) + "°";
+    $("go").textContent = done ? "Unfold the sheet" : "Fold crease " + (k + 1) + " of " + N;
+    var s = model.stats[whole == null ? (f > 0.5 ? k + 1 : k) : whole];
+    $("size").textContent = s.w + " × " + s.h + " mm";
+    $("thick").textContent = s.thick === 1 ? "1 layer of paper" : "up to " + s.thick + " layers thick";
+    var made = done ? N : k + (f > 0.5 ? 1 : 0);
+    $("cp").innerHTML = '<path d="M0-1 1 0 0 1-1 0Z" fill="none" stroke="var(--sheet)" stroke-width="0.03"/>' + creaseSvg(made, false);
+    paper.setAttribute("aria-label", "A 150 millimetre square of paper, " + (done ? "folded into a " + model.name : "crease " + (k + 1) + " of " + N + " toward a " + model.name));
+  }
+  function setKit(i) {
+    model = MODELS[i]; kami = tok(model.kami);
+    document.documentElement.style.setProperty("--kami", "var(" + model.kami + ")");
+    $("hCount").textContent = WORDS[model.N] + " folds"; $("hModel").textContent = model.name + ".";
+    $("fold").max = model.N; $("rail").style.setProperty("--n", model.N);
+    /* the downloadable pattern: the sheet turned square, 150 mm, valley dashed and mountain dash-dot */
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="170mm" height="182mm" viewBox="-1.2 -1.2 2.4 2.57">' +
+      '<title>Northfold sample crease pattern: ' + model.name + '</title><rect x="-1.2" y="-1.2" width="2.4" height="2.57" fill="white"/>' +
+      '<g transform="rotate(45) scale(' + Math.SQRT2 + ')" stroke="black" fill="none"><path d="M0-1 1 0 0 1-1 0Z" stroke-width="0.012" transform="scale(1)"/>' + creaseSvg(model.N, true) + '</g>' +
+      '<g font-family="monospace" font-size="0.05" fill="black"><text x="-1" y="1.12">Northfold (fictional studio, sample) · ' + model.name + ' · 150 mm square, white side up</text>' +
+      '<line x1="-1" y1="1.23" x2="-0.7" y2="1.23" stroke="black" stroke-width="0.012" stroke-dasharray="0.07 0.045"/><text x="-0.66" y="1.245">valley</text>' +
+      '<line x1="-0.3" y1="1.23" x2="0" y2="1.23" stroke="black" stroke-width="0.012" stroke-dasharray="0.1 0.035 0.015 0.035 0.015 0.035"/><text x="0.04" y="1.245">mountain</text></g></svg>';
+    var dl = $("dl"); dl.href = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); dl.download = "northfold-" + model.id + "-crease-pattern.svg";
+    cancelAnimationFrame(raf); raf = 0; vel = 0; p = target = model.rest;
+    fitHead(); sync(); draw();
+  }
+
+  /* ---- motion: the fold is a spring with the weight of paper, and stops when it settles ---- */
+  function tick() {
+    vel = (vel + (target - p) * 0.045) * 0.8; p += vel;
+    if (p < 0) { p = 0; vel = 0; } if (p > model.N) { p = model.N; vel = 0; }
+    if (Math.abs(target - p) < 0.003 && Math.abs(vel) < 0.003) { p = target; vel = 0; raf = 0; } else raf = requestAnimationFrame(tick);
+    sync(); draw();
+  }
+  function go(to) {
+    target = Math.max(0, Math.min(model.N, to));
+    if (reduce.matches) { p = target; sync(); draw(); return; }
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function jump(to) { cancelAnimationFrame(raf); raf = 0; vel = 0; p = target = Math.max(0, Math.min(model.N, to)); sync(); draw(); }
+
+  /* ---- controls ---- */
+  var dragSlider = false;
+  $("go").addEventListener("click", function () { go(p >= model.N - 0.0005 ? 0 : Math.floor(p + 1e-6) + 1); });
+  $("fold").addEventListener("input", function () { dragSlider = true; jump(parseFloat(this.value)); dragSlider = false; });
+  $("kits").addEventListener("change", function (e) { setKit(parseInt(e.target.value, 10)); });
+  var grab = null;
+  paper.addEventListener("pointerdown", function (e) { grab = { x: e.clientX, y: e.clientY }; cancelAnimationFrame(raf); raf = 0; vel = 0; try { paper.setPointerCapture(e.pointerId); } catch (err) {} });
+  paper.addEventListener("pointermove", function (e) {
+    if (!grab) return;
+    var st = model.steps[Math.min(Math.floor(p + 1e-6), model.N - 1)];
+    var d = ((e.clientX - grab.x) * st.n[0] + (e.clientY - grab.y) * st.n[1]) / geo.u;
+    grab = { x: e.clientX, y: e.clientY };
+    jump(p - d / (2 * st.far));
+  });
+  function release() { if (!grab) return; grab = null; go(Math.round(p)); }
+  paper.addEventListener("pointerup", release); paper.addEventListener("pointercancel", release);
+  paper.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") { go(Math.floor(target + 1e-6) + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { go(Math.ceil(target - 1e-6) - 1); e.preventDefault(); }
+  });
+  window.addEventListener("resize", resize);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
+
+  setKit(0);
+  resize();
+})();
+</script>
+</body>
+</html>

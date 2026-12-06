@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ripple Tank Synth</title>
+<!-- material: a shallow tray of lacquer-thick liquid. Gloss shows as hard studio reflections on every wave face,
+               thickness as the huge note name painted on the tray floor and bent by the surface above it.
+     light:    one round lamp over the tray. Its reflection sits on the surface and follows the pointer on a spring;
+               every ripple a note makes catches it, and the wave faces turned away go dark.
+     bold:     the whole window is the liquid, in one saturated colour, with the chord name as tall as the tray.
+     at rest:  the lamp is lit on a faint frozen swell, and a sample chord is already spreading from three floats. -->
+<!-- deckle-allow: glass The floats and the strip are panes over a liquid that is really moving behind them -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Language: RIPPLE TANK. One tray of liquid edge to edge, one lamp, glass floats for keys, a dark glass strip for settings.
+   Layout: the liquid is the window. Floats sit on it in the shape of the two keyboard rows; one strip below them.
+   Type: the chord name on the tray floor, as large as fits. Everything else small and mono. */
+:root {
+  --liquid: #EA4420;        /* the lacquer itself */
+  --deep: #7A1206;          /* wave faces turned from the lamp */
+  --floor: #FFBF9C;         /* paint on the tray floor: the chord name */
+  --glint: #FFF7EC;         /* the lamp, and anything it lights */
+  --ink: #160300;           /* small print lying on the liquid */
+  --pane: #2A0602C4;        /* dark glass of the strip */
+  --pane-ink: #FFE9DA;
+  --pane-dim: #F3B79E;
+  --cap: #FFF7EC42;         /* clear float: a natural note */
+  --cap-ink: #160300;
+  --cap-sharp: #2A0602B0;   /* smoked float: a sharp */
+  --cap-sharp-ink: #FFE9DA;
+  --cap-down: #FFF7EC;      /* a float pushed under */
+  --cap-down-ink: #7A1206;
+  --hair: #FFF7EC70;        /* lit edge of glass */
+  --shade: #3D080270;       /* shadow a float throws on the liquid */
+  --display: "Bricolage Grotesque", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --gutter: 28px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --liquid: #0A1D24; --deep: #02080B; --floor: #FF5A2A; --glint: #EAF7FF; --ink: #F4E9E1;
+    --pane: #020A0DC4; --pane-ink: #F4E9E1; --pane-dim: #9DB4BC;
+    --cap: #EAF7FF21; --cap-ink: #F4E9E1; --cap-sharp: #020A0DB0; --cap-sharp-ink: #F4E9E1;
+    --cap-down: #FF5A2A; --cap-down-ink: #02080B; --hair: #EAF7FF45; --shade: #00000085;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --liquid: #0A1D24; --deep: #02080B; --floor: #FF5A2A; --glint: #EAF7FF; --ink: #F4E9E1;
+  --pane: #020A0DC4; --pane-ink: #F4E9E1; --pane-dim: #9DB4BC;
+  --cap: #EAF7FF21; --cap-ink: #F4E9E1; --cap-sharp: #020A0DB0; --cap-sharp-ink: #F4E9E1;
+  --cap-down: #FF5A2A; --cap-down-ink: #02080B; --hair: #EAF7FF45; --shade: #00000085;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+html { scrollbar-width: thin; scrollbar-color: var(--hair) transparent; }
+body {
+  background: var(--liquid); color: var(--ink);
+  font: 400 11px/1.4 var(--mono); letter-spacing: 0.01em;
+  overflow: hidden; -webkit-font-smoothing: antialiased;
+  user-select: none; -webkit-user-select: none;
+}
+.app {
+  position: relative; height: 100%; min-height: 560px;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+#pool { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* small print lying on the liquid */
+.top {
+  position: relative; display: flex; gap: 24px; align-items: baseline; justify-content: space-between;
+  padding: 20px var(--gutter) 0; pointer-events: none;
+}
+.top h1 { margin: 0; font: 500 11px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.top p { margin: 0; }
+.how { flex: 1; min-width: 0; }
+#readout { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 500; }
+
+/* floats */
+.keys {
+  position: relative; grid-row: 3; padding: 0 var(--gutter);
+  display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); grid-template-rows: 58px 66px;
+  gap: 10px 0; touch-action: none;
+}
+.cap {
+  appearance: none; margin: 0 5px; padding: 0 12px; border: 1px solid transparent; border-radius: 14px;
+  font: inherit; color: var(--cap-ink); background: var(--cap); cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0;
+  -webkit-backdrop-filter: blur(7px) saturate(1.25); backdrop-filter: blur(7px) saturate(1.25);
+  border-top-color: var(--hair); border-left-color: var(--hair);
+  box-shadow: 7px 10px 14px -4px var(--shade);
+  touch-action: none;
+}
+.cap b { font: 600 24px/1 var(--display); letter-spacing: -0.02em; }
+.cap i { font-style: normal; font-size: 10px; opacity: 0.86; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cap.sharp { background: var(--cap-sharp); color: var(--cap-sharp-ink); }
+.cap:hover { border-color: var(--hair); }
+.cap.down {
+  background: var(--cap-down); color: var(--cap-down-ink); border-color: var(--cap-down);
+  transform: translate(3px, 5px) scale(0.975); box-shadow: 2px 3px 5px -2px var(--shade);
+}
+.cap.held:not(.down) { border-color: var(--cap-down); box-shadow: 4px 6px 9px -3px var(--shade); transform: translate(2px, 3px); }
+
+/* the strip */
+.strip {
+  position: relative; grid-row: 4; margin: 16px var(--gutter) 20px; padding: 10px 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap;
+  background: var(--pane); color: var(--pane-ink); border-radius: 14px;
+  border: 1px solid transparent; border-top-color: var(--hair); border-left-color: var(--hair);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 9px 12px 18px -6px var(--shade);
+}
+.strip fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.lab { padding: 0; color: var(--pane-dim); letter-spacing: 0.06em; text-transform: uppercase; font-size: 10px; }
+kbd { font: inherit; color: var(--pane-dim); border: 1px solid var(--hair); border-radius: 4px; padding: 0 4px; margin-left: 5px; font-size: 9px; }
+
+.seg { display: flex; border: 1px solid var(--hair); border-radius: 9px; overflow: hidden; }
+.seg label { position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 9px; cursor: pointer; white-space: nowrap; }
+.seg label + label { border-left: 1px solid var(--hair); }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg svg { width: 22px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.seg label:hover { background: var(--cap); }
+.seg label:has(input:checked) { background: var(--cap-down); color: var(--cap-down-ink); }
+.seg label:has(input:checked) kbd { color: inherit; border-color: currentColor; }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--glint); outline-offset: -4px; }
+
+.step { display: flex; align-items: center; gap: 4px; }
+.btn {
+  appearance: none; font: inherit; color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--hair); border-radius: 9px; padding: 6px 9px; white-space: nowrap;
+}
+.btn:hover { background: var(--cap); }
+.btn:active, .btn[aria-pressed="true"] { background: var(--cap-down); color: var(--cap-down-ink); border-color: var(--cap-down); }
+.btn[aria-pressed="true"] kbd, .btn:active kbd { color: inherit; border-color: currentColor; }
+.btn:disabled { opacity: 0.4; cursor: default; background: transparent; color: inherit; border-color: var(--hair); }
+#octv { min-width: 2ch; text-align: center; font: 600 20px/1 var(--display); font-variant-numeric: tabular-nums; }
+
+.dial { display: grid; grid-template-columns: auto auto; column-gap: 8px; row-gap: 5px; flex: 1 1 104px; min-width: 104px; max-width: 150px; }
+.dial output { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dial input { grid-column: 1 / -1; }
+input[type="range"] {
+  appearance: none; -webkit-appearance: none; width: 100%; height: 14px; margin: 0; background: transparent; cursor: ew-resize;
+  --p: 50%;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px; border-radius: 1px;
+  background: linear-gradient(90deg, var(--pane-ink) var(--p), var(--hair) var(--p));
+}
+input[type="range"]::-moz-range-track { height: 2px; border-radius: 1px; background: var(--hair); }
+input[type="range"]::-moz-range-progress { height: 2px; background: var(--pane-ink); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%;
+  background: var(--glint); border: 0; box-shadow: 2px 3px 4px var(--shade);
+}
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--glint); border: 0; box-shadow: 2px 3px 4px var(--shade); }
+
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--glint); outline-offset: 3px; border-radius: 6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cap { transition: transform 90ms ease-out, box-shadow 90ms ease-out, background-color 90ms linear; }
+  .btn, .seg label { transition: background-color 100ms linear; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cap, .strip { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .strip { background: var(--deep); }
+}
+
+@media (max-width: 1380px) {
+  .seg kbd { display: none; }
+  .dial { flex-basis: 90px; min-width: 90px; }
+  .strip { gap: 10px 14px; }
+}
+@media (max-width: 1240px) {
+  .how { display: none; }
+  .strip { justify-content: flex-start; }
+}
+@media (max-width: 760px) {
+  :root { --gutter: 16px; }
+  body { overflow: auto; }
+  .app { min-height: 640px; }
+  .top { flex-direction: column; gap: 4px; }
+  #readout { text-align: left; white-space: normal; }
+  .keys { grid-template-rows: 48px 56px; gap: 8px 0; }
+  .cap { margin: 0 2px; padding: 0; border-radius: 9px; flex-direction: column; justify-content: center; gap: 3px; }
+  .cap b { font-size: 16px; }
+  .cap i { font-size: 8px; letter-spacing: -0.03em; }
+  .strip { padding: 12px; margin-bottom: 16px; }
+  .dial { flex-basis: calc(50% - 9px); max-width: none; }
+  kbd { display: none; }
+  .seg svg { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <canvas id="pool" role="img" aria-label="A tray of liquid. Each note you hold sends rings out from its key; their spacing is the pitch."></canvas>
+
+  <header class="top">
+    <h1>Ripple Tank Synth</h1>
+    <p class="how">Letter keys play. Z and X change octave. Space holds.</p>
+    <p id="readout">Sample chord, drawn silent. Press A to hear the tank.</p>
+  </header>
+
+  <div class="keys" id="keys" role="group" aria-label="Notes. Play them with the letter keys shown."></div>
+
+  <form class="strip" id="strip" onsubmit="return false">
+    <fieldset aria-label="Wave">
+      <div class="seg" id="wave">
+        <label><input type="radio" name="wave" id="w-sine" value="0"><svg viewBox="0 0 22 12"><path d="M1 6c2.5-7 5-7 10 0s7.5 7 10 0"/></svg>Sine<kbd>1</kbd></label>
+        <label><input type="radio" name="wave" id="w-tri" value="1"><svg viewBox="0 0 22 12"><path d="M1 6l5-5 10 10 5-5"/></svg>Triangle<kbd>2</kbd></label>
+        <label><input type="radio" name="wave" id="w-saw" value="2" checked><svg viewBox="0 0 22 12"><path d="M1 11L11 1v10L21 1v10"/></svg>Saw<kbd>3</kbd></label>
+        <label><input type="radio" name="wave" id="w-sq" value="3"><svg viewBox="0 0 22 12"><path d="M1 11V1h10v10h10V1"/></svg>Square<kbd>4</kbd></label>
+      </div>
+    </fieldset>
+
+    <div class="step" role="group" aria-label="Octave">
+      <span class="lab">Octave</span>
+      <button type="button" class="btn" id="oct-dn" aria-label="Octave down">&minus;<kbd>Z</kbd></button>
+      <output id="octv" aria-live="polite">4</output>
+      <button type="button" class="btn" id="oct-up" aria-label="Octave up">+<kbd>X</kbd></button>
+    </div>
+
+    <label class="dial"><span class="lab">Tone</span><output id="o-tone" for="tone"></output>
+      <input type="range" id="tone" min="0" max="100" step="1" value="62"></label>
+    <label class="dial"><span class="lab">Attack</span><output id="o-att" for="att"></output>
+      <input type="range" id="att" min="0" max="100" step="1" value="18"></label>
+    <label class="dial"><span class="lab">Release</span><output id="o-rel" for="rel"></output>
+      <input type="range" id="rel" min="0" max="100" step="1" value="58"></label>
+    <label class="dial"><span class="lab">Depth</span><output id="o-dep" for="dep"></output>
+      <input type="range" id="dep" min="0" max="100" step="1" value="40"></label>
+    <label class="dial"><span class="lab">Volume</span><output id="o-vol" for="vol"></output>
+      <input type="range" id="vol" min="-30" max="0" step="1" value="-9"></label>
+
+    <button type="button" class="btn" id="hold" aria-pressed="false">Hold<kbd>Space</kbd></button>
+  </form>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* ---------- the keyboard rows ---------- */
+  // code, printed letter, semitone above C, grid column (half-key units), row
+  const KEYS = [
+    ["KeyA", "A", 0, 1, 2], ["KeyW", "W", 1, 2, 1], ["KeyS", "S", 2, 3, 2], ["KeyE", "E", 3, 4, 1],
+    ["KeyD", "D", 4, 5, 2], ["KeyF", "F", 5, 7, 2], ["KeyT", "T", 6, 8, 1], ["KeyG", "G", 7, 9, 2],
+    ["KeyY", "Y", 8, 10, 1], ["KeyH", "H", 9, 11, 2], ["KeyU", "U", 10, 12, 1], ["KeyJ", "J", 11, 13, 2],
+    ["KeyK", "K", 12, 15, 2], ["KeyO", "O", 13, 16, 1], ["KeyL", "L", 14, 17, 2], ["KeyP", "P", 15, 18, 1],
+    ["Semicolon", ";", 16, 19, 2], ["Quote", "'", 17, 21, 2]
+  ];
+  const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+  const byCode = new Map();
+  const keysEl = $("keys");
+  const caps = [];
+  KEYS.forEach(([code, letter, semi, col, row], i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.tabIndex = -1;
+    b.className = "cap" + (NAMES[semi % 12].length > 1 ? " sharp" : "");
+    b.style.gridColumn = col + " / span 2"; b.style.gridRow = row;
+    b.dataset.i = i;
+    b.innerHTML = "<b>" + letter + "</b><i></i>";
+    keysEl.appendChild(b);
+    caps.push(b); byCode.set(code, i);
+  });
+
+  /* ---------- settings ---------- */
+  const S = { wave: 2, octave: 4, tone: 0, attack: 0, release: 0, depth: 0, vol: 0 };
+  const WAVES = ["sine", "triangle", "sawtooth", "square"];
+  const PEAK = [0.30, 0.28, 0.15, 0.13];
+  const DECAY = 0.25, SUSTAIN = 0.7;
+  const lerpLog = (a, b, t) => a * Math.pow(b / a, t);
+  const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const noteName = (m) => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+
+  function readDials() {
+    S.tone = lerpLog(200, 12000, $("tone").value / 100);
+    S.attack = lerpLog(0.002, 0.8, $("att").value / 100);
+    S.release = lerpLog(0.1, 5, $("rel").value / 100);
+    S.depth = $("dep").value / 100;
+    S.vol = +$("vol").value;
+    $("o-tone").textContent = S.tone >= 1000 ? (S.tone / 1000).toFixed(1) + " kHz" : Math.round(S.tone) + " Hz";
+    $("o-att").textContent = S.attack >= 1 ? S.attack.toFixed(2) + " s" : Math.round(S.attack * 1000) + " ms";
+    $("o-rel").textContent = S.release.toFixed(2) + " s";
+    $("o-dep").textContent = Math.round(S.depth * 100) + " %";
+    $("o-vol").textContent = (S.vol === 0 ? "0" : "−" + Math.abs(S.vol)) + " dB";
+    for (const id of ["tone", "att", "rel", "dep", "vol"]) {
+      const el = $(id);
+      el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min) * 100) + "%");
+    }
+    applyAudioSettings();
+    wake();
+  }
+  function labelCaps() {
+    KEYS.forEach(([, , semi], i) => {
+      const m = 12 * (S.octave + 1) + semi;
+      caps[i].lastChild.textContent = noteName(m);
+      caps[i].setAttribute("aria-label", noteName(m).replace("♯", " sharp ") + ", key " + KEYS[i][1]);
+    });
+    $("octv").textContent = S.octave;
+    $("oct-dn").disabled = S.octave <= 1;
+    $("oct-up").disabled = S.octave >= 6;
+  }
+  function setOctave(o) { S.octave = Math.max(1, Math.min(6, o)); labelCaps(); }
+  function setWave(w) {
+    S.wave = w;
+    document.querySelectorAll('input[name="wave"]')[w].checked = true;
+    for (const v of sounding.values()) { v.o1.type = v.o2.type = WAVES[w]; }
+    wake();
+  }
+
+  /* ---------- sound ---------- */
+  let ac = null, master, wet, comp;
+  const sounding = new Map();   // midi -> voice
+  function ensureAudio() {
+    if (ac) { if (ac.state === "suspended") ac.resume(); return true; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { $("readout").textContent = "This browser has no Web Audio, so the tank is silent."; return false; }
+    ac = new AC();
+    master = ac.createGain();
+    comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.2;
+    // the tray's depth: a generated decaying-noise room
+    const len = Math.floor(ac.sampleRate * 2.8), ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    }
+    const verb = ac.createConvolver(); verb.buffer = ir;
+    wet = ac.createGain();
+    master.connect(comp); master.connect(verb); verb.connect(wet); wet.connect(comp);
+    comp.connect(ac.destination);
+    applyAudioSettings();
+    return true;
+  }
+  function applyAudioSettings() {
+    if (!ac) return;
+    const t = ac.currentTime;
+    master.gain.setTargetAtTime(Math.pow(10, S.vol / 20), t, 0.02);
+    wet.gain.setTargetAtTime(S.depth * 0.55, t, 0.05);
+    for (const v of sounding.values()) v.f.frequency.setTargetAtTime(S.tone, t, 0.02);
+  }
+  function startVoice(midi) {
+    const t = ac.currentTime, hz = midiHz(midi);
+    const o1 = ac.createOscillator(), o2 = ac.createOscillator();
+    const f = ac.createBiquadFilter(), g = ac.createGain();
+    o1.type = o2.type = WAVES[S.wave];
+    o1.frequency.value = o2.frequency.value = hz; o1.detune.value = -4; o2.detune.value = 4;
+    f.type = "lowpass"; f.frequency.value = S.tone; f.Q.value = 0.8;
+    const peak = PEAK[S.wave];
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + S.attack);
+    g.gain.setTargetAtTime(peak * SUSTAIN, t + S.attack, DECAY);
+    o1.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+    o1.start(t); o2.start(t);
+    return { o1, o2, f, g };
+  }
+  function stopVoice(v) {
+    const t = ac.currentTime, tc = S.release / 4;
+    if (v.g.gain.cancelAndHoldAtTime) v.g.gain.cancelAndHoldAtTime(t);
+    else { const now = v.g.gain.value; v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(now, t); }
+    v.g.gain.setTargetAtTime(0, t, tc);
+    const end = t + tc * 9 + 0.05;
+    v.o1.stop(end); v.o2.stop(end);
+    v.o2.onended = () => { try { v.g.disconnect(); } catch (e) {} };
+  }
+
+  /* ---------- playing ---------- */
+  const down = new Map();       // key index -> midi it started
+  const sustained = new Set();  // midi kept by Hold
+  let latch = false, pedal = false, seeded = true;
+  const holding = () => latch || pedal;
+
+  function noteOn(i) {
+    if (down.has(i)) return;
+    clearSeed();
+    if (!ensureAudio()) return;
+    const midi = 12 * (S.octave + 1) + KEYS[i][2];
+    down.set(i, midi);
+    sustained.delete(midi);
+    if (sounding.has(midi)) { stopVoice(sounding.get(midi)); ringOff(midi); }
+    sounding.set(midi, startVoice(midi));
+    ringOn(i, midi);
+    caps[i].classList.add("down");
+    caps[i].classList.remove("held");
+    announce();
+  }
+  function noteOff(i) {
+    if (!down.has(i)) return;
+    const midi = down.get(i);
+    down.delete(i);
+    caps[i].classList.remove("down");
+    if (holding()) { sustained.add(midi); caps[i].classList.add("held"); caps[i].dataset.m = midi; }
+    else silence(midi);
+  }
+  function silence(midi) {
+    const v = sounding.get(midi);
+    if (!v) return;
+    stopVoice(v); sounding.delete(midi); ringOff(midi);
+  }
+  function letGo() {
+    for (const midi of [...sustained]) {
+      let stillDown = false;
+      for (const m of down.values()) if (m === midi) stillDown = true;
+      if (!stillDown) silence(midi);
+    }
+    sustained.clear();
+    caps.forEach((c) => c.classList.remove("held"));
+  }
+  function setHold() {
+    $("hold").setAttribute("aria-pressed", holding() ? "true" : "false");
+    if (!holding()) letGo();
+  }
+  function allOff() {
+    for (const i of [...down.keys()]) noteOff(i);
+    pedal = false; setHold();
+  }
+
+  /* ---------- naming what is sounding ---------- */
+  const CHORDS = {
+    "0,4,7": ["", "major"], "0,3,7": ["m", "minor"], "0,3,6": ["dim", "diminished"], "0,4,8": ["aug", "augmented"],
+    "0,2,7": ["sus2", "suspended second"], "0,5,7": ["sus4", "suspended fourth"],
+    "0,4,7,11": ["maj7", "major seventh"], "0,4,7,10": ["7", "dominant seventh"], "0,3,7,10": ["m7", "minor seventh"],
+    "0,3,6,10": ["m7♭5", "half-diminished seventh"], "0,3,6,9": ["dim7", "diminished seventh"],
+    "0,3,7,11": ["mMaj7", "minor major seventh"], "0,4,7,9": ["6", "major sixth"], "0,3,7,9": ["m6", "minor sixth"],
+    "0,2,4,7": ["add9", "added ninth"], "0,2,3,7": ["m add9", "minor added ninth"],
+    "0,2,4,7,10": ["9", "dominant ninth"], "0,2,4,7,11": ["maj9", "major ninth"], "0,2,3,7,10": ["m9", "minor ninth"]
+  };
+  const INTERVALS = ["octave", "minor second", "major second", "minor third", "major third", "perfect fourth", "tritone",
+    "perfect fifth", "minor sixth", "major sixth", "minor seventh", "major seventh"];
+  function describe(midis) {
+    const ms = [...midis].sort((a, b) => a - b);
+    if (!ms.length) return null;
+    if (ms.length === 1) {
+      const hz = midiHz(ms[0]), cm = 34300 / hz;
+      return { big: noteName(ms[0]), small: hz.toFixed(2) + " Hz · " + (cm >= 100 ? (cm / 100).toFixed(2) + " m" : cm.toFixed(1) + " cm") + " long in air" };
+    }
+    const list = ms.map(noteName).join(" ");
+    const pcs = [...new Set(ms.map((m) => m % 12))];
+    if (ms.length === 2 || pcs.length === 1) {
+      const semis = ms[ms.length - 1] - ms[0];
+      const name = pcs.length === 1 ? "octave" : INTERVALS[semis % 12] + (semis > 12 ? " over an octave" : "");
+      return { big: NAMES[ms[0] % 12] + "·" + NAMES[ms[ms.length - 1] % 12], small: name + " · " + semis + " semitones · " + list };
+    }
+    const bass = ms[0] % 12;
+    const roots = [bass, ...pcs.filter((p) => p !== bass)];
+    for (const r of roots) {
+      const key = pcs.map((p) => (p - r + 12) % 12).sort((a, b) => a - b).join(",");
+      if (CHORDS[key]) {
+        const [sym, word] = CHORDS[key];
+        return {
+          big: NAMES[r] + sym + (r !== bass ? "/" + NAMES[bass] : ""),
+          small: NAMES[r] + " " + word + (r !== bass ? " over " + NAMES[bass] : "") + " · " + list
+        };
+      }
+    }
+    return { big: pcs.sort((a, b) => a - b).map((p) => NAMES[p]).join(" "), small: list };
+  }
+  function announce() {
+    const d = describe(sounding.keys());
+    if (!d) return;
+    $("readout").textContent = d.small;
+    setFloorText(d.big, sounding.size);
+  }
+
+  /* ---------- the tank ---------- */
+  const canvas = $("pool");
+  const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "high-performance" });
+  const MAXV = 16, SPEED = 420;       // px per second that a ring travels
+  const LAMBDA_C4 = 150;              // px between crests at middle C; halves with each octave
+  const rings = [];                   // {i, midi, x, y, lam, hz, on, off}
+  const textCanvas = document.createElement("canvas");
+  const tctx = textCanvas.getContext("2d", { willReadFrequently: true });
+  let W = 1, H = 1, scale = 1, t0 = performance.now() / 1000, running = false, textDirty = true;
+  let floor = { text: "C", count: 3 };
+  const light = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, home: true };
+  const now = () => performance.now() / 1000 - t0;
+
+  const VERT = "attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }";
+  const FRAG = `
+precision highp float;
+uniform vec2 uRes; uniform float uScale, uT, uStill, uReach;
+uniform int uN;
+uniform vec4 uV[${MAXV}];   // x, y, wavelength px, pitch Hz
+uniform vec4 uE[${MAXV}];   // on, off, -, -
+uniform vec4 uEnv;          // attack s, release time constant s, cutoff Hz, wave
+uniform vec2 uLight;
+uniform vec3 cLiquid, cDeep, cFloor, cGlint;
+uniform float uDark;
+uniform sampler2D uText;
+const float SPEED = ${SPEED}.0;
+
+float level(float tau){ return tau < uEnv.x ? tau / uEnv.x : ${SUSTAIN} + ${(1 - SUSTAIN).toFixed(2)} * exp(-(tau - uEnv.x) / ${DECAY}); }
+float envelope(float tau, float held){
+  if (tau <= 0.) return 0.;
+  if (tau < held) return level(tau);
+  return level(held) * exp(-(tau - held) / uEnv.y);
+}
+// slope of one cycle of the chosen wave, low-passed the way the filter does it
+vec3 profile(float ph, float hz, float lam){
+  float c1 = cos(ph), cm2 = 1., cm1 = c1, sum = 0., norm = 0., soft = 0.;
+  float s1 = sin(ph), sm2 = 0., sm1 = s1, high = 0.;
+  for (int n = 1; n <= 9; n++){
+    float fn = float(n);
+    float cn = n == 1 ? c1 : 2. * c1 * cm1 - cm2;
+    float sn = n == 1 ? s1 : 2. * c1 * sm1 - sm2;
+    if (n > 1){ cm2 = cm1; cm1 = cn; sm2 = sm1; sm1 = sn; }
+    float odd = mod(fn, 2.);
+    float w = 0.;
+    if (uEnv.w < .5) w = n == 1 ? 1. : 0.;
+    else if (uEnv.w < 1.5) w = odd * (mod(fn, 4.) < 2. ? 1. : -1.) / fn;
+    else if (uEnv.w < 2.5) w = 1.;
+    else w = odd;
+    float x = fn * hz / uEnv.z;
+    w *= inversesqrt(1. + x * x * x * x);
+    w *= smoothstep(2.5, 7., lam / fn);
+    w *= pow(fn, -.6);            // thick liquid rounds off the sharpest crests
+    sum += w * cn; norm += abs(w); soft += w * cn / fn; high += w * sn / fn;
+  }
+  return vec3(sum / sqrt(max(norm, 1.)), soft, high);
+}
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, uRes.y * uScale - gl_FragCoord.y) / uScale;
+  // a faint swell that never moves, so the lamp has something to lie on
+  vec2 g = .024 * vec2(sin(p.x * .0041 + p.y * .0023 + 1.3), cos(p.y * .0037 - p.x * .0019));
+  vec2 gs = g; float h = 0.;
+  for (int i = 0; i < ${MAXV}; i++){
+    if (i >= uN) break;
+    vec2 d = p - uV[i].xy;
+    float r = length(d), lam = uV[i].z;
+    float tau = uT - r / SPEED - uE[i].x;
+    float held = uE[i].y - uE[i].x;
+    float e, ph;
+    if (uStill > .5){ e = uE[i].y > 1e8 ? ${SUSTAIN} : 0.; ph = -6.2832 * r / lam; }
+    else { e = envelope(tau, held); ph = 6.2832 * SPEED * tau / lam; }
+    if (e < .002) continue;
+    float reach = exp(-r / uReach) / sqrt(1. + r / 260.);
+    vec3 pr = profile(ph, uV[i].w, lam);
+    h += pr.z * e * reach * smoothstep(4., 46., r);
+    vec2 dir = (d / max(r, 1.)) * smoothstep(4., 46., r) * e * reach;
+    g += dir * pr.x * .7; gs += dir * pr.y * .7;
+  }
+  vec3 n = normalize(vec3(-g, 1.));
+  vec2 bend = normalize(vec3(-gs, 1.)).xy;
+
+  vec2 dl = (uLight - p) / uRes.y;
+  float pool = exp(-dot(dl, dl) * 1.5);
+  vec3 L = normalize(vec3(dl * 1.25, .62));
+  vec3 R = reflect(vec3(0., 0., -1.), n);
+  float rl = max(dot(R, L), 0.);
+  float dif = dot(n, normalize(vec3(dl + vec2(-.25, -.35), .55)));
+
+  float tilt = length(n.xy);
+  vec3 body = mix(cDeep, cLiquid, clamp(.36 + .62 * dif + .3 * pool, 0., 1.));
+  body = mix(body, cLiquid * 1.12 + cGlint * .08, clamp((dif - .78) * 1.6 + pool * .25, 0., 1.) * (1. - uDark * .5));
+
+  body *= 1. + mix(.13, .22, uDark) * clamp(h, -1.2, 1.2);   // crests stand in the light, troughs sit in shade
+  // the note name, painted on the tray floor and seen through the moving surface
+  vec2 uv = p / uRes;
+  float m = .5 * (texture2D(uText, uv + bend * 34. / uRes).r + texture2D(uText, uv + bend * 46. / uRes).r);
+  vec3 paint = cFloor * (.66 + .34 * clamp(dif + .25, 0., 1.) + .14 * pool);
+  body = mix(body, paint, m * mix(.9, .96, uDark));
+
+  body *= mix(1., mix(.68, .55, uDark), smoothstep(.25, .85, tilt));
+  // the lamp: a hard round reflection, a wide soft one, and a pin of glare
+  float lamp = smoothstep(.976, .987, rl) * .72 + smoothstep(.80, .97, rl) * .15 + pow(rl, 260.) * .5;
+  lamp *= smoothstep(16., 64., p.y);       // keep the glare off the small print along the top edge
+  vec3 col = body + cGlint * lamp * mix(1., .8, uDark);
+  col += (hash(gl_FragCoord.xy) - .5) * .018;
+  gl_FragColor = vec4(col, 1.);
+}`;
+
+  let prog = null, U = {};
+  function compile() {
+    if (!gl) return false;
+    const mk = (type, src) => {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; }
+      return s;
+    };
+    const vs = mk(gl.VERTEX_SHADER, VERT), fs = mk(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return false;
+    prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return false; }
+    gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    for (const k of ["uRes", "uScale", "uT", "uStill", "uReach", "uN", "uV", "uE", "uEnv", "uLight", "cLiquid", "cDeep", "cFloor", "cGlint", "uDark", "uText"])
+      U[k] = gl.getUniformLocation(prog, k);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(U.uText, 0);
+    return true;
+  }
+  const glOK = compile();
+
+  function hexRGB(name) {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim().replace("#", "");
+    const n = parseInt(v.slice(0, 6), 16);
+    return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+  }
+  function readTheme() {
+    if (!glOK) return;
+    const liq = hexRGB("--liquid");
+    gl.uniform3fv(U.cLiquid, liq);
+    gl.uniform3fv(U.cDeep, hexRGB("--deep"));
+    gl.uniform3fv(U.cFloor, hexRGB("--floor"));
+    gl.uniform3fv(U.cGlint, hexRGB("--glint"));
+    gl.uniform1f(U.uDark, (liq[0] + liq[1] + liq[2]) / 3 < 0.25 ? 1 : 0);
+    wake();
+  }
+
+  function capCentre(i) {
+    const r = caps[i].getBoundingClientRect(), c = canvas.getBoundingClientRect();
+    return [r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top];
+  }
+  function ringOn(i, midi, silentAt) {
+    const [x, y] = capCentre(i), hz = midiHz(midi);
+    if (!rings.length && !running) t0 = performance.now() / 1000;
+    rings.push({ i, midi, x, y, hz, lam: LAMBDA_C4 * 261.6256 / hz, on: silentAt != null ? silentAt : now(), off: 1e9 });
+    while (rings.length > MAXV) {
+      let k = rings.findIndex((r) => r.off < 1e8);
+      rings.splice(k < 0 ? 0 : k, 1);
+    }
+    wake();
+  }
+  function ringOff(midi) {
+    const t = now();
+    for (const r of rings) if (r.midi === midi && r.off > 1e8) r.off = Math.max(t, r.on + 0.02);
+    wake();
+  }
+  function clearSeed() {
+    if (!seeded) return;
+    seeded = false;
+    for (const r of rings) if (r.seed && r.off > 1e8) r.off = now();
+  }
+
+  function setFloorText(text, count) { floor = { text, count }; textDirty = true; wake(); }
+  function drawFloorText() {
+    const tw = textCanvas.width, th = textCanvas.height;
+    tctx.setTransform(1, 0, 0, 1, 0, 0);
+    tctx.fillStyle = "#000"; tctx.fillRect(0, 0, tw, th);
+    tctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const gut = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter")) || 28;
+    const kr = keysEl.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+    const top = (W > 760 ? 44 : 78), bottom = kr.top - cr.top - 14;
+    const availH = Math.max(80, bottom - top), availW = W - gut * 2;
+    const weight = Math.min(800, 380 + 105 * (floor.count - 1));   // more notes, heavier letters
+    const fam = getComputedStyle(document.documentElement).getPropertyValue("--display");
+    tctx.font = weight + " 200px " + fam;
+    try { tctx.letterSpacing = "-6px"; } catch (e) {}
+    let mt = tctx.measureText(floor.text);
+    const inkW = (mt.actualBoundingBoxLeft + mt.actualBoundingBoxRight) || mt.width;
+    const inkH = (mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent) || 150;
+    const size = 200 * Math.min(availW / inkW, availH / inkH);
+    tctx.font = weight + " " + size + "px " + fam;
+    try { tctx.letterSpacing = (-size * 0.03) + "px"; } catch (e) {}
+    mt = tctx.measureText(floor.text);
+    const asc = mt.actualBoundingBoxAscent || size * 0.72, desc = mt.actualBoundingBoxDescent || 0;
+    tctx.fillStyle = "#fff"; tctx.textBaseline = "alphabetic";
+    tctx.fillText(floor.text, gut + (mt.actualBoundingBoxLeft || 0), top + (availH - (asc + desc)) / 2 + asc);
+    if (glOK) {
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, textCanvas);
+    }
+    textDirty = false;
+  }
+
+  function lightHome() { light.tx = W * 0.8; light.ty = H * 0.2; light.home = true; }
+  function resize() {
+    const r = $("app").getBoundingClientRect();
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    scale = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
+    canvas.width = textCanvas.width = Math.round(W * scale);
+    canvas.height = textCanvas.height = Math.round(H * scale);
+    if (glOK) gl.viewport(0, 0, canvas.width, canvas.height);
+    if (light.home) { lightHome(); light.x = light.tx; light.y = light.ty; }
+    for (const rg of rings) { const [x, y] = capCentre(rg.i); rg.x = x; rg.y = y; }
+    textDirty = true; wake();
+  }
+
+  let quality = 1, slow = 0, last = 0;
+  const vBuf = new Float32Array(MAXV * 4), eBuf = new Float32Array(MAXV * 4);
+  function frame(ts) {
+    running = false;
+    if (!glOK) { if (textDirty) drawFloorText(); return; }
+    const still = reduceMotion.matches;
+    const t = now();
+    // drop rings whose last crest has left the tray
+    const reachPx = 280 + S.depth * 2600;
+    const far = Math.hypot(W, H) / SPEED;
+    for (let k = rings.length - 1; k >= 0; k--) {
+      const r = rings[k];
+      if (r.seed && seeded && !still && t > r.on + 1.7 && r.off > 1e8) r.off = r.on + 1.7;
+      if (r.off < 1e8 && (still || t - r.off > S.release * 1.6 + Math.min(far, reachPx * 4 / SPEED))) rings.splice(k, 1);
+    }
+    // the lamp follows on a spring
+    let moving = false;
+    if (still) { light.x = light.tx; light.y = light.ty; }
+    else {
+      light.vx = (light.vx + (light.tx - light.x) * 0.045) * 0.82;
+      light.vy = (light.vy + (light.ty - light.y) * 0.045) * 0.82;
+      light.x += light.vx; light.y += light.vy;
+      moving = Math.abs(light.vx) + Math.abs(light.vy) > 0.02 || Math.abs(light.tx - light.x) + Math.abs(light.ty - light.y) > 0.3;
+    }
+    if (textDirty) drawFloorText();
+    rings.forEach((r, k) => {
+      vBuf.set([r.x, r.y, r.lam, r.hz], k * 4);
+      eBuf.set([r.on, r.off, 0, 0], k * 4);
+    });
+    gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uScale, scale); gl.uniform1f(U.uT, t);
+    gl.uniform1f(U.uStill, still ? 1 : 0); gl.uniform1f(U.uReach, reachPx);
+    gl.uniform1i(U.uN, rings.length);
+    gl.uniform4fv(U.uV, vBuf); gl.uniform4fv(U.uE, eBuf);
+    gl.uniform4f(U.uEnv, S.attack, S.release / 4, S.tone, S.wave);
+    gl.uniform2f(U.uLight, light.x, light.y);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    const live = !still && (rings.length > 0 || moving);
+    if (live) {
+      // if the machine cannot keep up, draw the tank coarser rather than stutter
+      if (last && ts - last > 34) { if (++slow > 24 && quality > 0.5) { quality = quality > 0.8 ? 0.72 : 0.5; slow = 0; resize(); } }
+      else slow = Math.max(0, slow - 1);
+      last = ts; wake();
+    } else last = 0;
+  }
+  function wake() { if (!running) { running = true; requestAnimationFrame(frame); } }
+
+  /* ---------- hands ---------- */
+  const typing = (e) => e.ctrlKey || e.metaKey || e.altKey;
+  addEventListener("keydown", (e) => {
+    if (typing(e)) return;
+    if (byCode.has(e.code)) { e.preventDefault(); if (!e.repeat) noteOn(byCode.get(e.code)); return; }
+    if (e.code === "Space") {
+      if (e.target instanceof HTMLButtonElement && e.target !== $("hold") && !e.target.classList.contains("cap")) return;
+      e.preventDefault(); if (!e.repeat) { pedal = true; setHold(); } return;
+    }
+    if (e.repeat) return;
+    if (e.code === "KeyZ") setOctave(S.octave - 1);
+    else if (e.code === "KeyX") setOctave(S.octave + 1);
+    else if (/^Digit[1-4]$/.test(e.code)) setWave(+e.code.slice(5) - 1);
+  });
+  addEventListener("keyup", (e) => {
+    if (byCode.has(e.code)) { noteOff(byCode.get(e.code)); return; }
+    if (e.code === "Space" && pedal) { e.preventDefault(); pedal = false; setHold(); }
+  });
+  addEventListener("blur", allOff);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) allOff(); });
+
+  // playing the floats directly, sliding from one to the next
+  const fingers = new Map();
+  const capAt = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY); const c = el && el.closest(".cap"); return c ? +c.dataset.i : -1; };
+  keysEl.addEventListener("pointerdown", (e) => {
+    const i = capAt(e); if (i < 0) return;
+    e.preventDefault();
+    try { keysEl.setPointerCapture(e.pointerId); } catch (err) {}
+    fingers.set(e.pointerId, i); noteOn(i);
+  });
+  keysEl.addEventListener("pointermove", (e) => {
+    if (!fingers.has(e.pointerId)) return;
+    const i = capAt(e), was = fingers.get(e.pointerId);
+    if (i === was || i < 0) return;
+    noteOff(was); fingers.set(e.pointerId, i); noteOn(i);
+  });
+  const lift = (e) => { if (fingers.has(e.pointerId)) { noteOff(fingers.get(e.pointerId)); fingers.delete(e.pointerId); } };
+  keysEl.addEventListener("pointerup", lift);
+  keysEl.addEventListener("pointercancel", lift);
+  keysEl.addEventListener("keydown", (e) => { if (e.code === "Enter" && !e.repeat && e.target.dataset.i) noteOn(+e.target.dataset.i); });
+  keysEl.addEventListener("keyup", (e) => { if (e.code === "Enter" && e.target.dataset.i) noteOff(+e.target.dataset.i); });
+
+  // the lamp follows the pointer
+  addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    const c = canvas.getBoundingClientRect();
+    light.tx = e.clientX - c.left; light.ty = e.clientY - c.top; light.home = false; wake();
+  });
+  document.documentElement.addEventListener("pointerleave", () => { lightHome(); wake(); });
+
+  $("strip").addEventListener("input", (e) => {
+    if (e.target.name === "wave") setWave(+e.target.value); else readDials();
+  });
+  $("oct-dn").addEventListener("click", () => setOctave(S.octave - 1));
+  $("oct-up").addEventListener("click", () => setOctave(S.octave + 1));
+  $("hold").addEventListener("click", (e) => { if (e.detail === 0 && pedal) return; latch = !latch; setHold(); });
+
+  /* ---------- open in a working state ---------- */
+  readDials(); labelCaps();
+  new ResizeObserver(resize).observe($("app"));
+  resize(); readTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readTheme);
+  new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  reduceMotion.addEventListener("change", wake);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.load('600 100px "Bricolage Grotesque"').catch(() => {});
+    document.fonts.ready.then(() => { resize(); });
+    document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", () => { textDirty = true; wake(); });
+  }
+  // a sample chord, C major, drawn without sound until a key is pressed
+  for (const i of [0, 4, 7]) { ringOn(i, 12 * (S.octave + 1) + KEYS[i][2], 0); rings[rings.length - 1].seed = true; }
+  setFloorText("C", 3);
+})();
+</script>
+</body>
+</html>

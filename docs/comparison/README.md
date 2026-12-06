@@ -76,3 +76,23 @@ Round one's concepts were sound (a plate cut into wedges, a pace board, a statio
 - The plain runs are not bad. They are tidy, legible and correct, and the tip calculator's receipt is a real idea.
 - Rounds two and three are further attempts at the skill column after we changed the skill, which is why every round is published. Tuning a skill against four prompts and then showing those four prompts flatters it; new prompts may do worse.
 - Only the first screen was photographed. Interactions and motion were not compared.
+
+## Eight more pairs
+
+Run on 6 December 2026 for the pairs shown in the main README. The plain files are in `video/plain/`; the skill's side of each pair is the file in `examples/one-shot/` or `examples/showpieces/`.
+
+- **Plain side.** The prompt, then the same delivery line as above. One attempt, unedited.
+- **Skill side.** Six are one-shot runs (prompt, delivery line, "read the skill and follow it"). Two, the calculator and the pricing page, also had the showpiece sentence, so those rows are not like for like.
+- **Selection.** These eight prompts were chosen after the skill's outputs existed. They illustrate the difference; they do not measure it.
+- **Brands.** Saltmarsh, Kilnmouth, Slow Orbit and Marginalia are invented. Both sides were told to use no real names, no invented reviews and no working backend or checkout.
+
+| File in `video/plain/` | Lint (blocker / default / polish) | Page at 1440 by 900 |
+| --- | --- | --- |
+| `metronome.html` | 0 / 1 / 0, fail | fits |
+| `password.html` | 0 / 2 / 1, fail | fits |
+| `moon.html` | 0 / 2 / 1, fail | fits |
+| `login-saltmarsh.html` | 0 / 2 / 0, fail | fits |
+| `landing-kilnmouth.html` | 0 / 3 / 1, fail | scrolls |
+| `landing-sloworbit.html` | 0 / 1 / 1, fail | scrolls |
+| `calculator.html` | 0 / 1 / 0, fail | fits |
+| `pricing.html` | 0 / 2 / 1, fail | scrolls, and scrolls sideways at 390 |

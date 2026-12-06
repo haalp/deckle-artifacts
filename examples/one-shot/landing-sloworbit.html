@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Way Round</title>
+<!-- material: light on film. A long exposure of twelve bodies: each leaves a streak that fades, bright heads bloom, the whole frame carries grain
+     light:    emitted by the core and by the bodies themselves. The chosen track floods to flare orange and its beat ticks light up; the system leans toward the pointer
+     bold:     the orbit system is the page. It runs edge to edge, cropped by the window, with the title set straight onto it at a fifth of the window's height
+     at rest:  all twelve bodies are already circling, each at its own tempo, one lap every 32 beats -->
+<!-- language: "Long exposure". Night field, emitted light, hairline ellipses, one extra-wide grotesk against a small mono.
+     layout: one window. The orbit field is the stage; a title block, one read-out and a running-time strip sit on it.
+     mapping: orbit = track | ring order = running order | lap speed = tempo (32 beats a lap) | streak length = track length | warm or cool light = side A or side B -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Martian+Mono:wght@300..600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* one theme on purpose: the page is a night exposure */
+  color-scheme: dark;
+  --night: #120a10;      /* ground, far from the core */
+  --dusk: #3b1424;       /* field, mid distance */
+  --ember: #8a2f25;      /* field, close to the core */
+  --core: #ffd7a1;       /* the light at the centre */
+  --bone: #f3e8d8;       /* ink, and side A light */
+  --tide: #a9cfe0;       /* side B light */
+  --ash: #bcaaa0;        /* secondary ink */
+  --flare: #ff6a3a;      /* the chosen track */
+  --rule: rgba(243, 232, 216, 0.22);
+  --wash: rgba(243, 232, 216, 0.1);
+  --display: "Anybody", "Arial Black", "Helvetica Neue", system-ui, sans-serif;
+  --mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --gutter: clamp(1rem, 2.5vw, 2.25rem);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--night);
+  color: var(--bone);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  font-weight: 350;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  position: relative;
+  height: 100%;
+  min-height: 38rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: calc(var(--gutter) * 0.8) var(--gutter) calc(var(--gutter) * 0.7);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* the exposure */
+#sky {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  z-index: -2;
+  touch-action: pan-y;
+}
+/* film grain over the field, under the type */
+.app::before {
+  content: "";
+  position: absolute; inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.2;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+.top, .mid, .foot { pointer-events: none; }
+.top a, .mid a, .foot button { pointer-events: auto; }
+
+/* top line */
+.top {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+}
+.label-name {
+  display: flex; align-items: center; gap: 0.7rem;
+  font-family: var(--display);
+  font-stretch: 150%;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+.mark {
+  width: 2.1rem; height: 1rem;
+  border: 1.5px solid var(--bone);
+  border-radius: 50%;
+  position: relative;
+  transform: rotate(-17deg);
+}
+.mark::after {
+  content: "";
+  position: absolute; right: 0.12rem; top: -0.22rem;
+  width: 0.42rem; height: 0.42rem; border-radius: 50%;
+  background: var(--flare);
+}
+.facts { color: var(--ash); margin: 0; text-align: right; }
+
+/* middle */
+.mid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--gutter);
+  padding-bottom: clamp(1rem, 3.2vh, 2rem);
+}
+h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-stretch: 150%;
+  font-weight: 800;
+  font-size: min(10.2vw, 19.5vh);
+  line-height: 0.84;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  text-shadow: 0 0 0.5em rgba(18, 10, 16, 0.55);
+}
+h1 span { display: block; }
+.lede {
+  max-width: 44ch;
+  margin: clamp(1rem, 3vh, 1.75rem) 0 0;
+  font-size: 0.875rem;
+  text-shadow: 0 0 0.6rem var(--night), 0 0 0.2rem var(--night);
+}
+.act {
+  margin-top: clamp(0.9rem, 2.4vh, 1.4rem);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.2rem;
+}
+.cal {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  padding: 0.8rem 1.25rem 0.8rem 1.05rem;
+  border-radius: 999px;
+  background: var(--bone);
+  color: var(--night);
+  font-family: var(--mono);
+  font-weight: 550;
+  font-size: 0.8125rem;
+  text-decoration: none;
+  box-shadow: 0 0 1.6rem rgba(255, 215, 161, 0.28);
+}
+.cal::before {
+  content: "";
+  width: 0.55rem; height: 0.55rem; border-radius: 50%;
+  background: var(--flare);
+}
+.cal:hover { background: var(--core); }
+.cal:active { transform: translateY(1px); }
+.act small { color: var(--ash); font-size: 0.75rem; max-width: 30ch;
+  text-shadow: 0 0 0.6rem var(--night), 0 0 0.2rem var(--night); }
+
+/* read-out of the chosen track */
+.now { text-align: right; justify-self: end; max-width: 26rem;
+  text-shadow: 0 0 0.7rem var(--night), 0 0 0.25rem var(--night); }
+.now h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-stretch: 125%;
+  font-weight: 700;
+  font-size: clamp(1.6rem, 2.9vw, 2.6rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--flare);
+}
+.now p { margin: 0.55rem 0 0; }
+.now .by { font-size: 0.9375rem; font-weight: 450; }
+.now .fig { color: var(--ash); font-variant-numeric: tabular-nums; }
+
+/* running time, to scale */
+.run { display: flex; gap: 1.25rem; }
+.side { display: flex; align-items: stretch; min-width: 0; gap: 0.6rem; }
+.side > span {
+  align-self: center;
+  font-family: var(--display); font-stretch: 150%; font-weight: 800;
+  font-size: 1rem; width: 1.1rem;
+}
+.side[data-side="B"] > span { color: var(--tide); }
+.segs { display: flex; flex: 1; min-width: 0; gap: 3px; }
+.seg {
+  min-width: 0;
+  height: 3rem;
+  padding: 0.3rem 0.45rem;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 0.35rem 0.35rem;
+  background: var(--wash);
+  color: var(--bone);
+  font: inherit;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.seg b { display: block; font-weight: 600; font-size: 0.8125rem; }
+.seg i { font-style: normal; color: var(--ash); }
+.seg:hover { background: rgba(243, 232, 216, 0.2); }
+.seg:active { transform: translateY(1px); }
+.seg[aria-checked="true"] { background: var(--flare); color: var(--night); border-top-color: var(--flare); }
+.seg[aria-checked="true"] i { color: var(--night); }
+
+.fine {
+  display: flex; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap;
+  margin: 0.7rem 0 0;
+  color: var(--ash);
+  font-size: 0.6875rem;
+}
+.fine span { font-variant-numeric: tabular-nums; }
+
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--core);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seg, .cal { transition: background-color 120ms ease, color 120ms ease, transform 90ms ease; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .seg { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--dusk); }
+}
+
+/* narrow windows: the page scrolls, the exposure stays at the top */
+@media (max-width: 900px) {
+  html, body { height: auto; }
+  .app { height: auto; min-height: 0; overflow: visible; display: block; padding-bottom: 1.5rem; }
+  #sky { height: 33rem; inset: 0 0 auto 0; }
+  .app::before { height: 33rem; inset: 0 0 auto 0; }
+  .facts { max-width: 14ch; font-size: 0.6875rem; }
+  .mid { display: block; padding-top: 12.5rem; padding-bottom: 1.5rem; }
+  h1 { font-size: min(17.5vw, 7rem); }
+  .now { text-align: left; justify-self: stretch; margin-top: 2rem; max-width: none; }
+  .run { flex-direction: column; gap: 0.6rem; }
+  .side { flex: none !important; }
+  .seg i { display: none; }
+  .seg { height: 2.75rem; }
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <div class="label-name"><span class="mark" aria-hidden="true"></span>Slow Orbit</div>
+    <p class="facts" id="facts">Compilation, 12 tracks, double LP and digital</p>
+  </header>
+
+  <section class="mid">
+    <div class="lead">
+      <h1><span>Long</span><span>Way</span><span>Round</span></h1>
+      <p class="lede">Twelve artists from the Slow Orbit roster, nothing faster than 92 beats a minute. Each track circles here at its own tempo, one lap every 32 beats.</p>
+      <div class="act">
+        <a class="cal" id="cal" href="#app" download="long-way-round.ics">Add 19 March 2027 to calendar</a>
+        <small>Out that day. Nothing is sold on this page.</small>
+      </div>
+    </div>
+
+    <div class="now" aria-live="polite">
+      <h2 id="nowTitle">Perihelion Waltz</h2>
+      <p class="by" id="nowBy">Hollow Meridian</p>
+      <p class="fig" id="nowFig">Track 07 of 12, side B</p>
+      <p class="fig" id="nowLap">4:10 at 84 bpm, one lap every 22.9 s</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="run" id="run" role="radiogroup" aria-label="Tracks, drawn to running time"></div>
+    <p class="fine">
+      <span id="total"></span>
+      <span>Arrow keys change track. Slow Orbit is a fictional label; artists and tracks are sample content.</span>
+    </p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // Sample content: fictional artists and tracks. dur in seconds, bpm in beats a minute.
+  var TRACKS = [
+    { side: "A", by: "Pale Ferry",               title: "Low Tide Arithmetic",   dur: 282, bpm: 58 },
+    { side: "A", by: "Ondine Vasquel",           title: "Glasshouse, 4 a.m.",    dur: 316, bpm: 64 },
+    { side: "A", by: "The Quiet Apogee",         title: "Borrowed Light",        dur: 238, bpm: 72 },
+    { side: "A", by: "Morrow & Sedge",           title: "Saltmarsh Radio",       dur: 364, bpm: 54 },
+    { side: "A", by: "Ilka Thren",               title: "Every Slow Train",      dur: 267, bpm: 80 },
+    { side: "A", by: "Tin Weather",              title: "Nine Winters Out",      dur: 333, bpm: 66 },
+    { side: "B", by: "Hollow Meridian",          title: "Perihelion Waltz",      dur: 250, bpm: 84 },
+    { side: "B", by: "Sable Antenna",            title: "Dust on the Dial",      dur: 348, bpm: 60 },
+    { side: "B", by: "Wren Okafor-Lind",         title: "Paper Moons, Folded",   dur: 216, bpm: 92 },
+    { side: "B", by: "Nightshift Cartographers", title: "The Far Side of Noon",  dur: 432, bpm: 52 },
+    { side: "B", by: "Lumen Halberg",            title: "Unsent",                dur: 295, bpm: 70 },
+    { side: "B", by: "Far Ellipse",              title: "Home by Morning",       dur: 381, bpm: 56 }
+  ];
+  var BEATS_PER_LAP = 32;
+  var N = TRACKS.length;
+  var maxDur = Math.max.apply(null, TRACKS.map(function (t) { return t.dur; }));
+
+  function mmss(s) { var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+
+  var selected = 6;
+  var hovered = -1;
+
+  /* ---------- running-time strip ---------- */
+  var run = document.getElementById("run");
+  var segs = [];
+  ["A", "B"].forEach(function (side) {
+    var wrap = document.createElement("div");
+    wrap.className = "side";
+    wrap.dataset.side = side;
+    var sum = 0;
+    var tag = document.createElement("span");
+    tag.textContent = side;
+    tag.setAttribute("aria-hidden", "true");
+    var row = document.createElement("div");
+    row.className = "segs";
+    TRACKS.forEach(function (t, i) {
+      if (t.side !== side) return;
+      sum += t.dur;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "seg";
+      b.id = "track-" + two(i + 1);
+      b.style.flex = t.dur + " 1 0";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-label", "Track " + (i + 1) + ", " + t.title + " by " + t.by + ", " + mmss(t.dur));
+      b.innerHTML = "<b>" + two(i + 1) + "</b><i>" + mmss(t.dur) + "</i>";
+      b.addEventListener("click", function () { select(i, false); });
+      segs[i] = b;
+      row.appendChild(b);
+    });
+    wrap.style.flex = sum + " 1 0";
+    wrap.appendChild(tag);
+    wrap.appendChild(row);
+    run.appendChild(wrap);
+  });
+
+  run.addEventListener("keydown", function (e) {
+    var d = 0;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") d = 1;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") d = -1;
+    else if (e.key === "Home") d = -selected;
+    else if (e.key === "End") d = N - 1 - selected;
+    else return;
+    e.preventDefault();
+    select((selected + d + N) % N, true);
+  });
+
+  var sideSum = { A: 0, B: 0 };
+  TRACKS.forEach(function (t) { sideSum[t.side] += t.dur; });
+  document.getElementById("total").textContent =
+    "Side A " + mmss(sideSum.A) + ", side B " + mmss(sideSum.B) + ", " + mmss(sideSum.A + sideSum.B) + " in all";
+
+  var elTitle = document.getElementById("nowTitle");
+  var elBy = document.getElementById("nowBy");
+  var elFig = document.getElementById("nowFig");
+  var elLap = document.getElementById("nowLap");
+
+  function select(i, focus) {
+    selected = i;
+    var t = TRACKS[i];
+    segs.forEach(function (b, k) {
+      b.setAttribute("aria-checked", k === i ? "true" : "false");
+      b.tabIndex = k === i ? 0 : -1;
+    });
+    elTitle.textContent = t.title;
+    elBy.textContent = t.by;
+    elFig.textContent = "Track " + two(i + 1) + " of " + N + ", side " + t.side;
+    elLap.textContent = mmss(t.dur) + " at " + t.bpm + " bpm, one lap every " +
+      (BEATS_PER_LAP * 60 / t.bpm).toFixed(1) + " s";
+    if (focus) segs[i].focus();
+    if (still) draw(0);
+  }
+
+  /* ---------- calendar file: a real action that is not a checkout ---------- */
+  var ics = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Slow Orbit//Long Way Round//EN",
+    "BEGIN:VEVENT", "UID:long-way-round@sloworbit.invalid", "DTSTAMP:20261206T000000Z",
+    "DTSTART;VALUE=DATE:20270319", "DTEND;VALUE=DATE:20270320",
+    "SUMMARY:Long Way Round is out (Slow Orbit)",
+    "DESCRIPTION:Twelve-track compilation. Double LP and digital. Fictional release.",
+    "END:VEVENT", "END:VCALENDAR"
+  ].join("\r\n");
+  document.getElementById("cal").href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+
+  /* ---------- the exposure ---------- */
+  var app = document.getElementById("app");
+  var cv = document.getElementById("sky");
+  var ctx = cv.getContext("2d");
+  var css = getComputedStyle(document.documentElement);
+  function tok(name) {
+    var h = css.getPropertyValue(name).trim().replace("#", "");
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function rgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+  var C = { night: tok("--night"), dusk: tok("--dusk"), ember: tok("--ember"), core: tok("--core"),
+            bone: tok("--bone"), tide: tok("--tide"), flare: tok("--flare") };
+
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var W = 0, H = 0, G = null;
+  var lit = TRACKS.map(function (_, i) { return i === selected ? 1 : 0; });
+  var lean = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
+
+  function size() {
+    var r = cv.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var narrow = window.innerWidth <= 900;
+    G = narrow
+      ? { cx: W * 0.56, cy: H * 0.3, outer: Math.max(W * 0.98, 330), ratio: 0.5, rot: -0.42, field: H * 0.98 }
+      : { cx: W * 0.66, cy: H * 0.46, outer: Math.max(W * 0.6, H * 0.9), ratio: 0.42, rot: -0.3, field: Math.max(W * 0.78, H) };
+    G.inner = G.outer * 0.15;
+    if (still) draw(0);
+  }
+
+  function radius(i) { return G.inner + (G.outer - G.inner) * (i / (N - 1)); }
+  function pt(r, a, ratio, rot) {
+    var x = r * Math.cos(a), y = r * Math.sin(a) * ratio;
+    var c = Math.cos(rot), s = Math.sin(rot);
+    return [G.cx + x * c - y * s, G.cy + x * s + y * c];
+  }
+  function angleAt(i, t) {
+    // one lap every 32 beats at the track's own tempo; golden-angle start so the bodies open spread out
+    return i * 2.39996 + 0.9 + (t * TRACKS[i].bpm / 60 / BEATS_PER_LAP) * Math.PI * 2;
+  }
+
+  function draw(t) {
+    if (!G) return;
+    var ratio = G.ratio + lean.y * 0.05;
+    var rot = G.rot + lean.x * 0.035;
+
+    // field: light falling off from the core
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = rgba(C.night, 1);
+    ctx.fillRect(0, 0, W, H);
+    var f = ctx.createRadialGradient(G.cx, G.cy, 0, G.cx, G.cy, G.field);
+    f.addColorStop(0, rgba(C.ember, 0.95));
+    f.addColorStop(0.16, rgba(C.dusk, 0.95));
+    f.addColorStop(0.5, rgba(C.dusk, 0.38));
+    f.addColorStop(1, rgba(C.night, 0));
+    ctx.fillStyle = f;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
+
+    // core
+    var g = ctx.createRadialGradient(G.cx, G.cy, 0, G.cx, G.cy, G.inner * 1.5);
+    g.addColorStop(0, rgba(C.core, 0.95));
+    g.addColorStop(0.08, rgba(C.core, 0.6));
+    g.addColorStop(0.3, rgba(C.flare, 0.16));
+    g.addColorStop(1, rgba(C.flare, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(G.cx, G.cy, G.inner * 1.5, 0, 6.2832); ctx.fill();
+
+    for (var i = 0; i < N; i++) {
+      var tr = TRACKS[i], r = radius(i), L = lit[i];
+      var base = tr.side === "A" ? C.bone : C.tide;
+      var col = L > 0.5 ? C.flare : base;
+      var hov = i === hovered ? 1 : 0;
+
+      // the path
+      ctx.beginPath();
+      ctx.ellipse(G.cx, G.cy, r, r * ratio, rot, 0, 6.2832);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = rgba(col, 0.13 + 0.3 * L + 0.22 * hov);
+      ctx.stroke();
+
+      // beat ticks on the chosen orbit: 32 to a lap, every fourth longer
+      if (L > 0.02) {
+        ctx.strokeStyle = rgba(C.flare, 0.75 * L);
+        ctx.lineWidth = 1;
+        for (var k = 0; k < BEATS_PER_LAP; k++) {
+          var ta = i * 2.39996 + 0.9 + k / BEATS_PER_LAP * 6.2832;
+          var len = (k % 4 === 0 ? 11 : 5) * L;
+          var p0 = pt(r + 4, ta, ratio, rot), p1 = pt(r + 4 + len, ta, ratio, rot);
+          ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+        }
+      }
+
+      // the streak: its length is the track's length
+      var a = angleAt(i, t);
+      var span = (tr.dur / maxDur) * 2.1 * (1 + 0.35 * L);
+      var S = 44;
+      for (var s = 0; s < S; s++) {
+        var u = s / S, a0 = a - span * u, a1 = a - span * (s + 1) / S;
+        var q0 = pt(r, a0, ratio, rot), q1 = pt(r, a1, ratio, rot);
+        var fade = (1 - u) * (1 - u);
+        ctx.strokeStyle = rgba(col, (0.5 + 0.45 * L + 0.2 * hov) * fade);
+        ctx.lineWidth = (1.6 + 2.2 * L) * (0.35 + 0.65 * fade);
+        ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke();
+      }
+
+      // the head, with halation; nearer bodies are larger
+      var near = 0.72 + 0.28 * (Math.sin(a) * 0.5 + 0.5);
+      var h = pt(r, a, ratio, rot);
+      var gr = (13 + 26 * L + 6 * hov) * near;
+      var hg = ctx.createRadialGradient(h[0], h[1], 0, h[0], h[1], gr);
+      hg.addColorStop(0, rgba(col, 0.75));
+      hg.addColorStop(0.25, rgba(col, 0.26));
+      hg.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(h[0], h[1], gr, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = rgba(L > 0.5 ? C.core : base, 0.95);
+      ctx.beginPath(); ctx.arc(h[0], h[1], (2.4 + 2.4 * L) * near, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  function orbitAt(clientX, clientY) {
+    var b = cv.getBoundingClientRect();
+    var x = clientX - b.left - G.cx, y = clientY - b.top - G.cy;
+    var c = Math.cos(-G.rot), s = Math.sin(-G.rot);
+    var ux = x * c - y * s, uy = (x * s + y * c) / G.ratio;
+    var d = Math.sqrt(ux * ux + uy * uy);
+    var step = (G.outer - G.inner) / (N - 1);
+    var i = Math.round((d - G.inner) / step);
+    if (i < 0 || i >= N) return -1;
+    return Math.abs(d - radius(i)) < step * 0.45 ? i : -1;
+  }
+
+  app.addEventListener("pointermove", function (e) {
+    lean.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+    lean.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+    var h = e.target === cv ? orbitAt(e.clientX, e.clientY) : -1;
+    if (h !== hovered) {
+      hovered = h;
+      cv.style.cursor = h >= 0 ? "pointer" : "";
+      if (still) draw(0);
+    }
+  });
+  app.addEventListener("pointerleave", function () { lean.tx = 0; lean.ty = 0; hovered = -1; if (still) draw(0); });
+  cv.addEventListener("click", function (e) {
+    var h = orbitAt(e.clientX, e.clientY);
+    if (h >= 0) select(h, false);
+  });
+
+  function frame(now) {
+    for (var i = 0; i < N; i++) lit[i] += ((i === selected ? 1 : 0) - lit[i]) * 0.14;
+    lean.vx = (lean.vx + (lean.tx - lean.x) * 0.03) * 0.86; lean.x += lean.vx;
+    lean.vy = (lean.vy + (lean.ty - lean.y) * 0.03) * 0.86; lean.y += lean.vy;
+    draw(now / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  if (window.ResizeObserver) new ResizeObserver(size).observe(cv); else window.addEventListener("resize", size);
+  size();
+  select(selected, false);
+  if (still) {
+    lit = TRACKS.map(function (_, i) { return i === selected ? 1 : 0; });
+    var _sel = select;
+    select = function (i, f) { lit = TRACKS.map(function (_, k) { return k === i ? 1 : 0; }); _sel(i, f); };
+    draw(0);
+  } else {
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>

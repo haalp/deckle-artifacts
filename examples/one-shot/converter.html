@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit Converter</title>
+<!-- material: two strips of edge-lit acrylic rule, engraved with ticks, floating over a flooded colour field; translucent, with grain, a seam and a shadow
+     light:    one glowing filament at the index. Ticks brighten as they pass it, the field glows around it, and a faint sheen follows the pointer along the acrylic
+     bold:     the whole window is the rule: it runs edge to edge, the colour of the quantity floods everything, and the two numerals are a quarter of the window tall
+     at rest:  the filament is lit on a real conversion (a marathon, 26.2 mi), with both scales engraved to their true ratio -->
+<!-- concept: a dual-scale rule under a fixed index
+     index filament      = the quantity itself
+     upper scale         = the unit you have
+     lower scale         = the unit you want
+     sliding the rule    = changing the amount
+     tick spacing ratio  = the conversion factor (and for temperature, the offset of the zeros) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Language: "edge-lit rule". Acrylic strips over a colour field, one emissive index line,
+     numerals in a variable grotesk whose width follows their length, mono for everything small.
+     Layout: one rule across the whole window, a numeral row above and below it, two thin strips.
+     Single theme on purpose: the field colour is the quantity, and the filament needs a deep ground. */
+  color-scheme: dark;
+  --field: #173b7d;             /* replaced at run time by the quantity's colour */
+  --ink: #f6f1e6;
+  --ink-soft: color-mix(in srgb, var(--ink) 74%, transparent);
+  --rule: color-mix(in srgb, var(--ink) 22%, transparent);
+  --index: #ffe08a;             /* the filament */
+  --shade: #05070c;             /* shadow under the acrylic */
+  /* field colours as oklch "L C H", one per quantity */
+  --field-length: 0.33 0.12 262;
+  --field-mass: 0.34 0.085 55;
+  --field-volume: 0.34 0.075 200;
+  --field-speed: 0.34 0.09 150;
+  --field-data: 0.32 0.11 345;
+  --field-cold: 0.33 0.11 248;
+  --field-hot: 0.37 0.135 38;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --gutter: 32px;
+  --num: 200px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--field);
+  color: var(--ink);
+  font: 400 13px/1.4 var(--mono);
+  -webkit-font-smoothing: antialiased;
+}
+.app {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr) 44px;
+  overflow: hidden;
+}
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.strip, .stage { position: relative; z-index: 1; }
+
+.strip {
+  display: flex; align-items: center; gap: 24px;
+  padding: 0 var(--gutter);
+}
+.strip.top { border-bottom: 1px solid var(--rule); }
+.strip.foot { border-top: 1px solid var(--rule); justify-content: space-between; color: var(--ink-soft); }
+h1 { margin: 0; font: 500 12px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; flex: 1 1 0; }
+.strip p { margin: 0; }
+#identity { color: var(--ink); font-variant-numeric: tabular-nums; }
+#msg { color: var(--index); }
+.end { flex: 1 1 0; display: flex; justify-content: flex-end; }
+
+.picks { display: flex; flex-wrap: wrap; gap: 4px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.pick { position: relative; cursor: pointer; }
+.pick input { position: absolute; width: 1px; height: 1px; margin: 0; clip-path: inset(50%); overflow: hidden; }
+.pick span {
+  display: block; padding: 6px 11px; border-radius: 3px;
+  border: 1px solid transparent; color: var(--ink-soft);
+  font: 500 13px/1.3 var(--mono); white-space: nowrap;
+}
+.pick:hover span { color: var(--ink); border-color: var(--rule); }
+.pick:active span { transform: translateY(1px); }
+.pick input:checked + span { background: var(--ink); color: var(--field); border-color: var(--ink); }
+.pick input:focus-visible + span { outline: 2px solid var(--index); outline-offset: 2px; }
+
+button {
+  font: 500 13px/1.3 var(--mono); color: var(--ink);
+  background: transparent; border: 1px solid var(--rule); border-radius: 3px;
+  padding: 6px 11px; cursor: pointer;
+}
+button:hover { border-color: var(--ink); }
+button:active { transform: translateY(1px); background: var(--rule); }
+button:focus-visible { outline: 2px solid var(--index); outline-offset: 2px; }
+kbd { font: inherit; color: var(--ink-soft); margin-left: 8px; }
+
+.stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 216px minmax(0, 1fr);
+  min-height: 0;
+}
+.row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center; min-height: 0;
+  padding: 0 var(--gutter);
+}
+.num { padding-right: 30px; min-width: 0; }
+.num input {
+  display: block; width: 100%; padding: 0; margin: 0;
+  background: transparent; border: 0; border-radius: 4px;
+  color: var(--ink); caret-color: var(--index);
+  font-family: var(--display); font-size: var(--num); line-height: 1;
+  font-weight: 250; letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums; text-align: right;
+}
+.num input.lead { font-weight: 800; }
+.num input:focus-visible { outline: 2px solid var(--index); outline-offset: 2px; }
+.num input[aria-invalid="true"] { text-decoration: underline wavy var(--index) 3px; text-underline-offset: 0.08em; }
+.unit { padding-left: 30px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.sym { display: flex; align-items: baseline; gap: 16px; min-width: 0; }
+.sym b {
+  font-family: var(--display); font-weight: 300; font-stretch: 80%;
+  font-size: calc(var(--num) * 0.36); line-height: 1; letter-spacing: -0.02em;
+  color: var(--ink-soft); white-space: nowrap;
+}
+.sym label { font: 400 13px/1.3 var(--mono); color: var(--ink-soft); }
+
+#tape { cursor: grab; touch-action: pan-y; outline: none; }
+#tape:active { cursor: grabbing; }
+#tape:focus-visible { outline: 2px solid var(--index); outline-offset: -4px; }
+#meas { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre;
+  font-family: var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pick span, button { transition: background-color 120ms, color 120ms, border-color 120ms; }
+}
+
+@media (max-width: 960px) {
+  :root { --gutter: 16px; }
+  .app { height: auto; min-height: 100%; grid-template-rows: auto auto auto; overflow: visible; }
+  .strip { flex-wrap: wrap; gap: 10px 16px; padding-top: 12px; padding-bottom: 12px; }
+  .strip.foot { flex-direction: column; align-items: flex-start; gap: 4px; }
+  h1 { flex: 1 1 auto; }
+  .end { flex: 0 0 auto; }
+  .top .picks { order: 3; width: 100%; }
+  .stage { grid-template-rows: auto 180px auto; }
+  .row { grid-template-columns: minmax(0, 1fr); padding-top: 18px; padding-bottom: 18px; row-gap: 10px; }
+  .num { padding-right: 0; }
+  .num input { text-align: left; }
+  .unit { padding-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <canvas id="cv" aria-hidden="true"></canvas>
+
+  <header class="strip top">
+    <h1>Unit Converter</h1>
+    <fieldset class="picks" id="cats" aria-label="Quantity"></fieldset>
+    <div class="end"><button type="button" id="swap">Swap units<kbd>X</kbd></button></div>
+  </header>
+
+  <main class="stage" id="stage">
+    <section class="row" id="rowA">
+      <div class="num"><input id="inA" class="lead" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"></div>
+      <div class="unit">
+        <div class="sym"><b id="symA"></b><label for="inA" id="nameA"></label></div>
+        <fieldset class="picks" id="chipsA" aria-label="Convert from"></fieldset>
+      </div>
+    </section>
+
+    <div id="tape" role="slider" tabindex="0" aria-label="Amount"></div>
+
+    <section class="row" id="rowB">
+      <div class="num"><input id="inB" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"></div>
+      <div class="unit">
+        <div class="sym"><b id="symB"></b><label for="inB" id="nameB"></label></div>
+        <fieldset class="picks" id="chipsB" aria-label="Convert to"></fieldset>
+      </div>
+    </section>
+  </main>
+
+  <footer class="strip foot">
+    <p id="identity"></p>
+    <p id="msg" role="status"></p>
+    <p>Drag the rule or click a mark. Arrow keys nudge. X swaps.</p>
+  </footer>
+  <span id="meas" aria-hidden="true"></span>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- units: [symbol, name, factor to base, offset to base]. All factors are exact definitions. ---------- */
+  const CATS = [
+    { id: "length", label: "Length", def: ["mi", "km", 26.2], units: [
+      ["mm", "millimetre", 0.001], ["cm", "centimetre", 0.01], ["m", "metre", 1], ["km", "kilometre", 1000],
+      ["in", "inch", 0.0254], ["ft", "foot", 0.3048], ["yd", "yard", 0.9144], ["mi", "mile", 1609.344], ["nmi", "nautical mile", 1852]] },
+    { id: "mass", label: "Mass", def: ["lb", "kg", 150], units: [
+      ["mg", "milligram", 1e-6], ["g", "gram", 0.001], ["kg", "kilogram", 1], ["t", "tonne", 1000],
+      ["oz", "ounce", 0.028349523125], ["lb", "pound", 0.45359237], ["st", "stone", 6.35029318]] },
+    { id: "temperature", label: "Temperature", def: ["°F", "°C", 98.6], min: 0, units: [
+      ["°C", "degree Celsius", 1, 273.15], ["°F", "degree Fahrenheit", 5 / 9, 459.67 * 5 / 9], ["K", "kelvin", 1, 0]] },
+    { id: "volume", label: "Volume", def: ["cup", "mL", 1], units: [
+      ["mL", "millilitre", 0.001], ["L", "litre", 1], ["m³", "cubic metre", 1000],
+      ["tsp", "US teaspoon", 0.00492892159375], ["tbsp", "US tablespoon", 0.01478676478125],
+      ["fl oz", "US fluid ounce", 0.0295735295625], ["cup", "US cup", 0.2365882365], ["pt", "US pint", 0.473176473],
+      ["gal", "US gallon", 3.785411784], ["imp gal", "imperial gallon", 4.54609]] },
+    { id: "speed", label: "Speed", def: ["mph", "km/h", 60], units: [
+      ["m/s", "metre per second", 1], ["km/h", "kilometre per hour", 1 / 3.6], ["mph", "mile per hour", 0.44704],
+      ["kn", "knot", 1852 / 3600], ["ft/s", "foot per second", 0.3048]] },
+    { id: "data", label: "Data", def: ["GiB", "GB", 512], units: [
+      ["bit", "bit", 0.125], ["B", "byte", 1], ["kB", "kilobyte", 1e3], ["MB", "megabyte", 1e6], ["GB", "gigabyte", 1e9], ["TB", "terabyte", 1e12],
+      ["KiB", "kibibyte", 1024], ["MiB", "mebibyte", 1048576], ["GiB", "gibibyte", 1073741824]] }
+  ];
+  CATS.forEach(c => c.units = c.units.map(u => ({ sym: u[0], name: u[1], a: u[2], b: u[3] || 0 })));
+
+  const $ = id => document.getElementById(id);
+  const app = $("app"), cv = $("cv"), ctx = cv.getContext("2d"), tape = $("tape"), stage = $("stage");
+  const inA = $("inA"), inB = $("inB"), meas = $("meas"), msg = $("msg");
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue(n).trim();
+  const INK = tok("--ink"), INDEX = tok("--index"), SHADE = tok("--shade");
+  const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* ---------- colour: oklch tokens -> oklab -> sRGB ---------- */
+  const lab = name => { const [L, C, H] = tok(name).split(/\s+/).map(Number); const h = H * Math.PI / 180; return [L, C * Math.cos(h), C * Math.sin(h)]; };
+  const enc = x => { x = Math.min(1, Math.max(0, x)); return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055)); };
+  function rgb(c, dL) {
+    const L = c[0] + (dL || 0), a = c[1], b = c[2];
+    const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3), m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3), s = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3);
+    return [enc(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), enc(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), enc(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)];
+  }
+  const FIELDS = { length: lab("--field-length"), mass: lab("--field-mass"), volume: lab("--field-volume"), speed: lab("--field-speed"), data: lab("--field-data") };
+  const COLD = lab("--field-cold"), HOT = lab("--field-hot");
+
+  /* ---------- state ---------- */
+  let cat = CATS[0], F, T, val = 0, lead = "A";
+  let shown = 0, vel = 0, lp = 0, lpT = 0, ppu = 1;      // rule position (from-units), log pixels per from-unit
+  let fld = FIELDS.length.slice(), fldT = fld;
+  let W = 0, H = 0, dpr = 1, ix = 0, tr = { y: 0, h: 0 }, wide = true;
+  let drag = null, hover = null, raf = 0, grain = null;
+
+  const toBase = (u, x) => x * u.a + u.b;
+  const fromBase = (u, B) => (B - u.b) / u.a;
+  const unit = s => cat.units.find(u => u.sym === s);
+  const minVal = () => cat.min === undefined ? -Infinity : fromBase(F, cat.min);
+  const clampVal = v => Math.max(minVal(), v);
+  const valB = () => fromBase(T, toBase(F, val));
+
+  function nice(x) {                                   // smallest 1, 2 or 5 x 10^k that is >= x
+    const k = Math.floor(Math.log10(x)), f = x / Math.pow(10, k);
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * Math.pow(10, k);
+  }
+  function fmt(v, sig) {
+    if (!isFinite(v)) return "";
+    if (v === 0) return "0";
+    const a = Math.abs(v);
+    if (a >= 1e9 || a < 1e-6) return v.toExponential((sig || 6) - 1).replace(/\.?0+e/, "e").replace("e+", "e");
+    return String(Number(v.toPrecision(sig || 6)));
+  }
+  function tickLabel(v) {
+    v = Number(v.toPrecision(10));
+    const a = Math.abs(v);
+    let s = a >= 1e9 ? a.toExponential(3).replace(/\.?0+e/, "e").replace("e+", "e") : String(a);
+    if (a >= 1e4 && a < 1e9) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return (v < 0 ? "−" : "") + s;
+  }
+  function parse(s) {
+    s = s.trim().replace(/[\s ,]/g, "").replace("−", "-");
+    if (s === "" || !/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return NaN;
+    return Number(s);
+  }
+
+  /* ---------- controls ---------- */
+  function radios(host, name, items, checked, onpick) {
+    host.textContent = "";
+    items.forEach(it => {
+      const l = document.createElement("label"); l.className = "pick"; l.title = it.title || "";
+      const i = document.createElement("input"); i.type = "radio"; i.name = name; i.value = it.value; i.id = name + "-" + it.value.replace(/[^a-z0-9]/gi, "_");
+      i.checked = it.value === checked;
+      i.addEventListener("change", () => onpick(it.value));
+      const s = document.createElement("span"); s.textContent = it.text;
+      l.append(i, s); host.append(l);
+    });
+  }
+  function buildUnits() {
+    const items = cat.units.map(u => ({ value: u.sym, text: u.sym, title: u.name }));
+    radios($("chipsA"), "from", items, F.sym, s => { F = unit(s); val = clampVal(val); settle(true); });
+    radios($("chipsB"), "to", items, T.sym, s => { T = unit(s); settle(true); });
+  }
+  function setCat(id) {
+    cat = CATS.find(c => c.id === id);
+    F = unit(cat.def[0]); T = unit(cat.def[1]); val = cat.def[2]; lead = "A";
+    buildUnits(); retarget(); shown = val; vel = 0; lp = lpT;
+    update();
+  }
+  function swap() {
+    const b = Number(fmt(valB(), 10)), f = F; F = T; T = f; val = clampVal(b);
+    buildUnits(); settle(true);
+  }
+  function settle(jump) { retarget(); if (jump) { shown = val; vel = 0; } update(); }
+
+  function retarget() {                                // choose a scale that keeps zero in view left of the index
+    const a = Math.abs(val);
+    if (a > 0 && W > 0) lpT = Math.log(W / nice(2.5 * a));
+  }
+  function step() { return nice(9 / Math.exp(lpT)); }  // one minor tick of the upper scale
+
+  function update(skip) {
+    const b = valB();
+    if (skip !== inA) inA.value = fmt(val);
+    if (skip !== inB) inB.value = fmt(b);
+    inA.classList.toggle("lead", lead === "A"); inB.classList.toggle("lead", lead === "B");
+    if (!skip) { inA.removeAttribute("aria-invalid"); inB.removeAttribute("aria-invalid"); msg.textContent = ""; }
+    $("symA").textContent = F.sym; $("symB").textContent = T.sym;
+    $("nameA").textContent = F.name; $("nameB").textContent = T.name;
+    const k = F.a / T.a, c = (F.b - T.b) / T.a;
+    $("identity").textContent = Math.abs(c) < 1e-9
+      ? "1 " + F.sym + " = " + fmt(k, 9) + " " + T.sym
+      : T.sym + " = " + F.sym + (Math.abs(k - 1) < 1e-12 ? "" : " × " + fmt(k, 7)) + (c < 0 ? " − " : " + ") + fmt(Math.abs(c), 7);
+    tape.setAttribute("aria-valuenow", fmt(val));
+    tape.setAttribute("aria-valuetext", fmt(val) + " " + F.name + " = " + fmt(b) + " " + T.name);
+    tape.setAttribute("aria-label", "Amount in " + F.name);
+    if (cat.id === "temperature") {
+      const t = Math.min(1, Math.max(0, (toBase(F, val) - 243.15) / 80));   // -30 °C to 50 °C, cold to hot
+      fldT = COLD.map((x, i) => x + (HOT[i] - x) * t);
+    } else fldT = FIELDS[cat.id];
+    fit(); kick();
+  }
+
+  /* numerals: width axis follows the digit count, then both share the largest size that fits */
+  function fit() {
+    const base = wide ? $("rowA").clientHeight * 0.9 : 84;
+    let scale = 1;
+    [inA, inB].forEach(inp => {
+      const s = inp.value || "0", st = Math.max(62, Math.min(125, 125 - (s.length - 3) * 13));
+      inp.style.fontStretch = st + "%";
+      meas.style.fontStretch = st + "%"; meas.style.fontSize = base + "px";
+      meas.style.fontWeight = inp.classList.contains("lead") ? 800 : 250;
+      meas.textContent = s;
+      const w = meas.offsetWidth + 6, avail = inp.clientWidth;
+      if (avail > 0 && w > avail) scale = Math.min(scale, avail / w);
+    });
+    stage.style.setProperty("--num", Math.max(28, base * scale) + "px");
+  }
+
+  function typed(inp) {
+    const v = parse(inp.value), isA = inp === inA;
+    if (isNaN(v)) { inp.setAttribute("aria-invalid", "true"); msg.textContent = "Type a number, such as 26.2 or 1e3."; return; }
+    inp.removeAttribute("aria-invalid"); msg.textContent = "";
+    lead = isA ? "A" : "B";
+    let nv = isA ? v : fromBase(F, toBase(T, v));
+    if (nv < minVal() - 1e-9) { nv = minVal(); msg.textContent = "Nothing is colder than 0 K, so the rule stops there."; }
+    val = nv; retarget(); update(inp);
+  }
+  [inA, inB].forEach(inp => {
+    inp.addEventListener("input", () => typed(inp));
+    inp.addEventListener("blur", () => { if (inp.getAttribute("aria-invalid") !== "true" && !msg.textContent) update(); });
+    inp.addEventListener("keydown", e => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault(); nudge((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1));
+    });
+  });
+
+  function nudge(n) {
+    const s = step();
+    val = clampVal(Number(((Math.round(val / s) + n) * s).toPrecision(12)));
+    retarget(); update();
+  }
+  tape.addEventListener("keydown", e => {
+    const m = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
+    if (m) { e.preventDefault(); nudge(m * (e.shiftKey ? 10 : 1)); }
+    else if (e.key === "Home") { e.preventDefault(); val = clampVal(0); settle(false); }
+  });
+  tape.addEventListener("wheel", e => { e.preventDefault(); nudge(e.deltaY + e.deltaX > 0 ? 1 : -1); }, { passive: false });
+
+  const localX = e => e.clientX - app.getBoundingClientRect().left;
+  tape.addEventListener("pointerdown", e => {
+    if (e.button) return;
+    tape.setPointerCapture(e.pointerId);
+    drag = { x: localX(e), v: val, moved: false }; hover = null;
+  });
+  tape.addEventListener("pointermove", e => {
+    const x = localX(e);
+    if (drag) {
+      const dx = x - drag.x;
+      if (Math.abs(dx) > 3) drag.moved = true;
+      if (drag.moved) { val = clampVal(Number((drag.v - dx / ppu).toPrecision(12))); shown = val; vel = 0; update(); }
+    } else { hover = { x: x }; kick(); }
+  });
+  const release = e => {
+    if (!drag) return;
+    if (!drag.moved && e.type === "pointerup") val = clampVal(Number((shown + (localX(e) - ix) / ppu).toPrecision(6)));
+    else val = Number(val.toPrecision(6));
+    drag = null; settle(false);
+  };
+  tape.addEventListener("pointerup", release);
+  tape.addEventListener("pointercancel", release);
+  tape.addEventListener("pointerleave", () => { hover = null; kick(); });
+
+  $("swap").addEventListener("click", swap);
+  document.addEventListener("keydown", e => {
+    if ((e.key === "x" || e.key === "X") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || (/^INPUT$/.test(e.target.tagName) && e.target.type === "radio" && (e.key === "x" || e.key === "X"))) { e.preventDefault(); swap(); }
+  });
+
+  /* ---------- drawing ---------- */
+  function makeGrain() {
+    const g = document.createElement("canvas"); g.width = g.height = 160;
+    const c = g.getContext("2d"), d = c.createImageData(160, 160);
+    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 16; }
+    c.putImageData(d, 0, 0); grain = ctx.createPattern(g, "repeat");
+  }
+  const xOfBase = B => ix + (fromBase(F, B) - shown) * ppu;
+  const lit = x => 0.38 + 0.62 * Math.exp(-Math.pow((x - ix) / (W * 0.2 + 60), 2));   // light falls off away from the filament
+
+  function scale(u, dir, seam, sh) {
+    const p = ppu * u.a / F.a, m = nice(9 / p);
+    const at = x => (((x - ix) / ppu + shown) * F.a + F.b - u.b) / u.a;
+    const lo = Math.ceil(at(-40) / m), hi = Math.floor(at(W + 40) / m);
+    const floor = cat.min === undefined ? -Infinity : fromBase(u, cat.min) - m * 1e-6;
+    ctx.font = "500 13px " + tok("--mono");
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.strokeStyle = INK; ctx.fillStyle = INK;
+    for (let i = lo; i <= hi; i++) {
+      const v = i * m; if (v < floor) continue;
+      const x = Math.round(ix + ((v * u.a + u.b - F.b) / F.a - shown) * ppu) + 0.5;
+      const major = i % 10 === 0, mid = i % 5 === 0;
+      const len = i === 0 ? sh - 8 : major ? 38 : mid ? 24 : 13;
+      ctx.globalAlpha = lit(x) * (major ? 1 : mid ? 0.9 : 0.72);
+      ctx.lineWidth = major ? 1.5 : 1;
+      ctx.beginPath(); ctx.moveTo(x, seam); ctx.lineTo(x, seam + dir * len); ctx.stroke();
+      if (major && Math.abs(x - ix) > 3) {
+        ctx.globalAlpha = lit(x);
+        ctx.fillText(tickLabel(v), x + (i === 0 ? (x < ix ? 14 : -14) : 0), seam + dir * (i === 0 ? sh - 16 : 56));
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function draw() {
+    const f = rgb(fld), glow = rgb(fld, 0.19);
+    document.documentElement.style.setProperty("--field", "rgb(" + f + ")");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "rgb(" + f + ")"; ctx.fillRect(0, 0, W, H);
+
+    const y0 = tr.y, y1 = tr.y + tr.h, mid = (y0 + y1) / 2, sh = tr.h / 2;
+
+    // the field, lit by the filament
+    ctx.save(); ctx.translate(ix, mid); ctx.scale(1, 0.42);
+    let g = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.max(W * 0.62, 360));
+    g.addColorStop(0, "rgba(" + glow + ",1)"); g.addColorStop(0.45, "rgba(" + glow + ",0.45)"); g.addColorStop(1, "rgba(" + glow + ",0)");
+    ctx.fillStyle = g; ctx.fillRect(-W, -H * 3, W * 2, H * 6); ctx.restore();
+
+    // shadow the acrylic drops on the field
+    ctx.fillStyle = SHADE;
+    [[y0 - 26, y0, 0, 0.3], [y1, y1 + 34, 0.42, 0]].forEach(s => {
+      g = ctx.createLinearGradient(0, s[0], 0, s[1]);
+      ctx.globalAlpha = 1; g.addColorStop(0, "transparent"); g.addColorStop(1, "transparent");
+      const steps = 12;
+      for (let i = 0; i < steps; i++) {
+        const t = i / (steps - 1), a = s[2] + (s[3] - s[2]) * t;
+        ctx.globalAlpha = a * a * 2.2; ctx.fillRect(0, s[0] + (s[1] - s[0]) * i / steps, W, (s[1] - s[0]) / steps + 0.5);
+      }
+    });
+    ctx.globalAlpha = 1;
+
+    // two acrylic strips, edge-lit from the index
+    g = ctx.createLinearGradient(0, 0, W, 0);
+    const c = Math.min(0.98, Math.max(0.02, ix / W));
+    g.addColorStop(0, "rgba(255,255,255,0.045)"); g.addColorStop(c, "rgba(255,255,255,0.3)"); g.addColorStop(1, "rgba(255,255,255,0.045)");
+    ctx.fillStyle = g; ctx.fillRect(0, y0, W, tr.h);
+    ctx.fillStyle = SHADE; ctx.globalAlpha = 0.07; ctx.fillRect(0, mid, W, sh);            // the lower strip sits a little deeper
+    g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, "rgba(255,255,255,0.10)"); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,0.12)");
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, y0, W, tr.h);
+
+    // pointer sheen on the gloss
+    if (hover && !drag) {
+      g = ctx.createLinearGradient(hover.x - 150, 0, hover.x + 150, 0);
+      g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255,0.09)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(hover.x - 150, y0, 300, tr.h);
+    }
+
+    // below the physical floor (absolute zero) the rule is blank and hatched
+    if (cat.min !== undefined) {
+      const xm = xOfBase(cat.min);
+      if (xm > 0) {
+        ctx.save(); ctx.beginPath(); ctx.rect(0, y0, Math.min(xm, W), tr.h); ctx.clip();
+        ctx.fillStyle = SHADE; ctx.globalAlpha = 0.35; ctx.fillRect(0, y0, W, tr.h);
+        ctx.strokeStyle = INK; ctx.globalAlpha = 0.16; ctx.lineWidth = 1; ctx.beginPath();
+        for (let x = xm - tr.h - Math.ceil(xm / 12) * 12; x < xm; x += 12) { ctx.moveTo(x, y1); ctx.lineTo(x + tr.h, y0); }
+        ctx.stroke(); ctx.restore();
+      }
+    }
+
+    // edges and seam
+    ctx.fillStyle = INK; ctx.globalAlpha = 0.5; ctx.fillRect(0, y0, W, 1);
+    ctx.globalAlpha = 0.14; ctx.fillRect(0, y1 - 1, W, 1);
+    ctx.fillStyle = SHADE; ctx.globalAlpha = 0.6; ctx.fillRect(0, mid - 1, W, 1);
+    ctx.fillStyle = INK; ctx.globalAlpha = 0.4; ctx.fillRect(0, mid, W, 1);
+    ctx.globalAlpha = 1;
+
+    scale(F, -1, mid - 1, sh);
+    scale(T, 1, mid + 1, sh);
+
+    // read-out under the pointer
+    if (hover && !drag && Math.abs(hover.x - ix) > 8) {
+      const hv = Math.max(minVal(), shown + (hover.x - ix) / ppu), hb = fromBase(T, toBase(F, hv));
+      const hx = ix + (hv - shown) * ppu;
+      ctx.fillStyle = INK; ctx.globalAlpha = 0.7; ctx.fillRect(Math.round(hx), y0, 1, tr.h);
+      ctx.font = "500 12px " + tok("--mono"); ctx.textBaseline = "middle";
+      [[fmt(hv, 4) + " " + F.sym, y0 + 14], [fmt(hb, 4) + " " + T.sym, y1 - 14]].forEach(r => {
+        const w = ctx.measureText(r[0]).width + 14, left = hx + 6 + w > W;
+        ctx.globalAlpha = 0.82; ctx.fillStyle = SHADE; ctx.fillRect(left ? hx - 6 - w : hx + 6, r[1] - 10, w, 20);
+        ctx.globalAlpha = 1; ctx.fillStyle = INK; ctx.textAlign = left ? "right" : "left"; ctx.fillText(r[0], left ? hx - 13 : hx + 13, r[1]);
+      });
+    }
+
+    // the filament
+    const fy0 = wide ? 57 : y0 - 14, fy1 = wide ? H - 45 : y1 + 14;
+    g = ctx.createLinearGradient(0, fy0, 0, fy1);
+    const e0 = (y0 - 30 - fy0) / (fy1 - fy0), e1 = (y1 + 30 - fy0) / (fy1 - fy0);
+    g.addColorStop(0, "rgba(255,255,255,0)");
+    if (wide) { g.addColorStop(Math.max(0.01, e0 * 0.5), INDEX); g.addColorStop(Math.min(0.99, 1 - (1 - e1) * 0.5), INDEX); }
+    else { g.addColorStop(0.2, INDEX); g.addColorStop(0.8, INDEX); }
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.save();
+    ctx.globalAlpha = wide ? 0.55 : 1; ctx.fillStyle = g; ctx.fillRect(ix - 0.5, fy0, 1, fy1 - fy0);
+    ctx.globalAlpha = 1; ctx.shadowColor = INDEX; ctx.shadowBlur = 34; ctx.fillStyle = INDEX;
+    ctx.fillRect(ix - 1, y0 - 12, 2, tr.h + 24); ctx.shadowBlur = 8; ctx.fillRect(ix - 1, y0 - 12, 2, tr.h + 24);
+    ctx.restore();
+    ctx.fillStyle = INDEX;
+    ctx.beginPath(); ctx.moveTo(ix - 7, y0 - 13); ctx.lineTo(ix + 7, y0 - 13); ctx.lineTo(ix, y0 - 4); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(ix - 7, y1 + 13); ctx.lineTo(ix + 7, y1 + 13); ctx.lineTo(ix, y1 + 4); ctx.fill();
+
+    if (grain) { ctx.fillStyle = grain; ctx.fillRect(0, 0, W, H); }
+  }
+
+  /* ---------- motion: the rule is a damped spring, the field colour eases ---------- */
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame() {
+    raf = 0; let busy = false;
+    if (reduceMq.matches) { shown = val; vel = 0; lp = lpT; fld = fldT.slice(); }
+    else {
+      if (!drag) {
+        const d = val - shown; vel = (vel + d * 0.2) * 0.7; shown += vel;
+        if (Math.abs(d) * ppu < 0.3 && Math.abs(vel) * ppu < 0.3) { shown = val; vel = 0; } else busy = true;
+      }
+      const dl = lpT - lp; if (Math.abs(dl) > 0.001) { lp += dl * 0.16; busy = true; } else lp = lpT;
+      fld = fld.map((x, i) => { const d = fldT[i] - x; if (Math.abs(d) > 0.0008) { busy = true; return x + d * 0.12; } return fldT[i]; });
+    }
+    ppu = Math.exp(lp);
+    draw();
+    if (busy) kick();
+  }
+
+  function layout() {
+    const r = app.getBoundingClientRect(), t = tape.getBoundingClientRect();
+    W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
+    wide = W > 960;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ix = Math.round(W / 2); tr = { y: Math.round(t.top - r.top), h: Math.round(t.height) };
+    makeGrain();
+    const first = lpT === 0 && lp === 0;
+    retarget(); lp = lpT; ppu = Math.exp(lp);
+    if (first) shown = val;
+    fit();
+    // fitting can change row heights on a narrow screen, so read the rule's position again
+    const t2 = tape.getBoundingClientRect(), r2 = app.getBoundingClientRect();
+    if (Math.round(r2.height) !== Math.round(H)) { H = r2.height; cv.height = Math.round(H * dpr); makeGrain(); }
+    tr = { y: Math.round(t2.top - r2.top), h: Math.round(t2.height) };
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    frame();
+  }
+
+  /* ---------- start ---------- */
+  radios($("cats"), "cat", CATS.map(c => ({ value: c.id, text: c.label })), "length", setCat);
+  F = unit(cat.def[0]); T = unit(cat.def[1]); val = cat.def[2];
+  buildUnits();
+  update();
+  layout();
+  new ResizeObserver(layout).observe(app);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+})();
+</script>
+</body>
+</html>

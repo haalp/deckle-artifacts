@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<!-- material: regolith, drawn as a sphere per pixel: named seas, a few hundred craters with raised rims, ray systems.
+               It is laid on the sky as light, so the seas and the unlit side show the sky through them.
+     light:    the Sun, placed by the real elongation for the chosen evening. Step a day and the terminator
+               sweeps across the craters on a spring; rims near it catch the light, the full disc goes flat.
+     bold:     the disc is as tall as the window, and the month is not a grid: it is an arc of thirty moons
+               bent round the limb. The date numeral is hairline at new moon and black at full.
+     at rest:  tonight's Moon, lit for 21:00 where the viewer is, with earthshine on the dark side at night. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon Phase Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Language: "Limb". One sky edge to edge, one lit sphere, a serif whose weight is the illuminated fraction.
+   Layout: the disc fills the window's height on the left; the month runs as an arc round its limb, weeks
+   separated by a gap; date and small print to the right. Light theme is the daytime Moon on blue sky,
+   dark theme is the night Moon with earthshine. */
+:root {
+  --sky-hi: #6ea5d8;
+  --sky-lo: #aacbe8;
+  --ink: #06182e;
+  --ink-2: #14304f;
+  --rule: rgba(6, 24, 46, .32);
+  --moon: #fffdf6;
+  --shine: #dfe9f5;
+  --mark: #8a1c07;
+  --lit-max: .94;
+  --earthshine: 0;
+  --grain: .16;
+  --display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --body: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sky-hi: #060a16;
+    --sky-lo: #14203b;
+    --ink: #eceff6;
+    --ink-2: #b3bdd0;
+    --rule: rgba(236, 239, 246, .28);
+    --moon: #f6f0e1;
+    --shine: #8fb0d8;
+    --mark: #ffb65c;
+    --lit-max: 1;
+    --earthshine: .06;
+    --grain: .22;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sky-hi: #060a16;
+  --sky-lo: #14203b;
+  --ink: #eceff6;
+  --ink-2: #b3bdd0;
+  --rule: rgba(236, 239, 246, .28);
+  --moon: #f6f0e1;
+  --shine: #8fb0d8;
+  --mark: #ffb65c;
+  --lit-max: 1;
+  --earthshine: .06;
+  --grain: .22;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+html { scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+body {
+  background-color: var(--sky-lo);
+  color: var(--ink);
+  font: 400 .8rem/1.5 var(--body);
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; border-radius: 999px; }
+
+.stage {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(var(--sky-hi), var(--sky-lo));
+  --R: 26rem; --cx: 28rem; --cy: 50%;
+}
+.stage::after { /* grain in the sky, also hides banding */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--grain);
+  mix-blend-mode: soft-light;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* the disc */
+.moon {
+  position: absolute;
+  left: calc(var(--cx) - var(--R)); top: calc(var(--cy) - var(--R));
+  width: calc(var(--R) * 2); height: calc(var(--R) * 2);
+  border-radius: 50%;
+  cursor: ew-resize; touch-action: pan-y;
+}
+.moon canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.moon.south canvas { transform: rotate(180deg); }
+
+/* the month, bent round the limb */
+.arc { position: absolute; inset: 0; pointer-events: none; --d: 18px; }
+.wk { display: none; }
+.day {
+  position: absolute; left: var(--x); top: var(--y);
+  width: calc(var(--d) * 1.5); height: calc(var(--d) * 1.5);
+  margin: calc(var(--d) * -.75) 0 0 calc(var(--d) * -.75);
+  pointer-events: auto; border-radius: 50%;
+  display: grid; place-items: center;
+}
+.day svg { width: var(--d); height: var(--d); overflow: visible; display: block; }
+.day .rim { fill: none; stroke: var(--rule); stroke-width: 1; }
+.day .lit { fill: var(--moon); }
+.day .n {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%) translate(var(--ox), var(--oy));
+  font-size: .7rem; line-height: 1; color: var(--ink-2); font-variant-numeric: tabular-nums;
+}
+.day .q { /* a principal phase falls on this day */
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--mark);
+  transform: translate(-50%, -50%) translate(var(--ix), var(--iy));
+}
+.day:hover .rim { stroke: var(--ink); }
+.day:hover .n { color: var(--ink); }
+.day.today .n { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+.day[aria-pressed="true"] svg { transform: scale(1.55); }
+.day[aria-pressed="true"] .rim { stroke: var(--mark); stroke-width: 1.4; }
+.day[aria-pressed="true"] .n { color: var(--ink); font-weight: 500; }
+.day:active svg { transform: scale(.9); }
+
+/* date and small print */
+.read {
+  position: absolute; top: 0; bottom: 0; right: 2.5rem;
+  left: calc(var(--cx) + var(--R) * 1.12 + 4.6rem);
+  display: flex; flex-direction: column; justify-content: center; min-width: 0;
+}
+.month { display: flex; align-items: center; gap: .6rem; text-transform: uppercase; letter-spacing: .14em; }
+.month h1 { font: inherit; font-weight: 500; margin-right: auto; }
+.pill {
+  border: 1px solid var(--rule); border-radius: 999px; padding: .3rem .75rem; line-height: 1.2;
+  letter-spacing: .06em; text-transform: none;
+}
+.pill:hover { border-color: var(--ink); }
+.pill:active { transform: translateY(1px); background: var(--rule); }
+.pill[aria-pressed="true"] { background: var(--ink); color: var(--sky-lo); border-color: var(--ink); }
+.pill.sq { padding: .3rem .6rem; }
+.num {
+  font-family: var(--display); font-weight: var(--w, 400); font-size: calc(var(--R) * .62);
+  line-height: .86; letter-spacing: -.045em; font-variant-numeric: lining-nums;
+  margin: .12em 0 .02em -.04em; font-optical-sizing: auto;
+}
+.weekday { text-transform: uppercase; letter-spacing: .14em; color: var(--ink-2); }
+.phase { font: 400 2.4rem/1.05 var(--display); letter-spacing: -.015em; margin-top: 1.1rem; text-wrap: balance; }
+.facts { margin-top: .5rem; font-variant-numeric: tabular-nums; }
+.quarters { list-style: none; padding: .8rem 0 0; margin-top: 1.4rem; border-top: 1px solid var(--rule); }
+.quarters button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 1rem; width: 100%;
+  text-align: left; padding: .22rem 0; font-variant-numeric: tabular-nums; border-radius: 2px;
+}
+.quarters button:hover span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.quarters .on span:first-child::after { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--mark); margin-left: .6em; vertical-align: middle; }
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.6rem; }
+.seg { display: inline-flex; }
+.seg .pill:first-child { border-radius: 999px 0 0 999px; border-right: 0; }
+.seg .pill:last-child { border-radius: 0 999px 999px 0; }
+.hint { color: var(--ink-2); margin-top: 1rem; font-size: .7rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .day svg { transition: transform .14s ease-out; }
+  .pill { transition: background-color .1s, border-color .1s; }
+  .num { transition: font-weight .32s cubic-bezier(.2, .8, .2, 1); }
+}
+
+/* narrow or short windows: the arc straightens into an ordinary week grid and the page scrolls */
+@media (max-width: 959px), (max-height: 559px) {
+  body { overflow: auto; }
+  html, body, .stage { height: auto; }
+  .stage { min-height: 100%; padding: 1.25rem 1rem 2rem; overflow: visible; --R: min(43vw, 13rem); }
+  .moon { position: relative; left: auto; top: auto; margin: 0 auto 1.25rem; }
+  .read { position: static; display: block; }
+  .num { font-size: 7.5rem; }
+  .arc {
+    position: static; pointer-events: auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: .35rem 0; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); --d: 20px;
+  }
+  .wk { display: block; text-align: center; color: var(--ink-2); font-size: .7rem; }
+  .day {
+    position: relative; left: auto; top: auto; margin: 0; width: auto; height: 3.4rem; border-radius: 6px;
+    grid-column-start: var(--col, auto); align-content: center; gap: .45rem;
+  }
+  .day .n { position: static; transform: none; }
+  .day .q { left: 50%; top: auto; bottom: 0; transform: translateX(-50%); }
+  .hint { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="moon" id="moon"><canvas id="disc" width="880" height="880" role="img" aria-label="The Moon"></canvas></div>
+
+  <section class="read" aria-label="Selected evening">
+    <div class="month">
+      <h1 id="monthName">Month</h1>
+      <button class="pill sq" id="prev" type="button" aria-label="Previous month">&#8592;</button>
+      <button class="pill sq" id="next" type="button" aria-label="Next month">&#8594;</button>
+    </div>
+    <p class="num" id="num">1</p>
+    <p class="weekday" id="weekday">Day</p>
+    <div aria-live="polite">
+      <p class="phase" id="phase">Phase</p>
+      <p class="facts" id="facts"></p>
+    </div>
+    <ul class="quarters" id="quarters" aria-label="Principal phases this month"></ul>
+    <div class="strip">
+      <button class="pill" id="today" type="button">Today</button>
+      <span class="seg" role="group" aria-label="Seen from">
+        <button class="pill" id="north" type="button" aria-pressed="true">North</button>
+        <button class="pill" id="south" type="button" aria-pressed="false">South</button>
+      </span>
+    </div>
+    <p class="hint">Arrow keys step days and weeks. Drag the Moon.</p>
+  </section>
+
+  <div class="arc" id="arc" role="group" aria-label="Days of the month"></div>
+</main>
+<script>
+"use strict";
+const RAD = Math.PI / 180;
+function norm360(x) { x %= 360; return x < 0 ? x + 360 : x; }
+/* Elongation of the Moon from the Sun in ecliptic longitude, degrees.
+   Truncated series from Meeus, Astronomical Algorithms, ch. 25 and 47. */
+function elong(ms) {
+  const T = (ms / 86400000 + 2440587.5 + 69 / 86400 - 2451545) / 36525;
+  const D = (297.8501921 + 445267.1114034 * T) * RAD;
+  const M = (357.5291092 + 35999.0502909 * T) * RAD;
+  const P = (134.9633964 + 477198.8675055 * T) * RAD;
+  const F = (93.272095 + 483202.0175233 * T) * RAD;
+  const s = Math.sin;
+  const moon = 218.3164477 + 481267.88123421 * T
+    + 6.288774 * s(P) + 1.274027 * s(2 * D - P) + 0.658314 * s(2 * D) + 0.213618 * s(2 * P)
+    - 0.185116 * s(M) - 0.114332 * s(2 * F) + 0.058793 * s(2 * D - 2 * P)
+    + 0.057066 * s(2 * D - M - P) + 0.053322 * s(2 * D + P) + 0.045758 * s(2 * D - M)
+    - 0.040923 * s(M - P) - 0.03472 * s(D) - 0.030383 * s(M + P) + 0.015327 * s(2 * D - 2 * F)
+    - 0.012528 * s(P + 2 * F) + 0.01098 * s(P - 2 * F) + 0.010675 * s(4 * D - P)
+    + 0.010034 * s(3 * P) + 0.008548 * s(4 * D - 2 * P) - 0.007888 * s(2 * D + M - P)
+    - 0.006766 * s(2 * D + M) - 0.005163 * s(D - P) + 0.004987 * s(D + M)
+    + 0.004036 * s(2 * D - M + P);
+  const sun = 280.46646 + 36000.76983 * T
+    + (1.914602 - 0.004817 * T) * s(M) + 0.019993 * s(2 * M) + 0.000289 * s(3 * M) - 0.00569;
+  return norm360(moon - sun);
+}
+/* Instants in [t0, t1) where the elongation crosses 0, 90, 180 or 270 degrees. */
+function quarters(t0, t1) {
+  const out = [], step = 3 * 3600000;
+  for (let t = t0; t < t1; t += step) {
+    const a = elong(t); let b = elong(t + step); if (b < a) b += 360;
+    const q = Math.ceil(a / 90) * 90;
+    if (q > a && q <= b) {
+      let lo = t, hi = t + step;
+      for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2; let e = elong(mid); if (e < a - 1) e += 360;
+        if (e < q) lo = mid; else hi = mid;
+      }
+      if (hi < t1) out.push({ t: hi, kind: (q / 90) % 4 });
+    }
+  }
+  return out;
+}
+
+/* ---------- the surface: built once, lit every frame ---------- */
+const N = 880, RP = N / 2 - 2;
+const cv = document.getElementById("disc"), ctx = cv.getContext("2d");
+const img = ctx.createImageData(N, N);
+const ALB = new Float32Array(N * N), NX = new Float32Array(N * N), NZ = new Float32Array(N * N),
+      MU = new Float32Array(N * N), GX = new Float32Array(N * N), COV = new Float32Array(N * N);
+let IDX;
+
+function h3(i, j, k) {
+  let n = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 1440662683);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x, y, z) {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
+  let u = x - i, v = y - j, w = z - k;
+  u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+  const l = (a, b, t) => a + (b - a) * t;
+  return l(l(l(h3(i, j, k), h3(i + 1, j, k), u), l(h3(i, j + 1, k), h3(i + 1, j + 1, k), u), v),
+           l(l(h3(i, j, k + 1), h3(i + 1, j, k + 1), u), l(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), u), v), w);
+}
+function fbm(x, y, z, oct) {
+  let a = .5, s = 0, n = 0;
+  for (let o = 0; o < oct; o++) { s += a * vnoise(x, y, z); n += a; a *= .5; x *= 2.03; y *= 2.03; z *= 2.03; }
+  return s / n;
+}
+const vec = (lat, lon) => [Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD), Math.cos(lat * RAD) * Math.cos(lon * RAD)];
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/* Seas of the near side: latitude, east longitude, angular radius in degrees (approximate). */
+const SEAS = [
+  [33, -16, 18], [28, 17, 11], [8, 31, 12.5], [17, 59, 8], [-8, 51, 9.5], [-15, 35, 6], [-21, -17, 11],
+  [-24, -39, 7], [13, 4, 4], [7, -31, 8], [-10, -23, 6], [2, 1, 3], [-5, -68, 3.5], [52, -9, 1.9],
+  [18, -57, 19], [40, -60, 11], [-2, -46, 11], [25, -40, 9],          /* Oceanus Procellarum */
+  [56, -27, 6], [57, -6, 6], [56, 14, 6], [55, 32, 5]                 /* Mare Frigoris */
+].map(([la, lo, r]) => ({ c: vec(la, lo), r: r * RAD }));
+function sea(x, y, z) {
+  const warp = (fbm(x * 2.6 + 7, y * 2.6, z * 2.6, 5) - .5) * 1.7;
+  let m = 0;
+  for (const s of SEAS) {
+    const d = Math.acos(Math.min(1, x * s.c[0] + y * s.c[1] + z * s.c[2])) / s.r + warp;
+    if (d < 1.25) m = Math.max(m, 1 - sstep(.7, 1.15, d));
+  }
+  return m;
+}
+/* Rayed and large craters that are easy to find by eye: lat, lon, angular radius (rad), ray length (rad), rays. */
+const NAMED = [
+  [-43, -11, .026, .62, 9], [10, -20, .028, .17, 11], [8, -38, .011, .1, 8], [24, -47, .013, .09, 7],
+  [-58, -14, .062, 0, 0], [-9, -2, .044, 0, 0], [-9, 61, .037, 0, 0], [-11, 26, .03, 0, 0], [52, -9, .03, 0, 0]
+];
+
+function buildSurface() {
+  const H = new Float32Array(N * N);
+  const list = [];
+  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+    const x = (px + .5 - N / 2) / RP, y = (N / 2 - py - .5) / RP, r2 = x * x + y * y;
+    const cov = Math.min(1, Math.max(0, (1 - Math.sqrt(r2)) * RP + .5));
+    if (cov <= 0) continue;
+    const j = py * N + px, z = Math.sqrt(Math.max(0, 1 - r2));
+    list.push(j); COV[j] = cov; MU[j] = Math.max(z, .03); GX[j] = x;
+    const m = sea(x, y, z);
+    const rough = fbm(x * 9, y * 9, z * 9, 4), fine = fbm(x * 46, y * 46, z * 46, 3);
+    let a = (.86 + .2 * (rough - .5) + .1 * (fine - .5)) * (1 - m) + (.44 + .1 * (rough - .5)) * m;
+    for (const c of NAMED) if (c[3]) {
+      const cc = vec(c[0], c[1]);
+      const dx = x - cc[0], dy = y - cc[1], dz = z - cc[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d > c[2] && d < c[3] * 2.2) {
+        const th = Math.atan2(dy, dx * cc[2] - dz * cc[0]);
+        const ray = Math.pow(.5 + .5 * Math.sin(th * c[4] + c[0] + 2.2 * Math.sin(th * 3 + c[1])), 7);
+        a += .2 * ray * Math.exp(-d / c[3] * 1.6) * (.6 + .8 * fine);
+      }
+    }
+    ALB[j] = a;
+    H[j] = (fine - .5) * .006 * (1 - .75 * m) + (rough - .5) * .012;
+  }
+  IDX = Int32Array.from(list);
+
+  /* craters: bowl and raised rim, stamped into the height field on the sphere */
+  let seed = 20261206;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const craters = NAMED.map(c => ({ c: vec(c[0], c[1]), r: c[2], fresh: c[3] ? 1 : 0 }));
+  while (craters.length < 900) {
+    const z = rnd(), th = rnd() * 6.2832, s = Math.sqrt(1 - z * z);
+    const c = [s * Math.cos(th), s * Math.sin(th), z];
+    if (sea(c[0], c[1], c[2]) > .5 && rnd() < .8) continue;
+    craters.push({ c, r: .006 + .046 * Math.pow(rnd(), 9), fresh: rnd() < .12 ? 1 : 0 });
+  }
+  for (const k of craters) {
+    const ext = k.r * 1.5 * RP, sx = N / 2 + k.c[0] * RP, sy = N / 2 - k.c[1] * RP, depth = k.r * .34;
+    const x0 = Math.max(0, Math.floor(sx - ext)), x1 = Math.min(N - 1, Math.ceil(sx + ext));
+    const y0 = Math.max(0, Math.floor(sy - ext)), y1 = Math.min(N - 1, Math.ceil(sy + ext));
+    for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
+      const j = py * N + px; if (!COV[j]) continue;
+      const x = (px + .5 - N / 2) / RP, y = (N / 2 - py - .5) / RP, z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+      const dx = x - k.c[0], dy = y - k.c[1], dz = z - k.c[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) / k.r;
+      if (d > 1.5) continue;
+      const rim = Math.exp(-((d - 1) * (d - 1)) / .03);
+      H[j] += depth * ((d < 1 ? (d * d - 1) * .9 : 0) + .32 * rim);
+      if (k.fresh) ALB[j] += .1 * (d < 1 ? 1 : rim);
+    }
+  }
+  /* surface normals from the height field; the Sun stays in the x-z plane, so y is only needed to normalise */
+  for (const j of IDX) {
+    const px = j % N, py = (j / N) | 0;
+    const x = (px + .5 - N / 2) / RP, y = (N / 2 - py - .5) / RP, z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+    const hl = COV[j - 1] ? H[j - 1] : H[j], hr = COV[j + 1] ? H[j + 1] : H[j];
+    const hu = py > 0 && COV[j - N] ? H[j - N] : H[j], hd = py < N - 1 && COV[j + N] ? H[j + N] : H[j];
+    const nx = x - (hr - hl) * .5 * RP * 1.25, ny = y + (hd - hu) * .5 * RP * 1.25;
+    const l = Math.sqrt(nx * nx + ny * ny + z * z) || 1;
+    NX[j] = nx / l; NZ[j] = z / l;
+  }
+}
+
+const TONE = new Float32Array(1024);
+for (let i = 0; i < 1024; i++) TONE[i] = Math.min(1, Math.pow(i / 512, .52));
+let tint = [255, 255, 255], shine = [200, 220, 255], litMax = 1, esAmt = 0;
+function readTokens() {
+  const cs = getComputedStyle(document.documentElement);
+  const hex = n => { const v = cs.getPropertyValue(n).trim().replace("#", ""); return [0, 2, 4].map(i => parseInt(v.slice(i, i + 2), 16)); };
+  tint = hex("--moon"); shine = hex("--shine");
+  litMax = parseFloat(cs.getPropertyValue("--lit-max")) || 1;
+  esAmt = parseFloat(cs.getPropertyValue("--earthshine")) || 0;
+}
+/* Light the sphere for elongation e. Lunar soil scatters by Lommel-Seeliger, not Lambert:
+   that is why the full Moon looks flat and has no dark edge. */
+function paint(e) {
+  const sx = Math.sin(e * RAD), sz = -Math.cos(e * RAD), es = esAmt * (1 + Math.cos(e * RAD)) / 2;
+  const d = img.data;
+  for (let q = 0; q < IDX.length; q++) {
+    const j = IDX[q], mu0 = NX[j] * sx + NZ[j] * sz;
+    let lit = 0;
+    if (mu0 > 0) {
+      const body = GX[j] * sx + MU[j] * sz;                 /* a rim past the terminator is in the sphere's own shadow */
+      if (body > -.03) {
+        const b = ALB[j] * 2 * mu0 / (mu0 + MU[j]) * Math.min(1, (body + .03) / .09);
+        lit = TONE[b >= 2 ? 1023 : (b * 512) | 0] * litMax;
+      }
+    }
+    const g = es * ALB[j] * (1 - lit), a = lit + g, o = j * 4;
+    if (a <= .002) { d[o + 3] = 0; continue; }
+    d[o] = (tint[0] * lit + shine[0] * g) / a; d[o + 1] = (tint[1] * lit + shine[1] * g) / a;
+    d[o + 2] = (tint[2] * lit + shine[2] * g) / a; d[o + 3] = 255 * a * COV[j];
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/* ---------- the calendar ---------- */
+const $ = id => document.getElementById(id);
+const stage = $("stage"), moonEl = $("moon"), arc = $("arc");
+const KIND = ["New moon", "First quarter", "Full moon", "Last quarter"];
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const wideQ = matchMedia("(min-width: 960px) and (min-height: 560px)");
+const evening = (y, m, d) => new Date(y, m, d, 21).getTime();      /* every day is shown as at 21:00 local */
+const lit = e => (1 - Math.cos(e * RAD)) / 2;
+
+const now = new Date();
+let sel = { y: now.getFullYear(), m: now.getMonth(), d: now.getDate() };
+const link = /^#(\d{4})-(\d{2})-(\d{2})$/.exec(location.hash);        /* #2026-12-24 opens on that evening */
+if (link) { const x = new Date(+link[1], link[2] - 1, +link[3]); sel = { y: x.getFullYear(), m: x.getMonth(), d: x.getDate() }; }
+let south = false;
+try { south = localStorage.getItem("moon-hemisphere") === "south"; } catch (err) { /* storage is a convenience only */ }
+let shownMonth = "", days = [], marks = [];
+let shownE = 0, vel = 0, targetE = 0, raf = 0;
+
+function phaseName(e, mark) {
+  if (mark) return KIND[mark.kind];
+  return e < 90 ? "Waxing crescent" : e < 180 ? "Waxing gibbous" : e < 270 ? "Waning gibbous" : "Waning crescent";
+}
+function glyph(e) {                       /* small phase figure: lit limb plus the terminator's half ellipse */
+  const k = lit(e), rx = (9 * Math.abs(1 - 2 * k)).toFixed(2), flip = (e > 180) !== south;
+  return `<svg viewBox="-10 -10 20 20" aria-hidden="true"><path class="lit" ${flip ? 'transform="scale(-1 1)"' : ""} d="M0-9A9 9 0 0 1 0 9A${rx} 9 0 0 ${k < .5 ? 0 : 1} 0-9Z"/><circle class="rim" r="9"/></svg>`;
+}
+function buildMonth() {
+  const count = new Date(sel.y, sel.m + 1, 0).getDate();
+  marks = quarters(new Date(sel.y, sel.m, 1).getTime(), new Date(sel.y, sel.m + 1, 1).getTime())
+    .map(q => ({ ...q, d: new Date(q.t).getDate() }));
+  days = [];
+  const hadFocus = arc.contains(document.activeElement);
+  arc.textContent = "";
+  for (const w of "MTWTFSS") { const s = document.createElement("span"); s.className = "wk"; s.textContent = w; s.setAttribute("aria-hidden", "true"); arc.append(s); }
+  for (let d = 1; d <= count; d++) {
+    const e = elong(evening(sel.y, sel.m, d)), mark = marks.find(q => q.d === d);
+    const dow = (new Date(sel.y, sel.m, d).getDay() + 6) % 7;           /* Monday = 0 */
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "day"; b.dataset.d = d;
+    if (d === 1) b.style.setProperty("--col", dow + 1);
+    if (sel.y === now.getFullYear() && sel.m === now.getMonth() && d === now.getDate()) b.classList.add("today");
+    b.innerHTML = glyph(e) + `<span class="n">${d}</span>` + (mark ? '<span class="q"></span>' : "");
+    b.setAttribute("aria-label", `${new Date(sel.y, sel.m, d).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}, ${phaseName(e, mark).toLowerCase()}, ${Math.round(lit(e) * 100)}% lit`);
+    arc.append(b); days.push({ el: b, e, dow, mark });
+  }
+  $("monthName").textContent = new Date(sel.y, sel.m, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const tf = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+  const df = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric" });
+  $("quarters").innerHTML = marks.map(q => `<li><button type="button" data-d="${q.d}"><span>${KIND[q.kind]}</span><span>${df.format(q.t)}</span><span>${tf.format(q.t)}</span></button></li>`).join("");
+  layout();
+  if (hadFocus) days[sel.d - 1].el.focus();
+}
+function layout() {
+  if (!wideQ.matches) { for (const k of ["--R", "--cx", "--cy"]) stage.style.removeProperty(k); return; }
+  const W = stage.clientWidth, H = stage.clientHeight;
+  const R = Math.min(H * .475, W * .3), cx = R + Math.max(28, W * .03), cy = H / 2, ra = R * 1.12 + 6;
+  stage.style.setProperty("--R", R + "px"); stage.style.setProperty("--cx", cx + "px"); stage.style.setProperty("--cy", cy + "px");
+  const half = Math.asin(Math.min(.97, (H / 2 - 50) / ra));
+  const u = []; let acc = 0;
+  days.forEach((d, i) => { if (i && d.dow === 0) acc += .55; u.push(acc); acc += 1; });   /* a gap before each Monday */
+  const total = u[u.length - 1] || 1, step = 2 * half * ra / total, dia = Math.max(11, Math.min(22, step * .6));
+  arc.style.setProperty("--d", dia + "px");
+  days.forEach((d, i) => {
+    const a = -half + 2 * half * u[i] / total, c = Math.cos(a), s = Math.sin(a), out = dia * .78 + 13, inn = -(dia * .78 + 7);
+    const st = d.el.style;
+    st.setProperty("--x", cx + ra * c + "px"); st.setProperty("--y", cy + ra * s + "px");
+    st.setProperty("--ox", out * c + "px"); st.setProperty("--oy", out * s + "px");
+    st.setProperty("--ix", inn * c + "px"); st.setProperty("--iy", inn * s + "px");
+  });
+}
+function prevNew(t) {                     /* the new moon before t, for the Moon's age */
+  let hi = t, eh = elong(hi);
+  for (let i = 0; i < 130; i++) {
+    const lo = hi - 6 * 3600000, el = elong(lo);
+    if (el > eh) { let a = lo, b = hi; for (let k = 0; k < 28; k++) { const mid = (a + b) / 2; if (elong(mid) > 180) a = mid; else b = mid; } return b; }
+    hi = lo; eh = el;
+  }
+  return t;
+}
+function render(jump) {
+  const key = sel.y + "-" + sel.m;
+  if (key !== shownMonth) { shownMonth = key; buildMonth(); }
+  const t = evening(sel.y, sel.m, sel.d), e = elong(t), day = days[sel.d - 1], k = lit(e);
+  days.forEach((d, i) => { d.el.setAttribute("aria-pressed", i === sel.d - 1); d.el.tabIndex = i === sel.d - 1 ? 0 : -1; });
+  for (const b of $("quarters").querySelectorAll("button")) b.classList.toggle("on", +b.dataset.d === sel.d);
+  const num = $("num"); num.textContent = sel.d; num.style.setProperty("--w", Math.round(100 + 800 * k));
+  $("weekday").textContent = new Date(sel.y, sel.m, sel.d).toLocaleDateString(undefined, { weekday: "long" });
+  const name = phaseName(e, day.mark);
+  $("phase").textContent = name;
+  const pct = k * 100, age = (t - prevNew(t)) / 86400000;
+  $("facts").textContent = `${pct < 1 || pct > 99 ? pct.toFixed(1) : Math.round(pct)}% lit · ${age.toFixed(1)} days old · at 21:00`;
+  cv.setAttribute("aria-label", `The Moon, ${name.toLowerCase()}, ${Math.round(pct)}% lit`);
+  /* the terminator travels the short way round to the new evening, on a spring */
+  targetE = shownE + ((e - shownE) % 360 + 540) % 360 - 180;
+  if (jump || still.matches) { shownE = targetE; vel = 0; paint(shownE); }
+  else if (!raf) raf = requestAnimationFrame(tick);
+}
+function tick() {
+  vel = (vel + (targetE - shownE) * .075) * .8; shownE += vel;
+  if (Math.abs(targetE - shownE) < .03 && Math.abs(vel) < .03) { shownE = targetE; vel = 0; raf = 0; }
+  else raf = requestAnimationFrame(tick);
+  paint(shownE);
+}
+function go(y, m, d) {
+  const x = new Date(y, m, d);
+  sel = { y: x.getFullYear(), m: x.getMonth(), d: x.getDate() }; render();
+}
+const stepDay = n => { const x = new Date(sel.y, sel.m, sel.d + n); sel = { y: x.getFullYear(), m: x.getMonth(), d: x.getDate() }; render(); };
+const stepMonth = n => { const last = new Date(sel.y, sel.m + n + 1, 0).getDate(); go(sel.y, sel.m + n, Math.min(sel.d, last)); };
+function setSouth(v) {
+  south = v; moonEl.classList.toggle("south", v);
+  $("north").setAttribute("aria-pressed", !v); $("south").setAttribute("aria-pressed", v);
+  try { localStorage.setItem("moon-hemisphere", v ? "south" : "north"); } catch (err) { /* ignore */ }
+  shownMonth = ""; render(true);
+}
+
+arc.addEventListener("click", ev => { const b = ev.target.closest(".day"); if (b) { sel.d = +b.dataset.d; render(); } });
+$("quarters").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { sel.d = +b.dataset.d; render(); } });
+$("prev").addEventListener("click", () => stepMonth(-1));
+$("next").addEventListener("click", () => stepMonth(1));
+$("today").addEventListener("click", () => { const n = new Date(); go(n.getFullYear(), n.getMonth(), n.getDate()); });
+$("north").addEventListener("click", () => setSouth(false));
+$("south").addEventListener("click", () => setSouth(true));
+document.addEventListener("keydown", ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const inArc = arc.contains(document.activeElement);
+  const act = { ArrowRight: () => stepDay(1), ArrowLeft: () => stepDay(-1), ArrowDown: () => stepDay(7), ArrowUp: () => stepDay(-7),
+                PageDown: () => stepMonth(1), PageUp: () => stepMonth(-1) }[ev.key];
+  if (!act) return;
+  ev.preventDefault(); act();
+  if (inArc) days[sel.d - 1].el.focus();
+});
+/* dragging across the disc winds the days on or back */
+let dragX = null;
+moonEl.addEventListener("pointerdown", ev => { dragX = ev.clientX; moonEl.setPointerCapture(ev.pointerId); });
+moonEl.addEventListener("pointermove", ev => {
+  if (dragX === null) return;
+  const n = Math.trunc((ev.clientX - dragX) / 26);
+  if (n) { dragX += n * 26; stepDay(n); }
+});
+for (const t of ["pointerup", "pointercancel"]) moonEl.addEventListener(t, () => { dragX = null; });
+moonEl.addEventListener("wheel", ev => { ev.preventDefault(); stepDay(ev.deltaY + ev.deltaX > 0 ? 1 : -1); }, { passive: false });
+
+addEventListener("resize", layout);
+wideQ.addEventListener("change", layout);
+const retheme = () => { readTokens(); paint(shownE); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", retheme);
+new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+buildSurface();
+readTokens();
+moonEl.classList.toggle("south", south);
+$("north").setAttribute("aria-pressed", !south); $("south").setAttribute("aria-pressed", south);
+render(true);
+</script>
+</body>
+</html>

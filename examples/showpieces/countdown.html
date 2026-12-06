@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Year Countdown</title>
+<!-- material: a sheet of reeded glass, one vertical rod per day of the year, lit from behind by that day's own sky;
+               grooves between rods, a glint in every rod, grain in the glass; the numerals are the same rod, bent
+     light:    one lamp. It rests on the present minute and goes to the pointer when there is one: the glint in each
+               rod slides toward it and the numerals' shadow falls away from it
+     bold:     the whole window is the year, 525,600 minutes with no card around it, and the count is laid
+               straight across its daylight at a quarter of the window's height
+     at rest:  the present minute burns at the edge of the lit glass, its ring closing once a minute;
+               each second a numeral is redrawn -->
+<!-- deckle-allow: theme-by-accident One theme on purpose: the unlit part of the year has to be dark glass -->
+<style>
+:root {
+  /* Language: "Reeded daylight". Computed sky behind ribbed glass, bent-rod numerals, small mono print.
+     Layout: the stage is the year (365 columns by 24 hours), one thin strip of small print below it. */
+  color-scheme: dark;
+  --ground: #05070f;
+  --strip: #0a0d1a;
+  --ink: #f4efe4;
+  --ink-dim: #a9b0c6;
+  --rule: #262c44;
+  --rod: #efe9db;
+  --glint: #ffffff;
+  --lamp: #ffe9bd;
+  --ember: #ffb057;
+  /* the sky, by the sun's elevation */
+  --sky-night: #060917;
+  --sky-astro: #0d1233;
+  --sky-nautical: #251d58;
+  --sky-civil: #8a3a70;
+  --sky-horizon: #f28a48;
+  --sky-low: #ffc56e;
+  --sky-morning: #5b9be6;
+  --sky-day: #2c73dc;
+  --sky-high: #1a54c8;
+  --sky-zenith: #113a9c;
+  --display: "Avenir Next Condensed", "Helvetica Neue Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --strip-h: 56px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font: 12px/1.3 var(--mono);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+.app { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- stage: the year ---------- */
+.stage { position: relative; min-height: 420px; overflow: hidden; cursor: crosshair; touch-action: none; outline: none; }
+.stage:focus-visible::after {
+  content: ""; position: absolute; inset: 3px; border: 2px solid var(--lamp); pointer-events: none;
+}
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#light { pointer-events: none; mix-blend-mode: screen; }
+
+.axis { position: absolute; margin: 0; padding: 0; list-style: none; pointer-events: none; color: var(--ink); font-size: 11px; letter-spacing: .04em; }
+.axis li { position: absolute; white-space: nowrap; text-shadow: 0 0 6px var(--ground), 0 0 2px var(--ground); }
+.months { left: 0; right: 0; top: 0; height: 30px; }
+.months li { top: 9px; padding-left: 6px; }
+.months li::before { content: ""; position: absolute; left: 0; top: -9px; width: 1px; height: 22px; background: var(--ink); opacity: .55; }
+.hours { left: 0; top: 0; bottom: 0; width: 60px; }
+.hours li { left: 0; padding-left: 16px; transform: translateY(-50%); }
+.hours li::before { content: ""; position: absolute; left: 0; top: 50%; width: 10px; height: 1px; background: var(--ink); opacity: .55; }
+
+/* ---------- the count: bent glass rod ---------- */
+.count {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; align-items: flex-start; gap: .3em;
+  font-size: 240px; /* set by script to fit the window */
+  pointer-events: none;
+  filter: drop-shadow(var(--shx, 0px) var(--shy, 8px) 9px color-mix(in srgb, var(--ground) 62%, transparent));
+}
+.grp { display: flex; flex-direction: column; align-items: center; }
+.num { display: flex; gap: .07em; }
+.d { display: block; height: 1em; width: .5em; overflow: visible; }
+.d path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.d .b { stroke: var(--rod); stroke-width: 18.5; }
+.d .h { stroke: var(--glint); stroke-width: 3.5; transform: translate(var(--hlx, -4px), var(--hly, -4px)); }
+.d .e { stroke: color-mix(in srgb, var(--ink-dim) 70%, var(--sky-zenith)); stroke-width: 21; transform: translate(calc(var(--hlx, -4px) * -.5), calc(var(--hly, -4px) * -.5)); }
+.unit {
+  margin-top: 14px; padding: 4px 9px 4px 11px;
+  font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--ink);
+  background: color-mix(in srgb, var(--ground) 72%, transparent);
+}
+.count.year .unit { letter-spacing: .34em; }
+
+/* ---------- read-out that follows the hand ---------- */
+.tag {
+  position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap;
+  padding: 6px 10px; font-size: 11px; letter-spacing: .06em; color: var(--ink);
+  background: color-mix(in srgb, var(--ground) 86%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.tag[hidden] { display: none; }
+.tag b { font-weight: 500; color: var(--lamp); }
+
+/* ---------- one strip of everything else ---------- */
+.strip {
+  min-height: var(--strip-h); padding: 8px 20px; background: var(--strip);
+  border-top: 1px solid var(--rule);
+  display: flex; align-items: center; gap: 10px 30px; flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+h1 { margin: 0; font: 600 23px/1 var(--display); letter-spacing: .01em; }
+.when { color: var(--ink-dim); }
+.lat { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.lat label { color: var(--ink-dim); }
+.lat output { min-width: 5.2em; color: var(--ink); }
+.hint { position: absolute; left: 16px; bottom: 12px; margin: 0; color: var(--ink-dim); pointer-events: none; text-shadow: 0 0 6px var(--ground); }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 170px; height: 24px; margin: 0; background: transparent; cursor: ew-resize; }
+input[type=range]::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--sky-day), var(--ember) 50%, var(--sky-day)); }
+input[type=range]::-moz-range-track { height: 2px; background: linear-gradient(90deg, var(--sky-day), var(--ember) 50%, var(--sky-day)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 20px; margin-top: -9px; border-radius: 4px; background: var(--rod); box-shadow: -1px -1px 0 var(--glint) inset; }
+input[type=range]::-moz-range-thumb { width: 8px; height: 20px; border: 0; border-radius: 4px; background: var(--rod); }
+input[type=range]:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+
+button {
+  font: 600 12px/1 var(--mono);
+  color: var(--ground); background: var(--rod); border: 0; border-radius: 3px;
+  padding: 10px 14px 9px; cursor: pointer;
+  box-shadow: 0 -2px 0 color-mix(in srgb, var(--ground) 30%, transparent) inset, 0 1px 0 var(--glint) inset;
+}
+button:hover { background: var(--glint); }
+button:active { transform: translateY(1px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ground) 30%, transparent) inset; }
+button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+button[aria-pressed=true] { background: var(--ember); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .d.draw .b, .d.draw .h { stroke-dasharray: 1; animation: draw .3s cubic-bezier(.1, .8, .2, 1) both; }
+  .d.draw .e { stroke-dasharray: 1; animation: draw .3s cubic-bezier(.1, .8, .2, 1) both; }
+  button { transition: background-color .12s, transform .08s; }
+}
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (max-width: 760px) {
+  .count { display: grid; grid-template-columns: auto auto; gap: .3em .34em; }
+  .unit { margin-top: 8px; font-size: 10px; }
+  .hint { right: 16px; }
+  .lat { margin-left: 0; }
+  .strip { padding: 12px 16px; gap: 10px 18px; }
+  input[type=range] { width: 130px; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="stage" id="stage" tabindex="0" role="slider" aria-label="Minute of the year the count is taken from" aria-valuemin="0" aria-valuemax="525599" aria-valuenow="0" aria-valuetext="now">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <ol class="axis months" id="months" aria-hidden="true"></ol>
+    <ol class="axis hours" id="hours" aria-hidden="true"></ol>
+    <div class="count" id="count" aria-hidden="true"></div>
+    <canvas id="light" aria-hidden="true"></canvas>
+    <p class="hint">A column is a day. Drag or use arrow keys to recount.</p>
+    <div class="tag" id="tag" hidden></div>
+    <p class="sr" id="spoken" role="timer" aria-live="off"></p>
+  </section>
+  <footer class="strip">
+    <h1 id="title">Until 2027</h1>
+    <span class="when" id="when"></span>
+    <div class="lat">
+      <label for="lat">Sky at latitude</label>
+      <input type="range" id="lat" min="-70" max="70" step="0.5" value="40">
+      <output id="latOut" for="lat">40.0° N</output>
+    </div>
+    <button type="button" id="rehearse" aria-pressed="false">Rehearse midnight</button>
+  </footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), field = $('field'), light = $('light'), countEl = $('count'), tag = $('tag');
+  const fx = field.getContext('2d'), lx = light.getContext('2d');
+  const root = document.documentElement;
+  const cssv = getComputedStyle(root);
+  const tok = (n) => cssv.getPropertyValue(n).trim();
+  const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const rgba = (n, a) => { const c = rgb(tok(n)); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ---------- sky colour by solar elevation ---------- */
+  const STOPS = [[-90, '--sky-night'], [-18, '--sky-night'], [-12, '--sky-astro'], [-6, '--sky-nautical'], [-2.2, '--sky-civil'],
+    [0, '--sky-horizon'], [2.5, '--sky-low'], [9, '--sky-morning'], [22, '--sky-day'], [45, '--sky-high'], [90, '--sky-zenith']]
+    .map(([e, n]) => [e, rgb(tok(n))]);
+  const LUT = new Uint8Array(721 * 3);
+  for (let i = 0; i <= 720; i++) {
+    const e = i / 4 - 90;
+    let k = 0; while (k < STOPS.length - 2 && e > STOPS[k + 1][0]) k++;
+    const [e0, c0] = STOPS[k], [e1, c1] = STOPS[k + 1];
+    let t = Math.min(1, Math.max(0, (e - e0) / (e1 - e0))); t = t * t * (3 - 2 * t);
+    for (let j = 0; j < 3; j++) LUT[i * 3 + j] = c0[j] + (c1[j] - c0[j]) * t;
+  }
+
+  /* ---------- where the viewer probably is: latitude and longitude of the zone's name city ---------- */
+  const PLACES = { 'Pacific/Honolulu': [21.3, -157.9], 'America/Anchorage': [61.2, -149.9], 'America/Los_Angeles': [34.1, -118.2],
+    'America/Vancouver': [49.3, -123.1], 'America/Phoenix': [33.4, -112.1], 'America/Denver': [39.7, -105], 'America/Mexico_City': [19.4, -99.1],
+    'America/Chicago': [41.9, -87.6], 'America/New_York': [40.7, -74], 'America/Toronto': [43.7, -79.4], 'America/Bogota': [4.7, -74.1],
+    'America/Lima': [-12, -77], 'America/Santiago': [-33.4, -70.7], 'America/Halifax': [44.6, -63.6], 'America/Sao_Paulo': [-23.5, -46.6],
+    'America/Argentina/Buenos_Aires': [-34.6, -58.4], 'Atlantic/Reykjavik': [64.1, -21.9], 'Europe/Lisbon': [38.7, -9.1], 'Europe/Dublin': [53.3, -6.3],
+    'Europe/London': [51.5, -0.1], 'Europe/Madrid': [40.4, -3.7], 'Europe/Paris': [48.9, 2.4], 'Europe/Brussels': [50.8, 4.4],
+    'Europe/Amsterdam': [52.4, 4.9], 'Europe/Zurich': [47.4, 8.5], 'Europe/Rome': [41.9, 12.5], 'Europe/Berlin': [52.5, 13.4],
+    'Europe/Copenhagen': [55.7, 12.6], 'Europe/Oslo': [59.9, 10.8], 'Europe/Stockholm': [59.3, 18.1], 'Europe/Vienna': [48.2, 16.4],
+    'Europe/Prague': [50.1, 14.4], 'Europe/Warsaw': [52.2, 21], 'Europe/Budapest': [47.5, 19], 'Europe/Athens': [38, 23.7],
+    'Europe/Helsinki': [60.2, 24.9], 'Europe/Kyiv': [50.5, 30.5], 'Europe/Istanbul': [41, 29], 'Europe/Moscow': [55.8, 37.6],
+    'Africa/Lagos': [6.5, 3.4], 'Africa/Cairo': [30, 31.2], 'Africa/Johannesburg': [-26.2, 28], 'Africa/Nairobi': [-1.3, 36.8],
+    'Asia/Jerusalem': [31.8, 35.2], 'Asia/Dubai': [25.2, 55.3], 'Asia/Karachi': [24.9, 67], 'Asia/Kolkata': [22.6, 88.4], 'Asia/Calcutta': [22.6, 88.4],
+    'Asia/Dhaka': [23.8, 90.4], 'Asia/Bangkok': [13.8, 100.5], 'Asia/Jakarta': [-6.2, 106.8], 'Asia/Singapore': [1.4, 103.8],
+    'Asia/Hong_Kong': [22.3, 114.2], 'Asia/Shanghai': [31.2, 121.5], 'Asia/Manila': [14.6, 121], 'Asia/Taipei': [25, 121.5],
+    'Asia/Seoul': [37.6, 127], 'Asia/Tokyo': [35.7, 139.7], 'Australia/Perth': [-32, 115.9], 'Australia/Adelaide': [-34.9, 138.6],
+    'Australia/Brisbane': [-27.5, 153], 'Australia/Sydney': [-33.9, 151.2], 'Australia/Melbourne': [-37.8, 145], 'Pacific/Auckland': [-36.8, 174.8] };
+  let zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { zone = ''; }
+  const y0 = new Date().getFullYear();
+  const stdOff = Math.max(new Date(y0, 0, 1).getTimezoneOffset(), new Date(y0, 6, 1).getTimezoneOffset());
+  const place = PLACES[zone];
+  let lat = place ? Math.round(place[0] * 2) / 2 : 40;
+  const lon = place ? place[1] : -stdOff / 4; /* otherwise the zone's own meridian */
+
+  /* ---------- the clock, which the rehearsal can shift ---------- */
+  let skew = 0;
+  const nowMs = () => Date.now() + skew;
+  let Y = new Date().getFullYear();
+  let N = 365, target = 0, days = [];
+  const D2R = Math.PI / 180;
+
+  function setYear(y) {
+    Y = y;
+    N = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 864e5);
+    target = new Date(y + 1, 0, 1).getTime();
+    days = [];
+    for (let d = 0; d < N; d++) {
+      const g = 2 * Math.PI / N * (d + 0.5);
+      const eot = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+      const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+      days.push({ shift: new Date(y, 0, 1 + d, 12).getTimezoneOffset() + 4 * lon + eot, sd: Math.sin(dec), cd: Math.cos(dec) });
+    }
+  }
+  /* sun's elevation in degrees on day d at clock minute m, at the chosen latitude */
+  function elevation(d, m) {
+    const k = days[Math.min(N - 1, Math.max(0, d))];
+    const H = ((m + k.shift) / 4 - 180) * D2R;
+    const s = Math.sin(lat * D2R) * k.sd + Math.cos(lat * D2R) * k.cd * Math.cos(H);
+    return Math.asin(Math.max(-1, Math.min(1, s))) / D2R;
+  }
+  const dayIndex = (dt) => Math.round((Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()) - Date.UTC(dt.getFullYear(), 0, 1)) / 864e5);
+  const minuteOf = (dt) => dt.getHours() * 60 + dt.getMinutes() + dt.getSeconds() / 60;
+
+  /* ---------- the year as an image: N columns of days, ROWS rows of minutes ---------- */
+  const ROWS = 480;
+  const img = document.createElement('canvas');
+  let lit = document.createElement('canvas'), old = null;
+  function paintYear() {
+    img.width = N; img.height = ROWS;
+    const c = img.getContext('2d'), id = c.createImageData(N, ROWS), px = id.data;
+    const sl = Math.sin(lat * D2R), cl = Math.cos(lat * D2R);
+    for (let d = 0; d < N; d++) {
+      const k = days[d], a = sl * k.sd, b = cl * k.cd;
+      for (let r = 0; r < ROWS; r++) {
+        const H = (((r + 0.5) * 1440 / ROWS + k.shift) / 4 - 180) * D2R;
+        const s = a + b * Math.cos(H);
+        const e = Math.asin(s > 1 ? 1 : s < -1 ? -1 : s) / D2R;
+        const i = Math.round((e + 90) * 4) * 3, o = (r * N + d) * 4;
+        px[o] = LUT[i]; px[o + 1] = LUT[i + 1]; px[o + 2] = LUT[i + 2]; px[o + 3] = 255;
+      }
+    }
+    c.putImageData(id, 0, 0);
+  }
+
+  let W = 0, H = 0, dpr = 1, colW = 4;
+  const grain = document.createElement('canvas');
+  (function () {
+    grain.width = grain.height = 256;
+    const c = grain.getContext('2d'), id = c.createImageData(256, 256);
+    for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 20; }
+    c.putImageData(id, 0, 0);
+  })();
+
+  /* the lit sheet: sky, then the ribs of the glass, month seams and grain */
+  function buildLit() {
+    const w = Math.max(1, Math.round(W * dpr)), h = Math.max(1, Math.round(H * dpr));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(img, 0, 0, w, h);
+    const cw = w / N, strength = cw < 2.5 ? 0.3 : 1;
+    const row = document.createElement('canvas'); row.width = w; row.height = 1;
+    const rc = row.getContext('2d'), id = rc.createImageData(w, 1);
+    const seams = new Set(); for (let m = 1; m < 12; m++) seams.add(dayIndex(new Date(Y, m, 1)));
+    for (let x = 0; x < w; x++) {
+      let dark = 0, lite = 0;
+      for (let s = 0; s < 4; s++) {
+        const u = (x + (s + 0.5) / 4) / cw, p = u - Math.floor(u), di = Math.floor(u);
+        const round = Math.pow(1 - Math.sin(Math.PI * p), 1.6);            /* groove at each edge */
+        dark += 0.5 * round + 0.16 * p * p + (seams.has(di) && p < 0.3 ? 0.35 : 0);
+        lite += 0.22 * Math.exp(-Math.pow((p - 0.3) / 0.13, 2));            /* fixed sheen, lamp side */
+      }
+      dark = dark / 4 * strength; lite = lite / 4 * strength;
+      const o = x * 4;
+      if (lite > dark) { id.data[o] = id.data[o + 1] = id.data[o + 2] = 255; id.data[o + 3] = (lite - dark) * 255; }
+      else { id.data[o] = 3; id.data[o + 1] = 5; id.data[o + 2] = 14; id.data[o + 3] = Math.min(1, dark - lite) * 255; }
+    }
+    rc.putImageData(id, 0, 0);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(row, 0, 0, w, 1, 0, 0, w, h);
+    c.fillStyle = c.createPattern(grain, 'repeat'); c.fillRect(0, 0, w, h);
+    lit = cv;
+  }
+
+  /* ---------- numerals: one bent rod per digit, on a 100 by 200 box ---------- */
+  const GLYPH = [
+    'M50,14 C74,14 86,34 86,62 L86,138 C86,166 74,186 50,186 C26,186 14,166 14,138 L14,62 C14,34 26,14 50,14 Z',
+    'M26,50 L58,14 L58,186',
+    'M15,58 C15,30 30,14 50,14 C72,14 86,30 86,56 C86,96 15,128 15,186 L87,186',
+    'M16,44 C20,26 32,14 50,14 C72,14 85,28 85,54 C85,80 68,96 44,96 C70,96 87,112 87,140 C87,168 72,186 50,186 C30,186 18,174 14,154',
+    'M68,186 L68,14 L14,136 L88,136',
+    'M82,14 L26,14 L18,96 C28,84 40,78 52,78 C74,78 87,98 87,130 C87,164 72,186 50,186 C31,186 19,175 14,156',
+    'M80,36 C74,22 64,14 50,14 C26,14 14,36 14,70 L14,134 C14,166 28,186 50,186 C72,186 86,166 86,134 C86,104 72,86 50,86 C30,86 16,100 14,124',
+    'M13,14 L87,14 L42,186',
+    'M50,92 C30,92 18,76 18,53 C18,30 30,14 50,14 C70,14 82,30 82,53 C82,76 70,92 50,92 C28,92 14,110 14,139 C14,168 28,186 50,186 C72,186 86,168 86,139 C86,110 72,92 50,92 Z',
+    'M20,164 C26,178 36,186 50,186 C74,186 86,164 86,130 L86,66 C86,34 72,14 50,14 C28,14 14,34 14,66 C14,96 28,114 50,114 C70,114 84,100 86,76'
+  ];
+  const NS = 'http://www.w3.org/2000/svg';
+  const groups = {};
+  function makeGroup(key, unit) {
+    const g = document.createElement('div'); g.className = 'grp';
+    const n = document.createElement('div'); n.className = 'num';
+    const u = document.createElement('span'); u.className = 'unit'; u.textContent = unit;
+    g.append(n, u); countEl.append(g);
+    groups[key] = { g, n, u, text: '' };
+  }
+  [['d', 'days'], ['h', 'hours'], ['m', 'minutes'], ['s', 'seconds'], ['y', 'Happy New Year']].forEach((a) => makeGroup(a[0], a[1]));
+  function setNum(key, str, animate) {
+    const G = groups[key]; if (G.text === str) return false;
+    const resized = G.text.length !== str.length;
+    while (G.n.children.length < str.length) {
+      const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 100 200'); s.setAttribute('class', 'd');
+      for (const cls of ['e', 'b', 'h']) { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cls); p.setAttribute('pathLength', '1'); s.append(p); }
+      G.n.append(s);
+    }
+    while (G.n.children.length > str.length) G.n.lastChild.remove();
+    for (let i = 0; i < str.length; i++) {
+      if (!resized && G.text[i] === str[i]) continue;
+      const s = G.n.children[i], dpath = GLYPH[+str[i]];
+      for (const p of s.children) p.setAttribute('d', dpath);
+      s.classList.remove('draw');
+      if (animate) { void s.getBoundingClientRect(); s.classList.add('draw'); }
+    }
+    G.text = str;
+    return resized;
+  }
+
+  /* ---------- state ---------- */
+  let visit = null;            /* {d, m} while the hand or the keys hold another minute */
+  let pointer = null;          /* {x, y} inside the stage */
+  let dragging = false;
+  let celebrating = false, dismissed = false, wipe0 = -1, rehearseEnd = 0;
+  let shownMs = 0;             /* the instant the numerals count from */
+  const head = { d: 0, y: 0, vd: 0, vy: 0, set: false };
+  const lamp = { x: 0, y: 0, vx: 0, vy: 0, set: false };
+  const pad = (n) => String(n).padStart(2, '0');
+  const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function visitMs() { return new Date(Y, 0, 1 + visit.d, 0, visit.m).getTime(); }
+
+  function layoutAxes() {
+    const mo = $('months'), ho = $('hours'); mo.textContent = ''; ho.textContent = '';
+    for (let m = 0; m < 12; m++) {
+      const li = document.createElement('li');
+      li.textContent = W < 760 ? MO[m][0] : MO[m];
+      li.style.left = (dayIndex(new Date(Y, m, 1)) / N * 100) + '%';
+      mo.append(li);
+    }
+    for (const h of [6, 12, 18]) {
+      const li = document.createElement('li'); li.textContent = pad(h) + ':00'; li.style.top = (h / 24 * 100) + '%'; ho.append(li);
+    }
+  }
+
+  function fit() {
+    const narrow = W < 760;
+    countEl.style.fontSize = '100px';
+    const w = countEl.offsetWidth, h = countEl.offsetHeight;
+    if (!w) return;
+    const s = Math.min(W * (narrow ? 0.72 : 0.84) / w, H * (narrow ? 0.62 : 0.5) / h);
+    countEl.style.fontSize = Math.max(40, Math.floor(100 * s)) + 'px';
+  }
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    W = Math.max(1, r.width); H = Math.max(1, r.height); dpr = Math.min(2, window.devicePixelRatio || 1);
+    for (const c of [field, light]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    colW = W / N;
+    buildLit(); layoutAxes(); fit(); draw(performance.now());
+  }
+
+  function showMode() {
+    const yr = celebrating;
+    for (const k of ['d', 'h', 'm', 's']) groups[k].g.style.display = yr ? 'none' : '';
+    groups.y.g.style.display = yr ? '' : 'none';
+    countEl.classList.toggle('year', yr);
+    const b = $('rehearse');
+    if (skew) { b.textContent = 'Back to now'; b.setAttribute('aria-pressed', 'true'); }
+    else if (celebrating) { b.textContent = 'Count to ' + (Y + 1); b.setAttribute('aria-pressed', 'false'); }
+    else { b.textContent = 'Rehearse midnight'; b.setAttribute('aria-pressed', 'false'); }
+    $('title').textContent = celebrating ? 'It is ' + Y : 'Until ' + (Y + 1);
+    const t = new Date(target);
+    $('when').textContent = (celebrating ? 'Next: midnight, ' : 'Midnight, ') + WD[t.getDay()] + ' 1 Jan ' + t.getFullYear() + (zone ? ' · ' + zone.replace(/_/g, ' ') : '') + (skew ? ' · rehearsal' : '');
+    document.title = 'New Year Countdown';
+    fit();
+  }
+
+  function rollTo(y, animate) {
+    if (animate && !still.matches) { old = lit; wipe0 = performance.now(); } else { old = null; wipe0 = -1; }
+    setYear(y); paintYear(); colW = W / N; buildLit(); layoutAxes();
+    head.set = false;
+  }
+
+  /* ---------- per-frame ---------- */
+  let lastSpoken = '';
+  function update(tNow) {
+    const now = nowMs(), dt = new Date(now);
+    if (dt.getFullYear() !== Y) {
+      const forward = dt.getFullYear() > Y;
+      visit = null; dragging = false;
+      rollTo(dt.getFullYear(), forward);
+      if (forward) { celebrating = true; dismissed = false; if (skew) rehearseEnd = tNow + 9000; }
+      else celebrating = false;
+      showMode();
+    }
+    if (skew && rehearseEnd && tNow > rehearseEnd) { endRehearsal(); return update(tNow); }
+    if (!skew && celebrating && !(dt.getMonth() === 0 && dt.getDate() === 1)) { celebrating = false; showMode(); }
+
+    /* numerals */
+    const goal = visit ? visitMs() : now;
+    if (dragging || still.matches || Math.abs(goal - shownMs) < 1500) shownMs = goal;
+    else shownMs += (goal - shownMs) * 0.16;
+    if (celebrating) {
+      if (setNum('y', String(Y), !still.matches)) fit();
+    } else {
+      let rem = Math.max(0, Math.ceil((target - shownMs) / 1000));
+      const D = Math.floor(rem / 86400); rem -= D * 86400;
+      const Hh = Math.floor(rem / 3600); rem -= Hh * 3600;
+      const M = Math.floor(rem / 60), S = rem - M * 60;
+      const calm = shownMs === goal && !dragging;
+      let re = setNum('d', pad(D), calm);
+      re = setNum('h', pad(Hh), calm) || re; setNum('m', pad(M), calm); setNum('s', pad(S), calm);
+      if (re) fit();
+      const say = celebrating ? '' : `${D} days, ${Hh} hours and ${M} minutes until ${Y + 1}`;
+      if (say !== lastSpoken) { lastSpoken = say; $('spoken').textContent = say; }
+    }
+
+    /* the lit edge follows the shown moment, on a spring */
+    const sd = new Date(goal), td = Math.min(N - 1, dayIndex(sd)), ty = minuteOf(sd) / 1440;
+    if (!head.set || still.matches) { head.d = td; head.y = ty; head.vd = head.vy = 0; head.set = true; }
+    else {
+      head.vd = (head.vd + (td - head.d) * 0.09) * 0.74; head.d += head.vd;
+      head.vy = (head.vy + (ty - head.y) * 0.09) * 0.74; head.y += head.vy;
+      if (Math.abs(td - head.d) < 0.002 && Math.abs(head.vd) < 0.002) head.d = td;
+    }
+    /* the lamp rests on the present minute and goes to the hand */
+    const hx = (head.d + 0.5) * colW, hy = head.y * H;
+    const gx = pointer ? pointer.x : hx, gy = pointer ? pointer.y : hy;
+    if (!lamp.set || still.matches) { lamp.x = gx; lamp.y = gy; lamp.set = true; }
+    else {
+      lamp.vx = (lamp.vx + (gx - lamp.x) * 0.06) * 0.78; lamp.x += lamp.vx;
+      lamp.vy = (lamp.vy + (gy - lamp.y) * 0.06) * 0.78; lamp.y += lamp.vy;
+    }
+    const ux = (W / 2 - lamp.x) / (W / 2), uy = (H / 2 - lamp.y) / (H / 2);
+    countEl.style.setProperty('--shx', (ux * 16).toFixed(1) + 'px');
+    countEl.style.setProperty('--shy', (7 + uy * 9).toFixed(1) + 'px');
+    countEl.style.setProperty('--hlx', (-ux * 3.4).toFixed(2) + 'px');
+    countEl.style.setProperty('--hly', (-2.2 - uy * 2.4).toFixed(2) + 'px');
+
+    stage.setAttribute('aria-valuenow', String(Math.round(td * 1440 + ty * 1440)));
+    stage.setAttribute('aria-valuetext', visit ? describe(visit.d, visit.m) : 'now');
+  }
+
+  function draw(tNow) {
+    if (!W) return;
+    /* field */
+    fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over';
+    fx.drawImage(lit, 0, 0, W, H);
+    const x0 = head.d * colW, x1 = x0 + colW, yb = head.y * H;
+    fx.fillStyle = rgba('--ground', 0.83);
+    fx.fillRect(x1, 0, W - x1 + 1, H);
+    fx.fillRect(x0, yb, colW, H - yb);
+    let wp = -1;
+    if (wipe0 >= 0 && old) {
+      let p = (tNow - wipe0) / 2600;
+      if (p >= 1) { wipe0 = -1; old = null; } else {
+        p = p * p * (3 - 2 * p); wp = p * W;
+        fx.save(); fx.beginPath(); fx.rect(wp, 0, W - wp, H); fx.clip(); fx.drawImage(old, 0, 0, W, H); fx.restore();
+      }
+    }
+    /* the lamp's bloom on the glass */
+    const bl = fx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, Math.max(260, W * 0.24));
+    bl.addColorStop(0, rgba('--lamp', 0.2)); bl.addColorStop(0.4, rgba('--lamp', 0.06)); bl.addColorStop(1, rgba('--lamp', 0));
+    fx.globalCompositeOperation = 'lighter'; fx.fillStyle = bl; fx.fillRect(0, 0, W, H); fx.globalCompositeOperation = 'source-over';
+    /* a glint in every rod, on the side that faces the lamp */
+    const g = fx.createLinearGradient(0, lamp.y - H * 0.42, 0, lamp.y + H * 0.42);
+    g.addColorStop(0, rgba('--glint', 0)); g.addColorStop(0.5, rgba('--glint', 1)); g.addColorStop(1, rgba('--glint', 0));
+    fx.fillStyle = g;
+    const reach = Math.max(150, W * 0.15), lw = Math.max(0.7, colW * 0.2);
+    const i0 = Math.max(0, Math.floor((lamp.x - reach * 2.4) / colW)), i1 = Math.min(N - 1, Math.ceil((lamp.x + reach * 2.4) / colW));
+    for (let i = i0; i <= i1; i++) {
+      const xc = (i + 0.5) * colW, dx = xc - lamp.x;
+      const a = Math.exp(-(dx * dx) / (reach * reach)) * 0.42;
+      const ph = 0.5 + 0.36 * Math.tanh(dx / (reach * 0.6));
+      fx.globalAlpha = a;
+      fx.fillRect(i * colW + (1 - ph) * colW - lw / 2, 0, lw, H);
+    }
+    fx.globalAlpha = 1;
+
+    /* light: what emits */
+    lx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lx.clearRect(0, 0, W, H);
+    const cx = x0 + colW / 2;
+    let hg = lx.createLinearGradient(cx - 26, 0, cx + 26, 0);
+    hg.addColorStop(0, rgba('--lamp', 0)); hg.addColorStop(0.5, rgba('--lamp', 0.3)); hg.addColorStop(1, rgba('--lamp', 0));
+    lx.fillStyle = hg; lx.fillRect(cx - 26, 0, 52, yb);
+    lx.fillStyle = rgba('--lamp', 0.95); lx.fillRect(cx - 0.75, 0, 1.5, yb);
+    lx.fillStyle = rgba('--lamp', 0.16); lx.fillRect(cx - 0.5, yb, 1, H - yb);
+    const rg = lx.createRadialGradient(cx, yb, 0, cx, yb, 46);
+    rg.addColorStop(0, rgba('--lamp', 0.95)); rg.addColorStop(0.12, rgba('--ember', 0.6)); rg.addColorStop(1, rgba('--ember', 0));
+    lx.fillStyle = rg; lx.fillRect(cx - 46, yb - 46, 92, 92);
+    lx.fillStyle = rgba('--glint', 1); lx.beginPath(); lx.arc(cx, yb, 3.2, 0, 7); lx.fill();
+    if (!visit && !celebrating) {
+      /* the ring closes once a minute */
+      const sec = (nowMs() % 60000) / 60000;
+      lx.lineWidth = 1.5; lx.strokeStyle = rgba('--glint', 0.28);
+      lx.beginPath(); lx.arc(cx, yb, 13, 0, 7); lx.stroke();
+      lx.strokeStyle = rgba('--glint', 1);
+      lx.beginPath(); lx.arc(cx, yb, 13, -Math.PI / 2, -Math.PI / 2 + sec * 2 * Math.PI); lx.stroke();
+    } else if (visit) {
+      lx.lineWidth = 1.5; lx.strokeStyle = rgba('--glint', 0.9);
+      lx.beginPath(); lx.arc(cx, yb, 13, 0, 7); lx.stroke();
+      /* where now really is */
+      const n = new Date(nowMs()), nx = (dayIndex(n) + 0.5) * colW, ny = minuteOf(n) / 1440 * H;
+      lx.fillStyle = rgba('--ember', 0.95); lx.beginPath(); lx.arc(nx, ny, 3, 0, 7); lx.fill();
+      lx.fillRect(nx - 0.5, 0, 1, 16);
+    }
+    if (pointer && !dragging) {
+      lx.fillStyle = rgba('--glint', 0.26);
+      lx.fillRect(Math.round(pointer.x), 0, 1, H); lx.fillRect(0, Math.round(pointer.y), W, 1);
+    }
+    if (wp >= 0) {
+      const fg = lx.createLinearGradient(wp - 220, 0, wp + 40, 0);
+      fg.addColorStop(0, rgba('--lamp', 0)); fg.addColorStop(0.82, rgba('--lamp', 0.75)); fg.addColorStop(0.86, rgba('--glint', 1)); fg.addColorStop(1, rgba('--lamp', 0));
+      lx.fillStyle = fg; lx.fillRect(wp - 220, 0, 260, H);
+    }
+  }
+
+  function describe(d, m) {
+    const dt = new Date(Y, 0, 1 + d, 0, m), e = elevation(d, m);
+    const sun = Math.abs(e) < 0.5 ? 'sun on the horizon' : `sun ${Math.abs(e).toFixed(0)}° ${e > 0 ? 'up' : 'below'}`;
+    return `${WD[dt.getDay()]} ${dt.getDate()} ${MO[dt.getMonth()]} ${pad(Math.floor(m / 60))}:${pad(Math.floor(m % 60))}, ${sun}`;
+  }
+  function showTag(d, m, x, y) {
+    const dt = new Date(Y, 0, 1 + d, 0, m), e = elevation(d, m);
+    const sun = Math.abs(e) < 0.5 ? 'sun on the horizon' : `sun ${Math.abs(e).toFixed(0)}° ${e > 0 ? 'up' : 'below'}`;
+    tag.textContent = '';
+    const b = document.createElement('b'); b.textContent = `${WD[dt.getDay()]} ${dt.getDate()} ${MO[dt.getMonth()]} ${pad(Math.floor(m / 60))}:${pad(Math.floor(m % 60))}`;
+    tag.append(b, ' · ' + sun);
+    tag.hidden = false;
+    const tw = tag.offsetWidth, th = tag.offsetHeight;
+    const tx = x + 16 + tw > W - 8 ? x - 16 - tw : x + 16, ty = y - 14 - th < 34 ? y + 16 : y - 14 - th;
+    tag.style.transform = `translate(${Math.round(Math.max(8, tx))}px, ${Math.round(ty)}px)`;
+  }
+
+  /* ---------- the hand ---------- */
+  function at(ev) {
+    const r = stage.getBoundingClientRect();
+    const x = Math.min(r.width - 0.01, Math.max(0, ev.clientX - r.left)), y = Math.min(r.height - 0.01, Math.max(0, ev.clientY - r.top));
+    return { x, y, d: Math.min(N - 1, Math.floor(x / r.width * N)), m: Math.floor(y / r.height * 1440) };
+  }
+  stage.addEventListener('pointermove', (ev) => {
+    const p = at(ev); pointer = { x: p.x, y: p.y };
+    if (dragging) visit = { d: p.d, m: p.m };
+    showTag(p.d, p.m, p.x, p.y);
+    kick();
+  });
+  stage.addEventListener('pointerdown', (ev) => {
+    if (celebrating) return;
+    const p = at(ev); pointer = { x: p.x, y: p.y }; dragging = true; visit = { d: p.d, m: p.m };
+    try { stage.setPointerCapture(ev.pointerId); } catch (e) { /* not capturable */ }
+    showTag(p.d, p.m, p.x, p.y); kick();
+  });
+  const release = () => { if (dragging) { dragging = false; visit = null; kick(); } };
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', () => { release(); pointer = null; tag.hidden = true; });
+  stage.addEventListener('pointerleave', () => { if (!dragging) { pointer = null; tag.hidden = true; kick(); } });
+  stage.addEventListener('keydown', (ev) => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -15], ArrowDown: [0, 15], PageUp: [-30, 0], PageDown: [30, 0] }[ev.key];
+    if (ev.key === 'Escape' || ev.key === 'Home') { visit = null; tag.hidden = true; kick(); ev.preventDefault(); return; }
+    if (!step || celebrating) return;
+    ev.preventDefault();
+    if (!visit) { const n = new Date(nowMs()); visit = { d: dayIndex(n), m: Math.floor(minuteOf(n)) }; }
+    visit.d = Math.min(N - 1, Math.max(0, visit.d + step[0]));
+    visit.m = Math.min(1439, Math.max(0, visit.m + step[1]));
+    showTag(visit.d, visit.m, (visit.d + 0.5) * colW, 30); /* under the month scale, clear of the numerals */
+    kick();
+  });
+  stage.addEventListener('blur', () => { if (visit && !dragging) { visit = null; tag.hidden = true; kick(); } });
+
+  /* ---------- strip ---------- */
+  const latIn = $('lat');
+  function latLabel() { $('latOut').textContent = Math.abs(lat).toFixed(1) + '° ' + (lat < 0 ? 'S' : 'N'); latIn.setAttribute('aria-valuetext', $('latOut').textContent); }
+  latIn.value = String(lat); latLabel();
+  latIn.addEventListener('input', () => { lat = +latIn.value; latLabel(); paintYear(); buildLit(); kick(); });
+
+  function endRehearsal() {
+    skew = 0; rehearseEnd = 0; visit = null;
+    const n = new Date();
+    rollTo(n.getFullYear(), false);
+    celebrating = n.getMonth() === 0 && n.getDate() === 1 && !dismissed;
+    shownMs = Date.now();
+    showMode();
+  }
+  $('rehearse').addEventListener('click', () => {
+    if (skew) endRehearsal();
+    else if (celebrating) { celebrating = false; dismissed = true; showMode(); }
+    else { visit = null; skew = target - 8000 - Date.now(); shownMs = nowMs(); head.set = false; showMode(); }
+    kick();
+  });
+
+  /* ---------- run ---------- */
+  let raf = 0;
+  function loop(t) { raf = 0; update(t); draw(t); if (!still.matches) raf = requestAnimationFrame(loop); }
+  function kick() { if (still.matches) { const t = performance.now(); update(t); draw(t); } else if (!raf) raf = requestAnimationFrame(loop); }
+  setInterval(() => { if (still.matches || document.hidden) { const t = performance.now(); update(t); draw(t); } }, 250);
+  still.addEventListener('change', kick);
+
+  setYear(Y); paintYear();
+  { const n = new Date(); celebrating = n.getMonth() === 0 && n.getDate() === 1; }
+  shownMs = nowMs();
+  update(performance.now());
+  showMode();
+  new ResizeObserver(resize).observe(stage);
+  resize();
+  kick();
+})();
+</script>
+</body>
+</html>

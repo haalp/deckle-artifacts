@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<!-- material: a computed field of sunlight on warm black, with an etched day-scale ring and a small lit sphere; grain over all of it
+     light:    the Sun itself, drawn where it is; its wash widens by inverse square as Earth nears, and Earth's day side always faces it
+     bold:     no starfield and no logo art: the whole window is Earth's real orbit today, with the distance to the Sun in numerals a hand tall
+     at rest:  the distance is already counting down toward perihelion, one kilometre every few seconds -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perihelion Sign In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Language: "Ephemeris by sunlight".
+   Material  a field of light on warm black; a ring etched with one tick per day
+   Light     the Sun, left of centre; everything lit from that side; only the Sun emits
+   Geometry  hairlines and one ring; square corners, 2px at most
+   Type      almanac serif numerals, huge and light; a plain grotesk for the form
+   Colour    warm black, bone ink, sunlight as the one accent; Earth is the only cool thing
+   Motion    Earth swings along its orbit on a spring; the distance counts
+   Layout    the orbit owns the window, the sign-in form is one narrow column on its night side
+   One theme on purpose: this is opened outdoors in the dark. Red light swaps every token to deep red
+   so dark-adapted eyes survive it. */
+:root {
+  color-scheme: dark;
+  --ground: #0c0a08;
+  --surface: #16120e;
+  --ink: #f1e9dc;
+  --muted: #a89c8a;
+  --rule: #3b3229;
+  --sun: #ffd9a0;
+  --sun-core: #fff6e4;
+  --amber: #e8964a;
+  --earth-day: #86b8e8;
+  --earth-night: #0d1622;
+  --error: #ff9a85;
+  --on-sun: #0c0a08;
+  --display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --body: "Hanken Grotesk", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --panel-w: 26rem;
+}
+:root[data-red="on"] {
+  --ground: #0a0202;
+  --surface: #160504;
+  --ink: #ff5d4d;
+  --muted: #d24e42;
+  --rule: #4a1410;
+  --sun: #d24e42;
+  --sun-core: #ff5d4d;
+  --amber: #8f2219;
+  --earth-day: #d24e42;
+  --earth-night: #160504;
+  --error: #ff5d4d;
+  --on-sun: #0a0202;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; }
+
+.app {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--panel-w);
+  overflow: hidden;
+}
+#sky { position: absolute; top: 0; left: 0; display: block; }
+
+/* stage */
+.stage { position: relative; min-height: 0; }
+.brand {
+  position: absolute; top: 2rem; left: 3rem; z-index: 2;
+  display: flex; align-items: center; gap: .7rem;
+  pointer-events: none;
+}
+.brand svg { width: 2.1rem; height: 2.1rem; flex: none; }
+.brand .ring { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.brand .dot { fill: var(--sun); }
+.word { font-family: var(--display); font-weight: 400; font-size: 1.6rem; letter-spacing: -.01em; line-height: 1; }
+.sub { color: var(--muted); font-size: .8rem; margin-left: .4rem; padding-left: .9rem; border-left: 1px solid var(--rule); }
+
+.orbit { position: absolute; inset: 0; z-index: 1; touch-action: pan-y; }
+.orbit:focus-visible { outline-offset: -8px; }
+
+.readout {
+  position: absolute; left: 3rem; right: 2rem; bottom: 2.25rem; z-index: 2;
+  pointer-events: none;
+}
+.readout p { margin: 0; }
+.cap { display: flex; align-items: baseline; gap: 1rem; font-size: .875rem; color: var(--muted); min-height: 1.75rem; }
+.cap strong { color: var(--ink); font-weight: 500; }
+.dist {
+  font-family: var(--display); font-weight: 300;
+  font-size: min(7.4vw, calc(var(--sh, 900px) * .125));
+  line-height: 1; letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+  margin-block: .1em .12em !important;
+}
+.dist .dim { opacity: .38; }
+.dist .unit { font-family: var(--body); font-weight: 400; font-size: max(.16em, .8rem); letter-spacing: .02em; color: var(--muted); margin-left: .6em; }
+.foot { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font-size: .8rem; color: var(--muted); }
+.foot strong { color: var(--sun); font-weight: 500; }
+.linkish {
+  pointer-events: auto;
+  background: none; border: 0; padding: .15rem 0; cursor: pointer;
+  color: var(--ink); font-size: .875rem;
+  text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: .22em;
+}
+.linkish:hover { text-decoration-color: var(--sun); color: var(--sun); }
+.linkish:active { transform: translateY(1px); }
+
+/* sign-in column, on the night side */
+.panel {
+  position: relative; z-index: 2; min-height: 0;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: 2rem 3rem 2.25rem 2.5rem;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ground) 82%, transparent) 26%);
+}
+.tools { display: flex; justify-content: flex-end; }
+.switch {
+  display: inline-flex; align-items: center; gap: .6rem;
+  background: none; border: 0; padding: .35rem 0; cursor: pointer;
+  font-size: .8rem; color: var(--muted);
+}
+.switch .track {
+  width: 2.1rem; height: 1.15rem; border: 1px solid var(--muted); border-radius: 1rem;
+  position: relative; flex: none;
+}
+.switch .track::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: calc(1.15rem - 6px); height: calc(1.15rem - 6px); border-radius: 50%;
+  background: var(--muted);
+}
+.switch[aria-pressed="true"] { color: var(--ink); }
+.switch[aria-pressed="true"] .track { border-color: var(--ink); }
+.switch[aria-pressed="true"] .track::after { transform: translateX(.95rem); background: var(--ink); }
+.switch:hover { color: var(--ink); }
+
+form { align-self: center; display: grid; gap: 1.15rem; }
+h1 {
+  font-family: var(--display); font-weight: 300; font-size: 2.6rem; line-height: 1.05;
+  letter-spacing: -.02em; margin: 0 0 .35rem; text-wrap: balance;
+}
+.field { display: grid; gap: .4rem; }
+.field label { font-size: .875rem; font-weight: 500; }
+.control { position: relative; display: flex; }
+.field input {
+  width: 100%; min-width: 0;
+  padding: .8rem .9rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-left-color: var(--muted); /* the lit edge faces the Sun */
+  border-radius: 2px;
+  caret-color: var(--sun);
+}
+.field input::placeholder { color: var(--muted); opacity: .7; }
+.field input:hover { border-color: var(--muted); }
+.field input:focus-visible { outline-offset: 0; border-color: var(--sun); }
+.field input[aria-invalid="true"] { border-color: var(--error); }
+.control input { padding-right: 4.4rem; }
+.peek {
+  position: absolute; right: .35rem; top: 50%; translate: 0 -50%;
+  background: none; border: 0; cursor: pointer;
+  padding: .35rem .55rem; font-size: .8rem; color: var(--muted); border-radius: 2px;
+}
+.peek:hover { color: var(--ink); }
+.peek:active { translate: 0 calc(-50% + 1px); }
+.msg { font-size: .8rem; color: var(--error); min-height: 1.15rem; margin: 0; }
+.primary {
+  margin-top: .2rem;
+  padding: .9rem 1rem;
+  background: var(--sun); color: var(--on-sun);
+  border: 0; border-radius: 2px; cursor: pointer;
+  font-weight: 600; letter-spacing: .01em;
+  box-shadow: inset 2px 0 0 var(--sun-core);
+}
+.primary:hover { background: var(--sun-core); }
+.primary:active { transform: translateY(1px); box-shadow: none; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.status { font-size: .875rem; margin: 0; min-height: 2.6rem; color: var(--ink); }
+.demo { font-size: .8rem; color: var(--muted); margin: 0; padding-top: 1rem; border-top: 1px solid var(--rule); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch .track::after { transition: transform 140ms ease-out; }
+  .primary, .peek, .linkish { transition: background-color 120ms, color 120ms, transform 80ms; }
+  .field input { transition: border-color 120ms; }
+}
+
+@media (max-width: 960px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .stage { height: 27rem; }
+  .brand { top: 1.25rem; left: 1.25rem; }
+  .sub { display: none; }
+  .readout { left: 1.25rem; right: 1.25rem; bottom: 1rem; }
+  .dist { font-size: min(11.5vw, 5rem); }
+  .panel { padding: 1.25rem 1.25rem 2rem; background: var(--ground); gap: 1.5rem; }
+  .tools { justify-content: flex-start; }
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <section class="stage" id="stage" aria-label="Earth's orbit">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <ellipse class="ring" cx="16" cy="16" rx="14" ry="8" transform="rotate(-24 16 16)"/>
+        <circle class="dot" cx="9.5" cy="18.9" r="2.6"/>
+      </svg>
+      <span class="word">Perihelion</span>
+      <span class="sub">Stargazing club, members</span>
+    </div>
+
+    <div class="orbit" id="orbit" role="slider" tabindex="0"
+         aria-label="Day along Earth's orbit" aria-valuemin="-182" aria-valuemax="182" aria-valuenow="0"></div>
+
+    <div class="readout">
+      <p class="cap"><span>Earth to Sun, <strong id="capDate"></strong></span>
+        <button type="button" class="linkish" id="today" hidden>Back to today</button></p>
+      <p class="dist"><span id="dSure"></span><span class="dim" id="dDim"></span><span class="unit">km</span></p>
+      <p class="foot"><strong id="peri"></strong>
+        <span>Drag Earth or press arrow keys. Dim digits exceed the model's accuracy.</span></p>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Sign in">
+    <div class="tools">
+      <button type="button" class="switch" id="red" aria-pressed="false">
+        <span class="track" aria-hidden="true"></span>Red light
+      </button>
+    </div>
+
+    <form id="form" novalidate>
+      <h1>Sign in</h1>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" inputmode="email"
+               spellcheck="false" autocapitalize="none" aria-describedby="emailMsg">
+        <p class="msg" id="emailMsg"></p>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="control">
+          <input id="password" name="password" type="password" autocomplete="current-password" aria-describedby="passwordMsg">
+          <button type="button" class="peek" id="peek" aria-pressed="false" aria-controls="password">Show</button>
+        </div>
+        <p class="msg" id="passwordMsg"></p>
+      </div>
+      <button type="submit" class="primary">Sign in</button>
+      <div class="row">
+        <button type="button" class="linkish" id="forgot">Forgot password</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </form>
+
+    <p class="demo">Demo page for a fictional club. Your entries are checked here in the browser and sent nowhere.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var RAD = Math.PI / 180, DAY = 86400000, AU_KM = 149597870.7;
+  var MEAN_MOTION = 35999.05029 / 36525;            // degrees of mean anomaly per day
+  var PHI0 = -60 * RAD;                             // where perihelion sits on the drawn ring
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+  // Earth's place on its orbit: low-precision two-body series (Meeus, ch. 25).
+  function solar(ms) {
+    var T = (ms / DAY + 2440587.5 - 2451545) / 36525;
+    var Mdeg = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
+    var M = (((Mdeg % 360) + 360) % 360) * RAD;
+    var e = 0.016708634 - 0.000042037 * T - 0.0000001267 * T * T;
+    var C = ((1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M) +
+             (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M)) * RAD;
+    var nu = M + C;
+    var R = 1.000001018 * (1 - e * e) / (1 + e * Math.cos(nu));
+    return { M: M, nu: nu, R: R, e: e };
+  }
+  function wrapPi(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var app = $("app"), stage = $("stage"), canvas = $("sky"), ctx = canvas.getContext("2d");
+  var orbit = $("orbit"), todayBtn = $("today");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var narrow = window.matchMedia("(max-width: 960px)");
+
+  var C = {}, G = {}, ticks = [], grain = null;
+  var target = 0, shown = 0, vel = 0, surge = 0, surgeV = 0, dragging = false, raf = 0;
+
+  function hex(v) {
+    v = v.trim().replace("#", "");
+    if (v.length === 3) v = v.replace(/./g, "$&$&");
+    var n = parseInt(v, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+  function readTokens() {
+    var cs = getComputedStyle(document.documentElement);
+    ["ground","ink","muted","sun","sun-core","amber","earth-day","earth-night"].forEach(function (k) {
+      C[k] = hex(cs.getPropertyValue("--" + k));
+    });
+    C.body = cs.getPropertyValue("--body");
+    C.display = cs.getPropertyValue("--display");
+  }
+
+  function buildTicks() {
+    ticks = [];
+    var now = new Date(), y = now.getUTCFullYear();
+    var d = Date.UTC(y, 0, 1, 12), end = Date.UTC(y + 1, 0, 1, 12);
+    for (; d < end; d += DAY) {
+      var dt = new Date(d), s = solar(d);
+      ticks.push({ nu: s.nu, R: s.R, M: s.M, month: dt.getUTCDate() === 1 ? dt.getUTCMonth() : -1, five: dt.getUTCDate() % 5 === 1 });
+    }
+  }
+  function buildGrain() {
+    grain = document.createElement("canvas");
+    grain.width = grain.height = 160;
+    var g = grain.getContext("2d"), im = g.createImageData(160, 160);
+    for (var i = 0; i < im.data.length; i += 4) {
+      var v = Math.random() < 0.5 ? 0 : 255;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
+      im.data[i + 3] = Math.random() * 16;
+    }
+    g.putImageData(im, 0, 0);
+  }
+
+  function layout() {
+    var W = app.clientWidth, sw = stage.clientWidth;
+    var H = narrow.matches ? stage.clientHeight : app.clientHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + "px"; canvas.style.height = H + "px";
+    app.style.setProperty("--sh", H + "px");
+    var S = narrow.matches ? sw * 0.41 : sw * 0.44;
+    var tilt = Math.min(0.5, (narrow.matches ? 0.24 : 0.27) * H / S);
+    G = { W: W, H: H, dpr: dpr, S: S, tilt: tilt, sx: sw * 0.5, sy: H * (narrow.matches ? 0.36 : 0.43) };
+  }
+  function pt(nu, r) {
+    var phi = nu + PHI0;
+    return { x: G.sx + r * G.S * Math.cos(phi), y: G.sy - r * G.S * G.tilt * Math.sin(phi), near: (1 - Math.sin(phi)) / 2 };
+  }
+
+  function draw() {
+    var W = G.W, H = G.H, S = G.S;
+    var st = solar(Date.now() + shown * DAY);
+    ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+    ctx.fillStyle = rgba(C.ground, 1); ctx.fillRect(0, 0, W, H);
+
+    // The light field: irradiance goes as 1/R^2 (the swing is drawn four times over so it can be seen).
+    var k = 1 + (1 / (st.R * st.R) - 1) * 4 + surge * 0.3;
+    var Rg = Math.max(W, H) * 0.8 * k;
+    var f = ctx.createRadialGradient(G.sx, G.sy, 0, G.sx, G.sy, Rg);
+    f.addColorStop(0, rgba(C.sun, 0.6));
+    f.addColorStop(0.07, rgba(C.amber, 0.36 + surge * 0.2));
+    f.addColorStop(0.22, rgba(C.amber, 0.13));
+    f.addColorStop(0.5, rgba(C.amber, 0.035));
+    f.addColorStop(1, rgba(C.amber, 0));
+    ctx.fillStyle = f; ctx.fillRect(0, 0, W, H);
+
+    // The ring: one tick a day, true to the orbit's shape. Days still to run before perihelion are lit.
+    var togo = ((2 * Math.PI - st.M) % (2 * Math.PI));
+    var sparse = S < 230;
+    ctx.lineCap = "butt";
+    for (var i = 0; i < ticks.length; i++) {
+      var t = ticks[i];
+      if (sparse && t.month < 0 && i % 2) continue;
+      var p = pt(t.nu, t.R);
+      var len = (t.month >= 0 ? 17 : t.five ? 8 : 4.5) * (0.55 + 0.45 * p.near) * (sparse ? 0.7 : 1);
+      var q = pt(t.nu, t.R * (1 + len / S));
+      var ahead = ((t.M - st.M + 2 * Math.PI) % (2 * Math.PI)) < togo;
+      ctx.strokeStyle = ahead ? rgba(C.sun, 0.5 + 0.5 * p.near) : rgba(C.ink, 0.26 + 0.44 * p.near);
+      ctx.lineWidth = (t.month >= 0 ? 1.4 : 1) * (0.7 + 0.5 * p.near);
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+      if (t.month >= 0) {
+        var l = pt(t.nu, t.R * (1 + (len + 15) / S));
+        ctx.font = "500 " + (sparse ? 10 : 11 + 2 * p.near) + "px " + C.body;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = rgba(C.ink, 0.45 + 0.5 * p.near);
+        ctx.fillText(sparse ? MONTHS[t.month].charAt(0) : MONTHS[t.month], l.x, l.y);
+      }
+    }
+    // Apsides, marked inside the ring.
+    if (!sparse) {
+      ctx.font = "italic 300 14px " + C.display;
+      ctx.fillStyle = rgba(C.ink, 0.8);
+      [[0, "perihelion"], [Math.PI, "aphelion"]].forEach(function (a) {
+        var r = 1 + (a[0] ? st.e : -st.e);
+        var p0 = pt(a[0], r), p1 = pt(a[0], r * 0.955), pl = pt(a[0], r * 0.86);
+        ctx.strokeStyle = rgba(C.ink, 0.7); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+        ctx.fillText(a[1], pl.x, pl.y);
+      });
+    }
+
+    // Radius vector, Sun, Earth.
+    var E = pt(st.nu, st.R), rs = Math.max(9, S * 0.05), re = Math.max(7, S * 0.03);
+    var lg = ctx.createLinearGradient(G.sx, G.sy, E.x, E.y);
+    lg.addColorStop(0, rgba(C.sun, 0.9)); lg.addColorStop(1, rgba(C.sun, 0.18));
+    ctx.strokeStyle = lg; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(G.sx, G.sy); ctx.lineTo(E.x, E.y); ctx.stroke();
+
+    var sg = ctx.createRadialGradient(G.sx, G.sy, 0, G.sx, G.sy, rs * 2.6);
+    sg.addColorStop(0, rgba(C["sun-core"], 1));
+    sg.addColorStop(0.36, rgba(C["sun-core"], 1));
+    sg.addColorStop(0.42, rgba(C.sun, 0.75));
+    sg.addColorStop(1, rgba(C.sun, 0));
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(G.sx, G.sy, rs * 2.6, 0, 7); ctx.fill();
+
+    var dx = G.sx - E.x, dy = G.sy - E.y, dl = Math.hypot(dx, dy) || 1;
+    dx /= dl; dy /= dl;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(E.x, E.y, re, 0, 7); ctx.clip();
+    ctx.fillStyle = rgba(C["earth-night"], 1); ctx.fillRect(E.x - re, E.y - re, re * 2, re * 2);
+    var eg = ctx.createRadialGradient(E.x + dx * re * 0.75, E.y + dy * re * 0.75, 0, E.x + dx * re * 0.75, E.y + dy * re * 0.75, re * 1.55);
+    eg.addColorStop(0, rgba(C["sun-core"], 0.95));
+    eg.addColorStop(0.3, rgba(C["earth-day"], 1));
+    eg.addColorStop(0.78, rgba(C["earth-day"], 0.25));
+    eg.addColorStop(1, rgba(C["earth-night"], 0));
+    ctx.fillStyle = eg; ctx.fillRect(E.x - re, E.y - re, re * 2, re * 2);
+    ctx.restore();
+    ctx.strokeStyle = rgba(C["earth-day"], 0.55); ctx.lineWidth = 1;
+    var ang = Math.atan2(dy, dx);
+    ctx.beginPath(); ctx.arc(E.x, E.y, re + 0.5, ang - 1.35, ang + 1.35); ctx.stroke();
+    if (dragging || orbit.matches(":focus-visible")) {
+      ctx.strokeStyle = rgba(C.sun, 0.9);
+      ctx.beginPath(); ctx.arc(E.x, E.y, re + 7, 0, 7); ctx.stroke();
+    }
+    G.earth = E;
+
+    if (grain) { ctx.fillStyle = ctx.createPattern(grain, "repeat"); ctx.fillRect(0, 0, W, H); }
+    readout(st);
+  }
+
+  var fmtDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  function readout(st) {
+    var km = String(Math.round(st.R * AU_KM)).replace(/\B(?=(\d{3})+$)/g, " ");
+    $("dSure").textContent = km.slice(0, -5);
+    $("dDim").textContent = km.slice(-5);
+    var when = fmtDate.format(new Date(Date.now() + shown * DAY));
+    var live = Math.abs(target) < 0.5 && Math.abs(shown) < 0.5;
+    $("capDate").textContent = live ? when + ", now" : when;
+    var days = Math.round(((2 * Math.PI - st.M) % (2 * Math.PI)) / RAD / MEAN_MOTION);
+    $("peri").textContent = days === 0 ? "Perihelion is about now" :
+      "Perihelion in about " + days + (days === 1 ? " day" : " days");
+    todayBtn.hidden = live;
+    orbit.setAttribute("aria-valuenow", String(Math.round(target)));
+    orbit.setAttribute("aria-valuetext", when + ", " + (st.R * AU_KM / 1e6).toFixed(2) + " million kilometres from the Sun");
+  }
+
+  // Earth returns along the orbit on a damped spring; a drag follows the hand exactly.
+  function frame() {
+    raf = 0;
+    var moving = false;
+    if (!dragging) {
+      vel = (vel + (target - shown) * 0.09) * 0.8; shown += vel;
+      if (Math.abs(target - shown) < 0.02 && Math.abs(vel) < 0.02) { shown = target; vel = 0; } else moving = true;
+    }
+    surgeV = (surgeV + (0 - surge) * 0.05) * 0.86; surge += surgeV;
+    if (Math.abs(surge) < 0.004 && Math.abs(surgeV) < 0.004) { surge = 0; surgeV = 0; } else moving = true;
+    draw();
+    if (moving) kick();
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  function go(days, instant) {
+    target = Math.max(-182, Math.min(182, days));
+    if (instant || reduce.matches) { shown = target; vel = 0; draw(); } else kick();
+  }
+
+  function local(ev) { var r = canvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+  function ringRadius(p) { return Math.hypot((p.x - G.sx) / G.S, (p.y - G.sy) / (G.S * G.tilt)); }
+  function daysAt(p) {
+    var phi = Math.atan2(-(p.y - G.sy) / (G.S * G.tilt), (p.x - G.sx) / G.S);
+    var nu = phi - PHI0, s = solar(Date.now());
+    var Ecc = 2 * Math.atan(Math.sqrt((1 - s.e) / (1 + s.e)) * Math.tan(nu / 2));
+    var M = Ecc - s.e * Math.sin(Ecc);
+    return wrapPi(M - s.M) / RAD / MEAN_MOTION;
+  }
+  orbit.addEventListener("pointerdown", function (ev) {
+    var p = local(ev), rr = ringRadius(p);
+    var onEarth = G.earth && Math.hypot(p.x - G.earth.x, p.y - G.earth.y) < 30;
+    if (!onEarth && (rr < 0.82 || rr > 1.2)) return;
+    dragging = true; orbit.setPointerCapture(ev.pointerId);
+    orbit.style.cursor = "grabbing";
+    target = shown = daysAt(p); vel = 0; draw();
+    ev.preventDefault();
+  });
+  orbit.addEventListener("pointermove", function (ev) {
+    var p = local(ev);
+    if (dragging) { target = shown = daysAt(p); draw(); return; }
+    var rr = ringRadius(p);
+    orbit.style.cursor = rr > 0.82 && rr < 1.2 ? "grab" : "default";
+  });
+  function drop() { if (dragging) { dragging = false; target = shown = Math.round(shown); orbit.style.cursor = "grab"; draw(); } }
+  orbit.addEventListener("pointerup", drop);
+  orbit.addEventListener("pointercancel", drop);
+  orbit.addEventListener("keydown", function (ev) {
+    var step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 30, PageDown: -30 }[ev.key];
+    if (step) { go(Math.round(target) + step); ev.preventDefault(); }
+    else if (ev.key === "Home" || ev.key === "Escape") { go(0); ev.preventDefault(); }
+  });
+  orbit.addEventListener("focus", draw);
+  orbit.addEventListener("blur", draw);
+  todayBtn.addEventListener("click", function () { go(0); orbit.focus(); });
+
+  // Red light
+  var red = $("red");
+  red.addEventListener("click", function () {
+    var on = red.getAttribute("aria-pressed") !== "true";
+    red.setAttribute("aria-pressed", String(on));
+    if (on) document.documentElement.setAttribute("data-red", "on");
+    else document.documentElement.removeAttribute("data-red");
+    readTokens(); draw();
+  });
+
+  // Sign-in form: checked in the page, sent nowhere.
+  var form = $("form"), email = $("email"), password = $("password"), statusEl = $("status"), peek = $("peek");
+  function setMsg(input, text) {
+    $(input.id + "Msg").textContent = text;
+    if (text) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+  }
+  function checkEmail() {
+    var v = email.value.trim();
+    if (!v) return "Enter the email address you joined with.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return "That address is incomplete. It needs a name, an @ and a domain, like vega@example.org.";
+    return "";
+  }
+  function checkPassword() {
+    if (!password.value) return "Enter your password.";
+    if (password.value.length < 8) return "Too short. Club passwords have at least 8 characters.";
+    return "";
+  }
+  email.addEventListener("input", function () { if (email.hasAttribute("aria-invalid")) setMsg(email, checkEmail()); });
+  password.addEventListener("input", function () { if (password.hasAttribute("aria-invalid")) setMsg(password, checkPassword()); });
+  peek.addEventListener("click", function () {
+    var show = password.type === "password";
+    password.type = show ? "text" : "password";
+    peek.textContent = show ? "Hide" : "Show";
+    peek.setAttribute("aria-pressed", String(show));
+  });
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var e1 = checkEmail(), e2 = checkPassword();
+    setMsg(email, e1); setMsg(password, e2);
+    if (e1 || e2) {
+      statusEl.textContent = "";
+      (e1 ? email : password).focus();
+      return;
+    }
+    statusEl.textContent = "Both entries pass the checks. This is a demo, so nobody was signed in and nothing was sent.";
+    if (!reduce.matches) { surgeV = 0.22; kick(); }
+  });
+  $("forgot").addEventListener("click", function () {
+    statusEl.textContent = "This is a demo, so no reset email is sent.";
+  });
+
+  function start() { readTokens(); layout(); draw(); }
+  buildTicks(); buildGrain(); start();
+  window.addEventListener("resize", function () { layout(); draw(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start);
+  setInterval(function () { if (!raf && !dragging && !document.hidden) draw(); }, 1000);
+})();
+</script>
+</body>
+</html>

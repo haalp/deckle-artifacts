@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Saltmarsh</title>
+<style>
+  :root {
+    --ink: #10231f;
+    --ink-2: #1a342e;
+    --salt: #f2efe5;
+    --salt-2: #e6e1d2;
+    --sage: #8fae9a;
+    --reed: #56634f;
+    --buoy: #ee5a2e;
+    --error: #a02c14;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--ink);
+    background: var(--salt);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    min-height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.85fr);
+  }
+
+  /* ---------- Tide panel ---------- */
+
+  .tide {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 40px 48px 0;
+    background: var(--ink);
+    color: var(--salt);
+    overflow: hidden;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--serif);
+    font-size: 22px;
+    letter-spacing: 0.01em;
+  }
+
+  .brand svg { flex: none; }
+
+  .pitch { max-width: 30ch; margin: 56px 0 40px; }
+
+  .pitch h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(34px, 4.2vw, 58px);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  .pitch h1 em { font-style: italic; color: var(--sage); }
+
+  .readout {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    gap: 0 40px;
+    margin: 0 0 20px;
+  }
+
+  .readout div { border-top: 1px solid rgba(242, 239, 229, 0.22); padding-top: 10px; }
+
+  .readout dt {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sage);
+  }
+
+  .readout dd {
+    margin: 4px 0 0;
+    font-family: var(--mono);
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-wrap { margin: 0 -48px; }
+
+  .chart { display: block; width: 100%; height: auto; }
+
+  .chart .water { fill: var(--ink-2); }
+  .chart .line { fill: none; stroke: var(--sage); stroke-width: 2; }
+  .chart .tick { stroke: rgba(242, 239, 229, 0.3); stroke-width: 1; }
+  .chart .now-line { stroke: var(--buoy); stroke-width: 1; stroke-dasharray: 2 4; }
+  .chart text { font-family: var(--mono); font-size: 11px; fill: rgba(242, 239, 229, 0.72); }
+  .chart .peak { fill: var(--salt); }
+  .chart .now-label { fill: var(--buoy); font-size: 11px; letter-spacing: 0.1em; }
+  .chart .buoy { fill: var(--buoy); stroke: var(--ink); stroke-width: 3; }
+
+  .chart .bob { animation: bob 4.5s ease-in-out infinite; }
+  @keyframes bob {
+    0%, 100% { transform: translateY(-2px); }
+    50% { transform: translateY(3px); }
+  }
+
+  .caveat {
+    position: absolute;
+    left: 48px;
+    bottom: 14px;
+    margin: 0;
+    font-size: 11px;
+    color: rgba(242, 239, 229, 0.6);
+  }
+
+  /* ---------- Form panel ---------- */
+
+  .entry {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 48px clamp(24px, 6vw, 80px);
+  }
+
+  .entry-inner { width: 100%; max-width: 380px; margin: 0 auto; }
+
+  .entry h2 {
+    margin: 0 0 6px;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 34px;
+    letter-spacing: -0.01em;
+  }
+
+  .entry .lede { margin: 0 0 32px; color: var(--reed); font-size: 15px; line-height: 1.5; }
+
+  .field { margin-bottom: 20px; }
+
+  .field label, .label-row label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .control { position: relative; margin-top: 8px; }
+
+  input[type="email"], input[type="password"], input[type="text"] {
+    width: 100%;
+    height: 50px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 16px;
+    color: var(--ink);
+    background: #fbfaf5;
+    border: 1px solid #a9ad9c;
+    border-radius: 4px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input::placeholder { color: #7c8375; }
+
+  input:hover { border-color: var(--reed); }
+
+  input:focus-visible {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px rgba(143, 174, 154, 0.6);
+  }
+
+  input[aria-invalid="true"] { border-color: var(--error); }
+  input[aria-invalid="true"]:focus-visible { box-shadow: 0 0 0 3px rgba(160, 44, 20, 0.22); }
+
+  #password { padding-right: 68px; }
+
+  .reveal {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    height: 40px;
+    min-width: 56px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--reed);
+    background: transparent;
+    border: 0;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+
+  .reveal:hover { color: var(--ink); background: var(--salt-2); }
+
+  .error {
+    display: none;
+    margin: 7px 0 0;
+    font-size: 13px;
+    color: var(--error);
+  }
+
+  .error.show { display: block; }
+
+  a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+
+  .label-row a { font-size: 13px; }
+
+  .remember {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 26px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .remember input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+
+  .submit {
+    width: 100%;
+    height: 52px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--salt);
+    background: var(--ink);
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+  }
+
+  .submit:hover { background: #1f4239; }
+  .submit:active { transform: translateY(1px); }
+
+  .reveal:focus-visible, .submit:focus-visible, a:focus-visible, .remember input:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  .status {
+    margin: 16px 0 0;
+    padding: 12px 14px;
+    font-size: 14px;
+    line-height: 1.45;
+    background: var(--salt-2);
+    border-left: 3px solid var(--buoy);
+    border-radius: 0 4px 4px 0;
+  }
+
+  .status:empty { display: none; }
+
+  .join { margin: 28px 0 0; font-size: 15px; color: var(--reed); }
+
+  .demo-note {
+    margin: 40px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid #cfcbbb;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--reed);
+  }
+
+  /* ---------- Small screens ---------- */
+
+  @media (max-width: 860px) {
+    .page { grid-template-columns: 1fr; }
+    .tide { padding: 24px 24px 0; }
+    .pitch { margin: 28px 0 24px; }
+    .pitch h1 { font-size: 32px; }
+    .readout { gap: 0 24px; margin-bottom: 8px; }
+    .readout dd { font-size: 15px; }
+    .chart-wrap { margin: 0 -24px; }
+    .caveat { left: 24px; bottom: 10px; }
+    .entry { padding: 36px 24px 48px; justify-content: flex-start; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chart .bob { animation: none; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <section class="tide" aria-label="Today's tide">
+    <div>
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+          <circle cx="15" cy="15" r="14" fill="none" stroke="#f2efe5" stroke-width="1.5"/>
+          <path d="M4 17c3.5-5 7.5-5 11 0s7.500 5 11 0" fill="none" stroke="#8fae9a" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="15" cy="10" r="2.2" fill="#ee5a2e"/>
+        </svg>
+        Saltmarsh
+      </div>
+
+      <div class="pitch">
+        <h1>Know the water <em>before</em> you&rsquo;re in it.</h1>
+      </div>
+
+      <dl class="readout">
+        <div><dt>Now</dt><dd id="r-now">&ndash;</dd></div>
+        <div><dt>Next high</dt><dd id="r-high">&ndash;</dd></div>
+        <div><dt>Next low</dt><dd id="r-low">&ndash;</dd></div>
+      </dl>
+    </div>
+
+    <div class="chart-wrap">
+      <svg class="chart" id="chart" viewBox="0 0 640 280" preserveAspectRatio="none" role="img" aria-labelledby="chart-title">
+        <title id="chart-title">Tide height over the next fifteen hours</title>
+      </svg>
+    </div>
+    <p class="caveat">Sample curve for a made-up beach. Not for planning a real swim.</p>
+  </section>
+
+  <main class="entry">
+    <div class="entry-inner">
+      <h2>Sign in</h2>
+      <p class="lede">Your beaches, your swim log and tomorrow&rsquo;s tide times.</p>
+
+      <form id="login" novalidate>
+        <div class="field">
+          <label for="email">Email</label>
+          <div class="control">
+            <input id="email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="you@example.com" aria-describedby="email-error" required>
+          </div>
+          <p class="error" id="email-error"></p>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="password">Password</label>
+            <a href="#" data-demo="Password reset isn&rsquo;t available in this demo.">Forgot it?</a>
+          </div>
+          <div class="control">
+            <input id="password" name="password" type="password" autocomplete="current-password" aria-describedby="password-error" required>
+            <button type="button" class="reveal" id="reveal" aria-pressed="false" aria-controls="password">Show</button>
+          </div>
+          <p class="error" id="password-error"></p>
+        </div>
+
+        <label class="remember">
+          <input type="checkbox" name="remember">
+          Keep me signed in on this device
+        </label>
+
+        <button type="submit" class="submit">Sign in</button>
+
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <p class="join">New to Saltmarsh? <a href="#" data-demo="Sign-up isn&rsquo;t available in this demo.">Create an account</a></p>
+
+      <p class="demo-note">This is a design demo for a fictional app. The form checks what you type in the page only; nothing is sent or saved.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Tide chart (illustrative semi-diurnal curve) ---------- */
+
+  var HOUR = 3600000;
+  var PERIOD = 12.42 * HOUR;
+  var MEAN = 2.7, AMP = 1.9;            // metres
+  var W = 640, H = 280, TOP = 64, BASE = 214;
+  var BACK = 3 * HOUR, AHEAD = 15 * HOUR;
+  var NS = "http://www.w3.org/2000/svg";
+  var chart = document.getElementById("chart");
+
+  function height(t) { return MEAN + AMP * Math.cos(2 * Math.PI * t / PERIOD); }
+  function clock(t) {
+    var d = new Date(t);
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function el(name, attrs, text) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function draw() {
+    var now = Date.now();
+    var start = now - BACK, end = now + AHEAD, span = end - start;
+    var x = function (t) { return (t - start) / span * W; };
+    var y = function (h) { return TOP + (MEAN + AMP - h) / (2 * AMP) * (BASE - TOP); };
+
+    var title = chart.querySelector("title");
+    while (chart.lastChild && chart.lastChild !== title) chart.removeChild(chart.lastChild);
+
+    // Curve and water fill
+    var pts = [];
+    for (var i = 0; i <= 160; i++) {
+      var t = start + span * i / 160;
+      pts.push(x(t).toFixed(1) + " " + y(height(t)).toFixed(1));
+    }
+    var line = "M" + pts.join(" L");
+    chart.appendChild(el("path", { "class": "water", d: line + " L" + W + " " + H + " L0 " + H + " Z" }));
+    chart.appendChild(el("path", { "class": "line", d: line }));
+
+    // Hour ticks along the bottom, labelled every three hours
+    var first = new Date(start);
+    first.setMinutes(0, 0, 0);
+    for (var h = first.getTime() + HOUR; h < end; h += HOUR) {
+      var hr = new Date(h).getHours();
+      var major = hr % 3 === 0;
+      chart.appendChild(el("line", { "class": "tick", x1: x(h), x2: x(h), y1: H - (major ? 34 : 30), y2: H - 26 }));
+      if (major && x(h) > 24 && x(h) < W - 24) {
+        chart.appendChild(el("text", { x: x(h), y: H - 40, "text-anchor": "middle" }, String(hr).padStart(2, "0")));
+      }
+    }
+
+    // Highs and lows inside the window
+    var nextHigh = null, nextLow = null;
+    for (var j = Math.ceil(start / (PERIOD / 2)); j * PERIOD / 2 <= end + PERIOD; j++) {
+      var te = j * PERIOD / 2, isHigh = j % 2 === 0, he = height(te);
+      if (te > now) {
+        if (isHigh && nextHigh === null) nextHigh = te;
+        if (!isHigh && nextLow === null) nextLow = te;
+      }
+      if (te > end || x(te) < 50 || x(te) > W - 50) continue;
+      chart.appendChild(el("text", {
+        "class": "peak", x: x(te), y: isHigh ? y(he) - 12 : y(he) + 22, "text-anchor": "middle"
+      }, clock(te) + "  " + he.toFixed(1) + " m"));
+    }
+
+    // Now marker
+    var hn = height(now);
+    chart.appendChild(el("line", { "class": "now-line", x1: x(now), x2: x(now), y1: 30, y2: H }));
+    chart.appendChild(el("text", { "class": "now-label", x: x(now) + 8, y: 34 }, "NOW"));
+    var g = el("g", { "class": "bob" });
+    g.appendChild(el("circle", { "class": "buoy", cx: x(now), cy: y(hn), r: 7 }));
+    chart.appendChild(g);
+
+    // Readouts
+    var rising = Math.sin(2 * Math.PI * now / PERIOD) < 0;
+    document.getElementById("r-now").textContent = hn.toFixed(1) + " m, " + (rising ? "rising" : "falling");
+    document.getElementById("r-high").textContent = clock(nextHigh);
+    document.getElementById("r-low").textContent = clock(nextLow);
+  }
+
+  draw();
+  setInterval(draw, 60000);
+
+  /* ---------- Form ---------- */
+
+  var form = document.getElementById("login");
+  var email = document.getElementById("email");
+  var password = document.getElementById("password");
+  var status = document.getElementById("status");
+  var reveal = document.getElementById("reveal");
+
+  var checks = {
+    email: function (v) {
+      v = v.trim();
+      if (!v) return "Enter your email address.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return "That doesn’t look like an email address. Check for a missing @ or ending.";
+      return "";
+    },
+    password: function (v) {
+      if (!v) return "Enter your password.";
+      if (v.length < 8) return "Saltmarsh passwords are at least 8 characters.";
+      return "";
+    }
+  };
+
+  function check(input) {
+    var msg = checks[input.name](input.value);
+    var out = document.getElementById(input.id + "-error");
+    out.textContent = msg;
+    out.classList.toggle("show", !!msg);
+    if (msg) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+    return !msg;
+  }
+
+  [email, password].forEach(function (input) {
+    input.addEventListener("blur", function () { if (input.value) check(input); });
+    input.addEventListener("input", function () {
+      status.textContent = "";
+      if (input.hasAttribute("aria-invalid")) check(input);
+    });
+  });
+
+  reveal.addEventListener("click", function () {
+    var show = password.type === "password";
+    password.type = show ? "text" : "password";
+    reveal.textContent = show ? "Hide" : "Show";
+    reveal.setAttribute("aria-pressed", String(show));
+  });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var okEmail = check(email), okPassword = check(password);
+    if (!okEmail) { status.textContent = ""; email.focus(); return; }
+    if (!okPassword) { status.textContent = ""; password.focus(); return; }
+    status.textContent = "Those details pass the checks, but this is a demo: there’s no server, so nobody has been signed in and nothing was sent.";
+  });
+
+  document.querySelectorAll("a[data-demo]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      status.textContent = a.getAttribute("data-demo");
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -19,12 +19,45 @@ Artifacts tend to come out looking the same: a purple gradient, Inter, emoji in 
 
 ## Proof
 
-Seven artifacts Claude built by following this skill. No two share a concept, a material, a typeface or a silhouette. Each fills the window with nothing scrolling at 1440 by 900, opens in a working state, is drawn entirely in code with no image files, and is a single HTML file in `examples/`. Open them and use them.
+Three kinds of evidence, sorted by how much help the skill had. Everything below is a single HTML file drawn in code, with no image files and no libraries beyond what the file itself contains. Each passes the linter, fits 1440 by 900 without a page scroll and does not scroll sideways at 390 wide. Click a picture to open the file.
+
+### Showpieces: a plain prompt, the skill, and one extra line
+
+Six everyday prompts. Each agent started with an empty context, read the skill, and got this one sentence on top of the prompt: "This one is a showpiece: push the concept, the material and the motion as far as the skill allows, aim for something a creative engineer would stop scrolling for, and use all three look-and-revise passes. It must still work fully as what was asked for." One attempt each, unedited. They took between 9 and 17 minutes.
+
+| | |
+| --- | --- |
+| [![Make a calculator.](docs/screenshots/showpieces/calculator.jpg)](examples/showpieces/calculator.html)<br>**"Make a calculator."**<br>The result is a line of black lacquer numerals as wide as the window, each digit set at the weight of its place value, over a ruler of magnitudes. | [![Design a 404 page for Skerry Line, a fictional island ferry company.](docs/screenshots/showpieces/notfound.jpg)](examples/showpieces/notfound.html)<br>**"Design a 404 page for Skerry Line, a fictional island ferry company."**<br>A night sea chart where the islands spell 404. A lighthouse beam follows the pointer and the ferry sets course for the link you hover. |
+| [![Make a synthesizer I can play with my computer keyboard.](docs/screenshots/showpieces/synth.jpg)](examples/showpieces/synth.html)<br>**"Make a synthesizer I can play with my computer keyboard."**<br>A tray of liquid. Each held note sends out rings spaced by its pitch, and the chord is named in huge letters on the tray floor. | [![Make a countdown to New Year.](docs/screenshots/showpieces/countdown.jpg)](examples/showpieces/countdown.html)<br>**"Make a countdown to New Year."**<br>The year as a sheet of ribbed glass, one column a day, each lit by that day's computed sky, with the count in bent-rod numerals across it. |
+| [![Design a pricing page for Marginalia, a fictional note-taking app with three plans.](docs/screenshots/showpieces/pricing.jpg)](examples/showpieces/pricing.html)<br>**"Design a pricing page for Marginalia, a fictional note-taking app with three plans."**<br>The plan is the width of an inked margin. Drag the straightedge and the price follows. | [![Make a memory card matching game.](docs/screenshots/showpieces/memory.jpg)](examples/showpieces/memory.html)<br>**"Make a memory card matching game."**<br>A tilted plate of smoked-glass panes hiding glowing Lissajous figures. A miss leaves an afterimage on the glass. |
+
+### One shot: a plain prompt and the skill
+
+Fifteen prompts, nothing added but "read the skill and follow it". First attempt, unedited, four to ten minutes each. The quotes are the whole prompt.
+
+| | | |
+| --- | --- | --- |
+| [![Make a moon phase calendar.](docs/screenshots/one-shot/moon.jpg)](examples/one-shot/moon.html)<br>*Make a moon phase calendar.* | [![Make a metronome.](docs/screenshots/one-shot/metronome.jpg)](examples/one-shot/metronome.html)<br>*Make a metronome.* | [![Build a password strength checker.](docs/screenshots/one-shot/password.jpg)](examples/one-shot/password.html)<br>*Build a password strength checker.* |
+| [![Make a dice roller for board games.](docs/screenshots/one-shot/dice.jpg)](examples/one-shot/dice.html)<br>*Make a dice roller for board games.* | [![Make a water intake tracker.](docs/screenshots/one-shot/water.jpg)](examples/one-shot/water.html)<br>*Make a water intake tracker.* | [![Build a colour palette generator.](docs/screenshots/one-shot/palette.jpg)](examples/one-shot/palette.html)<br>*Build a colour palette generator.* |
+| [![Build a world clock for five cities.](docs/screenshots/one-shot/worldclock.jpg)](examples/one-shot/worldclock.html)<br>*Build a world clock for five cities.* | [![Build a unit converter.](docs/screenshots/one-shot/converter.jpg)](examples/one-shot/converter.html)<br>*Build a unit converter.* | [![Make a breathing exercise timer.](docs/screenshots/one-shot/breathing.jpg)](examples/one-shot/breathing.html)<br>*Make a breathing exercise timer.* |
+| [![Design a login page for Saltmarsh, a fictional tide-table app for sea swimmers.](docs/screenshots/one-shot/login-saltmarsh.jpg)](examples/one-shot/login-saltmarsh.html)<br>*Design a login page for Saltmarsh, a fictional tide-table app for sea swimmers.* | [![Design a sign-up page for Loomwave, a fictional browser synthesizer.](docs/screenshots/one-shot/signup-loomwave.jpg)](examples/one-shot/signup-loomwave.html)<br>*Design a sign-up page for Loomwave, a fictional browser synthesizer.* | [![Design a landing page for Kilnmouth, a fictional small-batch hot sauce maker.](docs/screenshots/one-shot/landing-kilnmouth.jpg)](examples/one-shot/landing-kilnmouth.html)<br>*Design a landing page for Kilnmouth, a fictional small-batch hot sauce maker.* |
+| [![Design a login page for Perihelion, a fictional stargazing club's members' app.](docs/screenshots/one-shot/login-perihelion.jpg)](examples/one-shot/login-perihelion.html)<br>*Design a login page for Perihelion, a fictional stargazing club's members' app.* | [![Design a landing page for Northfold, a fictional studio that makes paper-folding kits.](docs/screenshots/one-shot/landing-northfold.jpg)](examples/one-shot/landing-northfold.html)<br>*Design a landing page for Northfold, a fictional studio that makes paper-folding kits.* | [![Design a landing page for a new compilation album from Slow Orbit, a fictional independent record label.](docs/screenshots/one-shot/landing-sloworbit.jpg)](examples/one-shot/landing-sloworbit.html)<br>*Design a landing page for a new compilation album from Slow Orbit, a fictional independent record label.* |
+
+The brands in the page prompts are invented; the pages say so and their forms send nothing.
+
+### Built in conversation
+
+Eight artifacts made with the skill over several rounds, with a person looking and asking for changes. This is the ceiling: what the skill reaches with feedback. No two share a concept, a material, a typeface or a silhouette.
 
 ### Paper Orchard
 *Today's list as a pop-up orchard you can turn by hand.* A real 3D model made of flat cut card: trees are two sheets slotted at right angles, a task is a sapling, and finishing it makes the tree blossom and throws confetti into the model's own space. A shallow lens keeps the middle sharp. No library, no image files, no canvas: CSS 3D transforms and SVG drawn in code.
 
 [![Paper Orchard](docs/screenshots/paper-orchard.png)](examples/paper-orchard.html)
+
+### Long Way Round
+*A landing page for a compilation album, where the page is the record.* A black disc half out of a flat vermilion sleeve. Each track is a band of groove as wide as the track is long, the chosen track lights up, the disc flips for side B, and the label turns at 33⅓.
+
+[![Long Way Round](docs/screenshots/long-way-round.jpg)](examples/long-way-round.html)
 
 ### Thin Time
 *A focus timer made of type.* The numerals lose weight as the session runs out, fat at the start and a hairline at the end, and a slab of colour crosses the window to cover what is gone. The digit that just changed is pinched and springs back. Drag across the time to move it.
@@ -78,10 +111,11 @@ The skill treats nostalgia as a default, not as a virtue: by habit it reaches fo
 What this shows and what it does not:
 
 - Every screenshot is the file in `examples/`, rendered in headless Chrome at 1440 by 900. Nothing is mocked up in a design tool.
-- All thirteen pass the linter. Three of the analog ones keep a pattern the linter flags, each with its reason written in the file. At 1440 by 900 none has a scrolling region; at 390px none scrolls sideways. `npm test` runs the linter.
-- Motion does not show in a screenshot. Open the files.
+- All thirty-six files in `examples/` pass the linter. Three of the analog ones and the calculator keep a pattern the linter flags, each with its reason written in the file. `npm test` runs the linter over every one.
+- Motion and sound do not show in a screenshot. Open the files. Nobody has listened to the synthesizer; its sound is untested by ear.
+- The showpieces and one-shot files were checked by loading them and by screenshot, and a few by a short scripted interaction. They were not played through by a person. The calculator's maker measured 10 to 16 frames a second in a software renderer; on a real graphics card it is unmeasured.
 - Sample data is labelled as sample inside each app.
-- Claude chose the subjects and built the apps in one session. This is a demonstration, not a controlled comparison: there is no same-prompt run without the skill here. If you make one, a pull request is welcome.
+- Which prompts to run was our choice, and we show every one we ran except a typing test whose run failed before it wrote a file.
 
 ## Same prompt, with and without
 
@@ -107,6 +141,25 @@ What changed, measured on the eight files:
 | Opens with something to look at | 3 of 4 (the tip calculator opens at $0.00) | 4 of 4 |
 
 Read it fairly. The plain runs are competent, and one of them (the receipt) has an idea of its own. The linter is this repository's own, so the first row partly measures agreement with our rules. Four prompts and one run each is a demonstration, not a benchmark. The deckle runs took four and a half to seven minutes each against one to three. Changing the skill between rounds and rerunning is tuning against these four prompts, so treat the right-hand column as what the skill can do, not as a held-out test. The exact prompts, the per-file lint output and the method are in [docs/comparison](docs/comparison/README.md).
+
+### Eight more pairs
+
+Later we ran eight of the prompts from the Proof section without the skill too: same model, empty context, one attempt, unedited. These prompts were picked after we had seen the skill's side, so read this table as illustration, not as a test.
+
+| Prompt | Prompt alone | With deckle |
+| --- | --- | --- |
+| *Make a metronome.* | [![Make a metronome. Prompt alone.](docs/comparison/video/screenshots/metronome-plain.jpg)](docs/comparison/video/plain/metronome.html) | [![Make a metronome. With deckle.](docs/screenshots/one-shot/metronome.jpg)](examples/one-shot/metronome.html) |
+| *Build a password strength checker.* | [![Build a password strength checker. Prompt alone.](docs/comparison/video/screenshots/password-plain.jpg)](docs/comparison/video/plain/password.html) | [![Build a password strength checker. With deckle.](docs/screenshots/one-shot/password.jpg)](examples/one-shot/password.html) |
+| *Make a moon phase calendar.* | [![Make a moon phase calendar. Prompt alone.](docs/comparison/video/screenshots/moon-plain.jpg)](docs/comparison/video/plain/moon.html) | [![Make a moon phase calendar. With deckle.](docs/screenshots/one-shot/moon.jpg)](examples/one-shot/moon.html) |
+| *Design a login page for Saltmarsh, a fictional tide-table app for sea swimmers.* | [![Design a login page for Saltmarsh, a fictional tide-table app for sea swimmers. Prompt alone.](docs/comparison/video/screenshots/login-saltmarsh-plain.jpg)](docs/comparison/video/plain/login-saltmarsh.html) | [![Design a login page for Saltmarsh, a fictional tide-table app for sea swimmers. With deckle.](docs/screenshots/one-shot/login-saltmarsh.jpg)](examples/one-shot/login-saltmarsh.html) |
+| *Design a landing page for Kilnmouth, a fictional small-batch hot sauce maker.* | [![Design a landing page for Kilnmouth, a fictional small-batch hot sauce maker. Prompt alone.](docs/comparison/video/screenshots/landing-kilnmouth-plain.jpg)](docs/comparison/video/plain/landing-kilnmouth.html) | [![Design a landing page for Kilnmouth, a fictional small-batch hot sauce maker. With deckle.](docs/screenshots/one-shot/landing-kilnmouth.jpg)](examples/one-shot/landing-kilnmouth.html) |
+| *Design a landing page for a new compilation album from Slow Orbit, a fictional independent record label.* | [![Design a landing page for a new compilation album from Slow Orbit, a fictional independent record label. Prompt alone.](docs/comparison/video/screenshots/landing-sloworbit-plain.jpg)](docs/comparison/video/plain/landing-sloworbit.html) | [![Design a landing page for a new compilation album from Slow Orbit, a fictional independent record label. With deckle.](docs/screenshots/one-shot/landing-sloworbit.jpg)](examples/one-shot/landing-sloworbit.html) |
+| *Make a calculator.* † | [![Make a calculator. Prompt alone.](docs/comparison/video/screenshots/calculator-plain.jpg)](docs/comparison/video/plain/calculator.html) | [![Make a calculator. With deckle.](docs/screenshots/showpieces/calculator.jpg)](examples/showpieces/calculator.html) |
+| *Design a pricing page for Marginalia, a fictional note-taking app with three plans.* † | [![Design a pricing page for Marginalia, a fictional note-taking app with three plans. Prompt alone.](docs/comparison/video/screenshots/pricing-plain.jpg)](docs/comparison/video/plain/pricing.html) | [![Design a pricing page for Marginalia, a fictional note-taking app with three plans. With deckle.](docs/screenshots/showpieces/pricing.jpg)](examples/showpieces/pricing.html) |
+
+† The right-hand run also had the showpiece sentence quoted above, so those two rows compare a plain prompt with a pushed one.
+
+All eight plain files fail the linter on one to three default rules, and three of them scroll at 1440 by 900. All eight on the right pass and fit.
 
 ## Redesigning an existing artifact
 
@@ -144,20 +197,20 @@ When the session offers it, an artifact can be installed from the Claude desktop
 
 ## Install
 
-**Claude (web, desktop, mobile):** zip the `skills/deckle` folder and add it as a custom skill.
+**skills CLI** (checked on 7 December 2026: it copies all three skills, with their references and scripts, into `.claude/skills/`):
 
-**Claude Code:**
+```bash
+npx skills add haalp/deckle-artifacts
+```
+
+**Claude Code, by hand:**
 
 ```bash
 git clone https://github.com/haalp/deckle-artifacts
 cp -r deckle-artifacts/skills/deckle* ~/.claude/skills/
 ```
 
-**skills CLI:**
-
-```bash
-npx skills add haalp/deckle-artifacts
-```
+**Claude (web, desktop, mobile):** zip the `skills/deckle` folder and add it as a custom skill.
 
 ## Lint a file yourself
 
@@ -204,10 +257,12 @@ skills/deckle/
   scripts/shots.mjs                phone and desktop screenshots
 skills/deckle-macos/SKILL.md       Mac behaviour with an original look; installing as an app
 skills/deckle-windows/SKILL.md     Windows behaviour with an original look; installing as an app
-examples/                          seven artifacts that pass
+examples/                          eight artifacts built in conversation
+examples/showpieces/               six from a plain prompt plus one extra sentence
+examples/one-shot/                 fifteen from a plain prompt, first attempt
 examples/analog/                   seven more, in analog languages
 docs/screenshots/                  the renders shown above
-docs/comparison/                   the same four prompts with and without the skill, as run (three rounds)
+docs/comparison/                   prompts run with and without the skill, as run
 test/                              slop fixture and smoke test
 ```
 

@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breath Timer</title>
+<!-- material: a translucent sac of air: thick at its edge, a lighter pocket inside, a caustic on the far side, grain over everything
+     light:    one lamp, upper left; the sheen and glint lean toward the pointer, and the whole room turns cool as air goes in and warm as it comes out
+     bold:     the room itself changes temperature with the breath, edge to edge, while every mote of dust in it is pulled in or pushed out
+     at rest:  the sac drifts on its surface at half volume, dust hangs in the lamp light, the capacity ring already shows the pattern -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Language: "Tidal air". One soft body in a lit room; numerals whose weight and width
+   are the lung volume; cool air in, warm air out. Layout: the sac owns the window,
+   one glass strip along the bottom holds every control and both read-outs. */
+:root {
+  --ground-cool: #cde3e8;
+  --ground-warm: #f6dcc6;
+  --pane: #f4f7f5;
+  --ink: #10222c;
+  --ink-soft: #3a525d;
+  --rule: #7f969c;
+  --lamp: #ffffff;
+  --shade: #26414f;
+  --cast: #1b3642;
+  --air-cool-hi: #eafcff;
+  --air-cool: #86cbdc;
+  --air-cool-deep: #3f93ad;
+  --air-warm-hi: #fff4e4;
+  --air-warm: #f3a983;
+  --air-warm-deep: #d9694a;
+  --rim: #ffffff;
+  --mote: #2b4a57;
+  --signal: #b93f24;
+  --on-signal: #ffffff;
+  --display: "Bricolage Grotesque", "Avenir Next Condensed", "Helvetica Neue", Arial, sans-serif;
+  --mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground-cool: #071a22;
+    --ground-warm: #1e1310;
+    --pane: #0c1a1f;
+    --ink: #ecf3f1;
+    --ink-soft: #a3b8ba;
+    --rule: #5d7479;
+    --lamp: #6fa9b8;
+    --shade: #000000;
+    --cast: #000000;
+    --air-cool-hi: #58bdd2;
+    --air-cool: #1f6c82;
+    --air-cool-deep: #0c3848;
+    --air-warm-hi: #e59a72;
+    --air-warm: #a04a33;
+    --air-warm-deep: #4f2018;
+    --rim: #d9f6ff;
+    --mote: #cfe6ea;
+    --signal: #ff8a66;
+    --on-signal: #1e1310;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground-cool: #071a22;
+  --ground-warm: #1e1310;
+  --pane: #0c1a1f;
+  --ink: #ecf3f1;
+  --ink-soft: #a3b8ba;
+  --rule: #5d7479;
+  --lamp: #6fa9b8;
+  --shade: #000000;
+  --cast: #000000;
+  --air-cool-hi: #58bdd2;
+  --air-cool: #1f6c82;
+  --air-cool-deep: #0c3848;
+  --air-warm-hi: #e59a72;
+  --air-warm: #a04a33;
+  --air-warm-deep: #4f2018;
+  --rim: #d9f6ff;
+  --mote: #cfe6ea;
+  --signal: #ff8a66;
+  --on-signal: #1e1310;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--ground-cool);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.app {
+  position: relative;
+  height: 100%;
+  min-height: 34rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+#field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.stage {
+  position: relative;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  pointer-events: none;
+}
+.mark, .keys {
+  position: absolute; top: 18px; margin: 0;
+  font: 500 11px/1.4 var(--mono);
+  color: var(--ink-soft);
+}
+.mark { left: 22px; color: var(--ink); letter-spacing: .02em; }
+.keys { right: 22px; text-align: right; }
+kbd {
+  font: inherit; color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px;
+}
+.count { text-align: center; }
+.word {
+  margin: 0;
+  font: 500 clamp(1.1rem, 4.2cqh, 2.1rem)/1 var(--display);
+  font-variation-settings: "wdth" 88;
+  letter-spacing: -.01em;
+}
+.num {
+  font-family: var(--display);
+  font-size: min(50cqh, 36cqw);
+  line-height: .82;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "wght" 520, "wdth" 89, "opsz" 96;
+  margin: .04em 0 .02em;
+}
+.unit { margin: 0; font: 400 11px/1.4 var(--mono); color: var(--ink); }
+
+.strip {
+  position: relative;
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 10px 26px;
+  padding: 12px 22px;
+  background: color-mix(in srgb, var(--pane) 58%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  border-top: 1px solid color-mix(in srgb, var(--rim) 55%, transparent);
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--shade) 18%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .strip { background: var(--pane); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+.lab { color: var(--ink-soft); margin-right: 8px; padding: 0; }
+.group { display: flex; align-items: center; border: 0; margin: 0; padding: 0; min-width: 0; }
+.group legend { float: left; }
+
+.seg { display: flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg label {
+  padding: 8px 12px; cursor: pointer; white-space: nowrap;
+  border-left: 1px solid var(--rule);
+  font-family: var(--display); font-size: 14px; font-weight: 500;
+}
+.seg label:first-of-type { border-left: 0; }
+.seg label span { font: 400 11px var(--mono); margin-left: 6px; color: var(--ink-soft); }
+.seg label:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.seg label:active { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.seg input:checked + label { background: var(--ink); color: var(--pane); }
+.seg input:checked + label span { color: var(--pane); }
+.seg input:focus-visible + label { outline: 2px solid var(--signal); outline-offset: -3px; }
+
+button {
+  font: 500 12px/1 var(--mono); color: var(--ink);
+  background: transparent; border: 1px solid var(--rule); border-radius: 8px;
+  min-height: 34px; padding: 0 12px; cursor: pointer;
+}
+button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+button:active { transform: translateY(1px); background: color-mix(in srgb, var(--ink) 18%, transparent); }
+button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: default; transform: none; background: transparent; }
+.step { width: 34px; padding: 0; font-size: 16px; }
+#mins { display: inline-block; min-width: 5.2em; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+.switch { display: inline-flex; align-items: center; gap: 9px; border: 0; padding: 0 2px; }
+.switch::before {
+  content: ""; width: 30px; height: 18px; border-radius: 9px;
+  border: 1px solid var(--rule);
+  background: radial-gradient(circle at 8px 50%, var(--ink-soft) 0 5.5px, transparent 6px);
+}
+.switch[aria-checked="true"]::before {
+  border-color: var(--ink);
+  background: radial-gradient(circle at 20px 50%, var(--pane) 0 5.5px, transparent 6px) var(--ink);
+}
+
+.read { display: flex; gap: 22px; margin: 0 0 0 auto; }
+.read div { display: flex; align-items: baseline; gap: 8px; }
+.read dt { color: var(--ink-soft); }
+.read dd {
+  margin: 0; min-width: 2.2em;
+  font: 600 22px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+}
+.acts { display: flex; gap: 8px; }
+.primary {
+  background: var(--signal); color: var(--on-signal); border-color: var(--signal);
+  min-width: 96px; font-family: var(--display); font-size: 15px; font-weight: 600;
+}
+.primary:hover { background: color-mix(in srgb, var(--signal) 86%, var(--ink)); }
+.primary:active { background: color-mix(in srgb, var(--signal) 72%, var(--ink)); }
+.primary:focus-visible { outline-color: var(--ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  button, .seg label { transition: background-color 120ms ease, transform 80ms ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active { transform: none; }
+}
+@media (max-width: 1180px) {
+  .lab { display: none; }
+  .group legend.lab { display: none; }
+  .strip { gap: 10px 16px; padding: 12px 16px; }
+}
+@media (max-width: 760px) {
+  .keys { display: none; }
+  .mark { left: 16px; }
+  .strip { justify-content: space-between; }
+  .group.pat { flex: 1 1 100%; }
+  .seg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; }
+  .seg label:nth-of-type(3) { border-left: 0; }
+  .seg label:nth-of-type(n+3) { border-top: 1px solid var(--rule); }
+  .read { margin-left: 0; flex: 1 1 100%; justify-content: space-between; }
+  .acts { flex: 1 1 100%; }
+  .acts .primary { flex: 1; }
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <canvas id="field" aria-hidden="true"></canvas>
+
+  <section class="stage" aria-label="Breath guide">
+    <h1 class="mark">Breath Timer</h1>
+    <p class="keys"><kbd>Space</kbd> start or pause &nbsp; <kbd>R</kbd> reset</p>
+    <div class="count" aria-hidden="true">
+      <p class="word" id="word">Ready</p>
+      <div class="num" id="num">3</div>
+      <p class="unit" id="unit">minutes</p>
+    </div>
+    <p class="sr" id="say" aria-live="polite"></p>
+  </section>
+
+  <footer class="strip">
+    <fieldset class="group pat">
+      <legend class="lab">Pattern</legend>
+      <div class="seg">
+        <input type="radio" name="pat" id="pat-even" value="even"><label for="pat-even">Even<span>5·5</span></label>
+        <input type="radio" name="pat" id="pat-box" value="box" checked><label for="pat-box">Box<span>4·4·4·4</span></label>
+        <input type="radio" name="pat" id="pat-hold" value="hold"><label for="pat-hold">Hold<span>4·7·8</span></label>
+        <input type="radio" name="pat" id="pat-long" value="long"><label for="pat-long">Long out<span>4·6</span></label>
+      </div>
+    </fieldset>
+
+    <div class="group" role="group" aria-labelledby="lenLab">
+      <span class="lab" id="lenLab">Length</span>
+      <button type="button" class="step" id="less" aria-label="One minute shorter">&minus;</button>
+      <output id="mins" for="less more">3 min</output>
+      <button type="button" class="step" id="more" aria-label="One minute longer">+</button>
+    </div>
+
+    <button type="button" class="switch" id="sound" role="switch" aria-checked="false">Tones</button>
+
+    <dl class="read">
+      <div><dt>Breaths</dt><dd id="breaths">0</dd></div>
+      <div><dt>Left</dt><dd id="left">3:00</dd></div>
+    </dl>
+
+    <div class="acts">
+      <button type="button" id="reset">Reset</button>
+      <button type="button" class="primary" id="go">Start</button>
+    </div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PATTERNS = { even: [5, 0, 5, 0], box: [4, 4, 4, 4], hold: [4, 7, 8, 0], long: [4, 0, 6, 0] };
+  const PHASES = [
+    { key: "in", word: "Breathe in", tag: "in" },
+    { key: "full", word: "Hold", tag: "hold" },
+    { key: "out", word: "Breathe out", tag: "out" },
+    { key: "empty", word: "Hold", tag: "hold" }
+  ];
+  const LEAD = 3;          // seconds of emptying the lungs before the first breath
+  const REST_VOL = 0.55;
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const store = {
+    get(k) { try { return window.localStorage.getItem("breath." + k); } catch (e) { return null; } },
+    set(k, v) { try { window.localStorage.setItem("breath." + k, v); } catch (e) { /* storage is a convenience */ } }
+  };
+
+  const S = {
+    pat: "box", minutes: 3, sound: false,
+    mode: "idle",            // idle | lead | run | paused | done
+    resume: "run",
+    lead: 0, leadFrom: REST_VOL,
+    elapsed: 0, pos: 0, breaths: 0, phase: -1,
+    vol: REST_VOL, dvol: 0, temp: 0.25, wob: 0
+  };
+  {
+    const p = store.get("pat"); if (p && PATTERNS[p]) S.pat = p;
+    const m = parseInt(store.get("min"), 10); if (m >= 1 && m <= 30) S.minutes = m;
+    S.sound = store.get("sound") === "1";
+  }
+
+  const el = { word: $("word"), num: $("num"), unit: $("unit"), say: $("say"), mins: $("mins"),
+    breaths: $("breaths"), left: $("left"), go: $("go"), reset: $("reset"), sound: $("sound"),
+    less: $("less"), more: $("more") };
+  const shown = {};
+  function put(key, node, text) { if (shown[key] !== text) { shown[key] = text; node.textContent = text; } }
+
+  const steps = () => PATTERNS[S.pat];
+  const cycle = () => steps().reduce((a, b) => a + b, 0);
+  const ease = p => 0.5 - 0.5 * Math.cos(Math.PI * p);
+  function locate(pos) {
+    const st = steps(); let t = pos;
+    for (let i = 0; i < 4; i++) { if (st[i] > 0) { if (t < st[i]) return { i, t, dur: st[i] }; t -= st[i]; } }
+    const i0 = st.findIndex(d => d > 0);
+    return { i: i0, t: 0, dur: st[i0] };
+  }
+  function volumeAt(loc) {
+    let t = loc.t;
+    if (reduce.matches) t = Math.floor(t);      // one step a second, no glide
+    const p = Math.min(1, t / loc.dur);
+    return loc.i === 0 ? ease(p) : loc.i === 1 ? 1 : loc.i === 2 ? 1 - ease(p) : 0;
+  }
+
+  /* ---------- tones ---------- */
+  let audio = null;
+  function tone(from, to, len) {
+    if (!S.sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const t0 = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(from, t0);
+      o.frequency.exponentialRampToValueAtTime(to, t0 + len);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.11, t0 + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+      o.connect(g); g.connect(audio.destination);
+      o.start(t0); o.stop(t0 + len + 0.05);
+    } catch (e) { /* no audio here; the picture still guides */ }
+  }
+  function phaseTone(i) {
+    if (i === 0) tone(330, 495, 1.1); else if (i === 2) tone(495, 330, 1.1); else tone(415, 415, 0.5);
+  }
+
+  /* ---------- the clock ---------- */
+  const rings = [];
+  let last = performance.now();
+  function enterPhase(i) {
+    S.phase = i;
+    put("say", el.say, PHASES[i].word + ", " + steps()[i] + " seconds");
+    phaseTone(i);
+    if (i === 2 && !reduce.matches) rings.push({ age: 0 });
+  }
+  function finish() {
+    S.mode = "done"; S.phase = -1;
+    put("say", el.say, "Done. " + S.breaths + " breaths.");
+    tone(495, 247, 1.6);
+  }
+  function tick(now) {
+    const dt = Math.max(0, (now - last) / 1000); last = now;
+    const before = S.vol;
+    if (S.mode === "lead") {
+      S.lead += dt;
+      const t = reduce.matches ? Math.floor(S.lead) : S.lead;
+      S.vol = S.leadFrom * (1 - ease(Math.min(1, t / LEAD)));
+      if (S.lead >= LEAD) { S.mode = "run"; S.pos = 0; S.vol = 0; enterPhase(locate(0).i); }
+    } else if (S.mode === "run") {
+      S.elapsed += dt; S.pos += dt;
+      const c = cycle();
+      while (S.pos >= c && S.mode === "run") {
+        S.pos -= c; S.breaths++;
+        if (S.elapsed >= S.minutes * 60) finish();
+      }
+      if (S.mode === "run") {
+        const loc = locate(S.pos);
+        if (loc.i !== S.phase) enterPhase(loc.i);
+        S.vol = volumeAt(loc);
+      }
+    }
+    if (S.mode === "idle" || S.mode === "done") {
+      S.vol = reduce.matches ? REST_VOL : S.vol + (REST_VOL - S.vol) * Math.min(1, dt * 2.2);
+    }
+    S.dvol = dt > 0 ? (S.vol - before) / dt : 0;
+    const want = S.mode === "idle" || S.mode === "done" ? 0.25
+      : S.mode === "lead" ? 1
+      : S.phase === 0 ? 0 : S.phase === 2 ? 1 : S.temp;
+    S.temp = reduce.matches ? want : S.temp + (want - S.temp) * Math.min(1, dt * 1.4);
+    if (!reduce.matches) S.wob += dt * (0.28 + 2.2 * Math.abs(S.dvol));
+    for (const r of rings) r.age += dt;
+    while (rings.length && rings[0].age > 7) rings.shift();
+    text();
+    return dt;
+  }
+
+  function text() {
+    let word, num, unit;
+    if (S.mode === "idle") { word = "Ready"; num = S.minutes; unit = S.minutes === 1 ? "minute" : "minutes"; }
+    else if (S.mode === "done") { word = "Done"; num = S.breaths; unit = S.breaths === 1 ? "breath" : "breaths"; }
+    else if (S.mode === "lead" || (S.mode === "paused" && S.resume === "lead")) {
+      word = S.mode === "paused" ? "Paused" : "Let it all out";
+      num = Math.max(1, Math.ceil(LEAD - S.lead)); unit = "seconds";
+    } else {
+      const loc = locate(S.pos);
+      word = S.mode === "paused" ? "Paused" : PHASES[loc.i].word;
+      num = Math.max(1, Math.ceil(loc.dur - loc.t)); unit = num === 1 ? "second" : "seconds";
+    }
+    put("word", el.word, word); put("num", el.num, String(num)); put("unit", el.unit, unit);
+    const leftS = Math.max(0, Math.ceil(S.minutes * 60 - S.elapsed));
+    put("left", el.left, Math.floor(leftS / 60) + ":" + String(leftS % 60).padStart(2, "0"));
+    put("breaths", el.breaths, String(S.breaths));
+    put("mins", el.mins, S.minutes + " min");
+    put("go", el.go, S.mode === "idle" ? "Start" : S.mode === "paused" ? "Resume" : S.mode === "done" ? "Again" : "Pause");
+    el.reset.disabled = S.mode === "idle";
+    el.less.disabled = S.minutes <= 1; el.more.disabled = S.minutes >= 30;
+    const w = Math.round(240 + 560 * S.vol), d = (75 + 25 * S.vol).toFixed(1);
+    const fv = '"wght" ' + w + ', "wdth" ' + d + ', "opsz" 96';
+    if (shown.fv !== fv) { shown.fv = fv; el.num.style.fontVariationSettings = fv; }
+  }
+
+  /* ---------- controls ---------- */
+  function reset() {
+    S.mode = "idle"; S.elapsed = 0; S.pos = 0; S.breaths = 0; S.lead = 0; S.phase = -1;
+    put("say", el.say, "Reset");
+  }
+  function go() {
+    last = performance.now();
+    if (S.mode === "idle" || S.mode === "done") {
+      S.elapsed = 0; S.pos = 0; S.breaths = 0; S.lead = 0; S.phase = -1;
+      S.leadFrom = S.vol; S.mode = "lead";
+      put("say", el.say, "Let it all out");
+      tone(495, 330, 1.1);
+    } else if (S.mode === "paused") {
+      S.mode = S.resume; put("say", el.say, "Resumed");
+    } else {
+      S.resume = S.mode; S.mode = "paused"; put("say", el.say, "Paused");
+    }
+    text();
+  }
+  el.go.addEventListener("click", go);
+  el.reset.addEventListener("click", reset);
+  function setMinutes(m) { S.minutes = Math.max(1, Math.min(30, m)); store.set("min", String(S.minutes)); text(); }
+  el.less.addEventListener("click", () => setMinutes(S.minutes - 1));
+  el.more.addEventListener("click", () => setMinutes(S.minutes + 1));
+  el.sound.addEventListener("click", () => {
+    S.sound = !S.sound; el.sound.setAttribute("aria-checked", String(S.sound));
+    store.set("sound", S.sound ? "1" : "0");
+    if (S.sound) tone(415, 415, 0.4);
+  });
+  el.sound.setAttribute("aria-checked", String(S.sound));
+  document.querySelectorAll('input[name="pat"]').forEach(r => {
+    r.checked = r.value === S.pat;
+    r.addEventListener("change", () => {
+      if (!r.checked) return;
+      S.pat = r.value; store.set("pat", S.pat);
+      S.pos = 0; S.phase = -1; text();
+    });
+  });
+  window.addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const onButton = e.target instanceof HTMLButtonElement;
+    if (e.code === "Space" && !onButton) { e.preventDefault(); go(); }
+    else if ((e.key === "r" || e.key === "R") && S.mode !== "idle") reset();
+  });
+
+  /* ---------- drawing ---------- */
+  const canvas = $("field"), ctx = canvas.getContext("2d"), app = $("app"), strip = document.querySelector(".strip");
+  let W = 0, H = 0, stageH = 0, dpr = 1;
+  const C = {};
+  let monoFont = "monospace";
+  const NAMES = { groundCool: "--ground-cool", groundWarm: "--ground-warm", ink: "--ink", inkSoft: "--ink-soft",
+    rule: "--rule", lamp: "--lamp", shade: "--shade", cast: "--cast", coolHi: "--air-cool-hi", cool: "--air-cool",
+    coolDeep: "--air-cool-deep", warmHi: "--air-warm-hi", warm: "--air-warm", warmDeep: "--air-warm-deep",
+    rim: "--rim", mote: "--mote", signal: "--signal" };
+  function readTokens() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k in NAMES) {
+      const h = cs.getPropertyValue(NAMES[k]).trim().replace("#", "");
+      C[k] = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    monoFont = cs.getPropertyValue("--mono").trim() || "monospace";
+  }
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const rgba = (c, a) => "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a + ")";
+
+  function size() {
+    const r = app.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = r.width; H = r.height; stageH = H - strip.getBoundingClientRect().height;
+    canvas.width = Math.max(1, Math.round(W * dpr)); canvas.height = Math.max(1, Math.round(H * dpr));
+  }
+
+  const grain = document.createElement("canvas");
+  (() => {
+    grain.width = grain.height = 160;
+    const g = grain.getContext("2d"), im = g.createImageData(160, 160);
+    for (let i = 0; i < im.data.length; i += 4) {
+      const v = Math.random() < 0.5 ? 0 : 255;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = Math.random() * 26;
+    }
+    g.putImageData(im, 0, 0);
+  })();
+  let grainPat = null;
+
+  const motes = [];
+  for (let i = 0; i < 170; i++) {
+    motes.push({ a: Math.random() * Math.PI * 2, d: 0.08 + Math.random() * 0.95, z: 0.25 + Math.random() * 0.75, s: Math.random() * 6.28 });
+  }
+
+  const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+  window.addEventListener("pointermove", e => {
+    const r = app.getBoundingClientRect();
+    ptr.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+    ptr.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+  });
+
+  function blob(cx, cy, r, amp, ph) {
+    ctx.beginPath();
+    const N = 120, w = S.wob;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const k = 1 + amp * (0.5 * Math.sin(3 * a + w * 0.9 + ph) + 0.3 * Math.sin(5 * a - w * 0.6 + 1.3 + ph) + 0.4 * Math.sin(2 * a + w * 0.45 + 4 + ph));
+      const x = cx + Math.cos(a) * r * k, y = cy + Math.sin(a) * r * k;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  function draw(dt) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const still = reduce.matches;
+    if (still) { ptr.x = 0; ptr.y = 0; }
+    else { ptr.x += (ptr.tx - ptr.x) * Math.min(1, dt * 5); ptr.y += (ptr.ty - ptr.y) * Math.min(1, dt * 5); }
+
+    const cx = W / 2, cy = stageH / 2;
+    const rc = Math.max(70, Math.min(W / 2 - 78, stageH / 2 - 44));   // capacity ring
+    const rmax = rc - 16, rmin = rmax * 0.3;
+    const r = rmin + (rmax - rmin) * S.vol;
+    const diag = Math.hypot(W, H) / 2;
+    const dark = C.ink[0] > 128;
+    const arcIn = dark ? C.coolHi : C.coolDeep, arcOut = dark ? C.warmHi : C.warmDeep;
+    const hi = mix(C.coolHi, C.warmHi, S.temp), mid = mix(C.cool, C.warm, S.temp), deep = mix(C.coolDeep, C.warmDeep, S.temp);
+
+    /* room: the air temperature floods it, one lamp upper left */
+    ctx.fillStyle = rgba(mix(C.groundCool, C.groundWarm, S.temp), 1);
+    ctx.fillRect(0, 0, W, H);
+    let g = ctx.createRadialGradient(W * 0.1, -H * 0.15, 0, W * 0.1, -H * 0.15, diag * 2.1);
+    g.addColorStop(0, rgba(C.lamp, 0.6)); g.addColorStop(0.45, rgba(C.lamp, 0));
+    g.addColorStop(0.7, rgba(C.shade, 0)); g.addColorStop(1, rgba(C.shade, 0.3));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    /* the sac tints the air around it */
+    g = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r + diag * 0.55);
+    g.addColorStop(0, rgba(mid, 0.3)); g.addColorStop(1, rgba(mid, 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    /* dust: pulled in on the in-breath, pushed out on the out-breath */
+    for (const m of motes) {
+      if (!still) {
+        m.d -= S.dvol * 0.2 * m.z * dt * (0.5 + 0.6 / Math.max(0.25, m.d));
+        m.a += dt * 0.012 * m.z;
+        const edge = (r / diag) * 0.98;
+        if (m.d < edge) { if (S.dvol > 0.01) { m.d = 1.02; m.a = Math.random() * 6.28; } else m.d = edge; }
+        if (m.d > 1.05) { m.d = edge + 0.02; m.a = Math.random() * 6.28; }
+      }
+      const x = cx + Math.cos(m.a) * m.d * diag, y = cy + Math.sin(m.a) * m.d * diag * 0.86;
+      const lit = 0.55 + 0.45 * Math.sin(m.s + S.wob * 0.7);
+      ctx.fillStyle = rgba(C.mote, (0.1 + 0.3 * m.z) * lit);
+      ctx.beginPath(); ctx.arc(x, y, 0.7 + m.z * 1.7, 0, 6.2832); ctx.fill();
+    }
+
+    /* each out-breath leaves a ring that travels to the walls */
+    for (const ring of rings) {
+      const rr = rmax + 8 + ring.age * 95, a = Math.max(0, 1 - ring.age / 7) * 0.42;
+      ctx.strokeStyle = rgba(arcOut, a); ctx.lineWidth = 1.25;
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.2832); ctx.stroke();
+    }
+
+    /* capacity ring: one tick a second, one arc a phase, the bead is now */
+    const st = steps(), c = cycle(), ang = t => -Math.PI / 2 + (t / c) * Math.PI * 2;
+    ctx.strokeStyle = rgba(C.rule, 0.55); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, rc, 0, 6.2832); ctx.stroke();
+    let t0 = 0;
+    ctx.font = "500 11px " + monoFont; ctx.textBaseline = "middle";
+    for (let i = 0; i < 4; i++) {
+      if (!st[i]) continue;
+      const a0 = ang(t0), a1 = ang(t0 + st[i]), pad = 0.012;
+      if (i === 0 || i === 2) {
+        ctx.strokeStyle = rgba(i === 0 ? arcIn : arcOut, 1); ctx.lineWidth = 3.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.arc(cx, cy, rc, a0 + pad * 2, a1 - pad * 2); ctx.stroke(); ctx.lineCap = "butt";
+      }
+      for (let s = 0; s < st[i]; s++) {
+        const a = ang(t0 + s), major = s === 0, r0 = rc + 5, r1 = rc + (major ? 15 : 9);
+        ctx.strokeStyle = rgba(major ? C.ink : C.inkSoft, major ? 0.95 : 0.8); ctx.lineWidth = major ? 1.5 : 1;
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+        ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.stroke();
+      }
+      const am = (a0 + a1) / 2, co = Math.cos(am), si = Math.sin(am);
+      ctx.textAlign = Math.abs(co) < 0.25 ? "center" : co > 0 ? "left" : "right";
+      ctx.fillStyle = rgba(C.ink, 0.92);
+      ctx.fillText(PHASES[i].tag + " " + st[i] + "s", cx + co * (rc + 24), cy + si * (rc + 26));
+      t0 += st[i];
+    }
+    const live = S.mode === "run" || (S.mode === "paused" && S.resume === "run");
+    const ab = ang(live ? S.pos : 0), bx = cx + Math.cos(ab) * rc, by = cy + Math.sin(ab) * rc;
+    ctx.fillStyle = rgba(C.signal, 1); ctx.strokeStyle = rgba(mix(C.groundCool, C.groundWarm, S.temp), 1); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(bx, by, 7, 0, 6.2832); ctx.fill(); ctx.stroke();
+
+    /* the sac */
+    const amp = Math.min(0.05, 0.014 + 0.05 * Math.abs(S.dvol));
+    ctx.save();
+    ctx.shadowColor = rgba(C.cast, dark ? 0.6 : 0.3);
+    ctx.shadowBlur = 30 + r * 0.22; ctx.shadowOffsetX = 10 + r * 0.07; ctx.shadowOffsetY = 16 + r * 0.11;
+    blob(cx, cy, r, amp, 0);
+    const hx = cx + r * (-0.46 + ptr.x * 0.2), hy = cy + r * (-0.5 + ptr.y * 0.2);
+    g = ctx.createRadialGradient(hx, hy, r * 0.02, cx, cy, r * 1.06);
+    g.addColorStop(0, rgba(hi, 1)); g.addColorStop(0.2, rgba(mix(hi, mid, 0.7), 1));
+    g.addColorStop(0.62, rgba(mid, 1)); g.addColorStop(1, rgba(deep, 1));
+    ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    blob(cx, cy, r, amp, 0); ctx.clip();
+    /* inner pocket, a second skin seen through the first */
+    blob(cx + r * 0.1, cy + r * 0.13, r * 0.66, amp * 2.4, 2.1);
+    g = ctx.createRadialGradient(cx - r * 0.1, cy - r * 0.1, 0, cx + r * 0.1, cy + r * 0.13, r * 0.7);
+    g.addColorStop(0, rgba(hi, dark ? 0.1 : 0.3)); g.addColorStop(1, rgba(hi, dark ? 0.03 : 0.07));
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = rgba(hi, dark ? 0.16 : 0.34); ctx.lineWidth = 1.2; ctx.stroke();
+    /* caustic: the lamp, focused through the body onto its far side */
+    const qx = cx + r * (0.5 - ptr.x * 0.14), qy = cy + r * (0.56 - ptr.y * 0.14);
+    g = ctx.createRadialGradient(qx, qy, 0, qx, qy, r * 0.62);
+    g.addColorStop(0, rgba(hi, dark ? 0.34 : 0.6)); g.addColorStop(1, rgba(hi, 0));
+    ctx.fillStyle = g; ctx.fillRect(cx - r * 1.2, cy - r * 1.2, r * 2.4, r * 2.4);
+    /* thickness at the edge */
+    blob(cx, cy, r, amp, 0);
+    ctx.strokeStyle = rgba(deep, 0.55); ctx.lineWidth = Math.max(6, r * 0.07); ctx.stroke();
+    ctx.restore();
+
+    /* rim light on the lamp side, glint */
+    blob(cx, cy, r - 1, amp, 0);
+    g = ctx.createLinearGradient(cx - r, cy - r, cx + r * 0.3, cy + r * 0.3);
+    g.addColorStop(0, rgba(C.rim, 0.95)); g.addColorStop(0.55, rgba(C.rim, 0.12)); g.addColorStop(1, rgba(C.rim, 0));
+    ctx.strokeStyle = g; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.save();
+    ctx.translate(cx + r * (-0.52 + ptr.x * 0.1), cy + r * (-0.58 + ptr.y * 0.1)); ctx.rotate(-0.72);
+    ctx.shadowColor = rgba(C.rim, 0.9); ctx.shadowBlur = r * 0.09;
+    ctx.fillStyle = rgba(C.rim, dark ? 0.6 : 0.85);
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.15, r * 0.05, 0, 0, 6.2832); ctx.fill();
+    ctx.restore();
+
+    /* grain */
+    grainPat = grainPat || ctx.createPattern(grain, "repeat");
+    ctx.globalAlpha = dark ? 0.5 : 0.75; ctx.fillStyle = grainPat; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  }
+
+  function frame(now) {
+    const dt = tick(now);
+    draw(Math.min(dt, 0.1));
+    requestAnimationFrame(frame);
+  }
+  /* rAF sleeps in a hidden tab; keep counting breaths and playing tones there */
+  setInterval(() => { if (document.hidden) tick(performance.now()); }, 250);
+
+  readTokens(); size(); text();
+  /* a resize clears the canvas after this frame's draw, so repaint at once */
+  new ResizeObserver(() => { size(); draw(0); }).observe(app);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readTokens);
+  new MutationObserver(readTokens).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(readTokens).catch(() => {});
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
