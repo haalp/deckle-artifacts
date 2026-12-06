@@ -6,6 +6,23 @@ A deckle is the rough, uneven edge of handmade paper: the sign that a sheet did 
 
 Artifacts tend to come out looking the same: a purple gradient, Inter, emoji in the headings, a centered hero, three rounded cards. Or the quiet version: a tidy document, or a correct but anonymous panel app, where something with an idea should be. This skill makes Claude derive each artifact's design from its subject, build it inside the limits an artifact actually has, and lint the finished file before it ships.
 
+## Install
+
+**skills CLI** (checked on 7 December 2026: it copies all three skills, with their references and scripts, into `.claude/skills/`):
+
+```bash
+npx skills add haalp/deckle-artifacts
+```
+
+**Claude Code, by hand:**
+
+```bash
+git clone https://github.com/haalp/deckle-artifacts
+cp -r deckle-artifacts/skills/deckle* ~/.claude/skills/
+```
+
+**Claude (web, desktop, mobile):** zip the `skills/deckle` folder and add it as a custom skill.
+
 ## What it does
 
 1. **Brief.** Three answers before any code: the subject, the viewer's job, and one detail only this subject has.
@@ -194,23 +211,6 @@ A Default can be kept on purpose with a comment in the file:
 **The operating system decides how an app behaves. Deckle decides how it looks.** The platform skills are about function, not appearance: shortcuts and how they are written, button order and capitalisation, where settings live, snapping and touch on Windows, contrast themes, file-name rules, the menu bar and the tray. The look stays original; copying the stock appearance of the system's own apps is treated as one more default. Focal and Rename Proof in `examples/analog/` are the examples.
 
 When the session offers it, an artifact can be installed from the Claude desktop app as a real app with its own window. The platform skills tell Claude to read that capability's documentation at run time and not to write its API from memory.
-
-## Install
-
-**skills CLI** (checked on 7 December 2026: it copies all three skills, with their references and scripts, into `.claude/skills/`):
-
-```bash
-npx skills add haalp/deckle-artifacts
-```
-
-**Claude Code, by hand:**
-
-```bash
-git clone https://github.com/haalp/deckle-artifacts
-cp -r deckle-artifacts/skills/deckle* ~/.claude/skills/
-```
-
-**Claude (web, desktop, mobile):** zip the `skills/deckle` folder and add it as a custom skill.
 
 ## Lint a file yourself
 
